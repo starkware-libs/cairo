@@ -112,7 +112,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 derivative = "2.2.0"
 dhat = "0.3.3"
 diffy = "0.5.0"
-genco = "0.19.0"
+genco = "0.20.2"
 # Pinned: `good_lp` 1.15.3 moves to `microlp` 0.6, whose simplex picks different optima for the
 # (degenerate) gas equations, changing `withdraw_gas` constants and compiled class hashes of existing classes.
 good_lp = { version = "=1.15.2", features = ["minilp"], default-features = false }
@@ -139,7 +139,7 @@ proc-macro2 = "1.0.95"
 quote = "1.0.40"
 rand = "0.10.0"
 rayon = "1.10.0"
-rstest = "0.26.1"
+rstest = "0.29.0"
 salsa = "=0.28.6"
 schemars = "1.0.4"
 semver = { version = "1.0.26", features = ["serde"] }
