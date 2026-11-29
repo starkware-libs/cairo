@@ -147,6 +147,24 @@ pub impl NullableImpl<T> of NullableTrait<T> {
         }
     }
 
+    /// Returns `Some` with the contained value if not null, or `None` if null.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let value: Nullable<u32> = NullableTrait::new(42);
+    /// assert!(value.try_deref() == Some(42));
+    ///
+    /// let null_value: Nullable<u32> = Default::default();
+    /// assert!(null_value.try_deref() == None);
+    /// ```
+    fn try_deref(self: Nullable<T>) -> Option<T> {
+        match match_nullable(self) {
+            FromNullableResult::Null => None,
+            FromNullableResult::NotNull(value) => Some(value.unbox()),
+        }
+    }
+
     /// Creates a new non-null `Nullable` with the given value.
     ///
     /// # Examples

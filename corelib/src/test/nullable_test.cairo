@@ -35,3 +35,18 @@ fn test_nullable_u256() {
     assert_eq!(null.deref_or(5), 5);
     assert_eq!(null.deref_or_else(|| 6), 6);
 }
+
+#[test]
+fn test_nullable_try_deref() {
+    let value: Nullable<u256> = NullableTrait::new(11);
+    assert_eq!(value.try_deref(), Some(11));
+
+    let null_value: Nullable<u256> = null();
+    assert_eq!(null_value.try_deref(), None);
+
+    let arr: Nullable<Array<u32>> = NullableTrait::new(array![1, 2, 3]);
+    assert_eq!(arr.try_deref(), Some(array![1, 2, 3]));
+
+    let null_arr: Nullable<Array<u32>> = Default::default();
+    assert_eq!(null_arr.try_deref(), None);
+}
