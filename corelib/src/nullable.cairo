@@ -158,7 +158,7 @@ pub impl NullableImpl<T> of NullableTrait<T> {
     /// let null_value: Nullable<u32> = Default::default();
     /// assert!(null_value.try_deref() == None);
     /// ```
-    fn try_deref(self: Nullable<T>) -> Option<T> {
+    fn try_deref(self: Nullable<T>) -> Option<T> nopanic {
         match match_nullable(self) {
             FromNullableResult::Null => None,
             FromNullableResult::NotNull(value) => Some(value.unbox()),
