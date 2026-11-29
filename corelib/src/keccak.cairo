@@ -120,15 +120,15 @@ pub fn keccak_u256s_be_inputs(mut input: Span<u256>) -> u256 {
     starknet::syscalls::keccak_syscall(keccak_input.span()).unwrap_syscall()
 }
 
-/// Computes the Keccak-256 hash of a byte sequence with custom padding.
+/// Computes the Keccak-256 hash of an unpadded byte sequence.
 ///
-/// This function allows hashing arbitrary byte sequences by providing the input as
-/// 64-bit words in little-endian format and a final partial word.
+/// Appends the remaining input bytes and Keccak-256 padding to `input` in place before hashing.
 ///
 /// # Arguments
 ///
-/// * `input` - Array of complete 64-bit words in little-endian format
-/// * `last_input_word` - Final partial word (if any)
+/// * `input` - Array of complete, unpadded 64-bit words in little-endian format
+/// * `last_input_word` - Final partial word in little-endian format. Only its
+///   `last_input_num_bytes` least significant bytes are used.
 /// * `last_input_num_bytes` - Number of valid bytes in the final word (0-7)
 ///
 /// # Returns
