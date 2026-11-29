@@ -20,7 +20,7 @@ use cairo_lang_runner::profiling::{
 use cairo_lang_runner::{Arg, CairoHintProcessor, ProfilingInfoCollectionConfig};
 use cairo_lang_sierra_generator::debug_info::SierraProgramDebugInfo;
 use cairo_lang_sierra_generator::replace_ids::replace_sierra_ids_in_program;
-use cairo_vm::cairo_run::{CairoRunConfig, cairo_run_program};
+use cairo_vm::cairo_run::{Cairo0RunConfig, cairo_run_program};
 use cairo_vm::types::layout::CairoLayoutParams;
 use cairo_vm::types::layout_name::LayoutName;
 use cairo_vm::vm::errors::cairo_run_errors::CairoRunError;
@@ -274,7 +274,7 @@ fn main() -> anyhow::Result<()> {
     let trace_enabled = args.run_profiler != RunProfilerConfigArg::None
         || args.run.proof_outputs.trace_file.is_some();
 
-    let cairo_run_config = CairoRunConfig {
+    let cairo_run_config = Cairo0RunConfig {
         trace_enabled,
         relocate_mem: args.run.proof_outputs.memory_file.is_some(),
         relocate_trace: trace_enabled,
