@@ -121,8 +121,6 @@ struct RunArgs {
         long,
         default_value_t = false,
         conflicts_with_all = ["build_only", "output_path"],
-        requires = "air_public_input",
-        requires = "air_private_input",
     )]
     standalone: bool,
     /// If set, the program will be run in secure mode.
@@ -170,7 +168,7 @@ struct ProofOutputArgs {
     #[arg(long, conflicts_with = "build_only")]
     memory_file: Option<PathBuf>,
     /// The resulting AIR public input file.
-    #[arg(long, conflicts_with = "build_only")]
+    #[arg(long, conflicts_with = "build_only", requires = "trace_file")]
     air_public_input: Option<PathBuf>,
     /// The resulting AIR private input file.
     #[arg(long, conflicts_with = "build_only", requires = "trace_file", requires = "memory_file")]
