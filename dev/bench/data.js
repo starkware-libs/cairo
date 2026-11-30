@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796000038737,
+  "lastUpdate": 1796000207967,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -51791,6 +51791,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/fde134fa66cba974e4c12c8c86348d4e19a938f0"
         },
         "date": 1795913131643,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "banjourforet",
+            "username": "banjourforet",
+            "email": "banjourforet@outlook.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "9b15d3214f696b26a55b5629004a0897cb1a30a0",
+          "message": "docs(corelib): clarify cairo_keccak padding and input mutation (#10499)\n\nSigned-off-by: banjourforet <banjourforet@outlook.com>",
+          "timestamp": "2026-11-29T14:21:22Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/9b15d3214f696b26a55b5629004a0897cb1a30a0"
+        },
+        "date": 1796000207658,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
