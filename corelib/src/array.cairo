@@ -575,6 +575,10 @@ pub impl SpanImpl<T> of SpanTrait<T> {
     /// Returns a span containing values from the 'start' index, with
     /// amount equal to 'length'.
     ///
+    /// # Panics
+    ///
+    /// Panics if the requested range is out of bounds.
+    ///
     /// # Examples
     ///
     /// ```
