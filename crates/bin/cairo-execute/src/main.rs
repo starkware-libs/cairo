@@ -117,11 +117,7 @@ struct RunArgs {
     #[arg(long, required_if_eq("layout", "dynamic"))]
     cairo_layout_params_file: Option<PathBuf>,
     /// If set, the program will be run in standalone mode.
-    #[arg(
-        long,
-        default_value_t = false,
-        conflicts_with_all = ["build_only", "output_path"],
-    )]
+    #[arg(long, default_value_t = false, conflicts_with_all = ["build_only", "output_path"])]
     standalone: bool,
     /// If set, the program will be run in secure mode.
     #[arg(long, conflicts_with = "build_only")]
