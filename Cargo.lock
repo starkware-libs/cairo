@@ -2687,8 +2687,25 @@ dependencies = [
 ]
 
 [[package]]
+<<<<<<< HEAD
 name = "lock_api"
 version = "0.5.0"
+||||||| 84a5a2a09
+name = "log"
+version = "0.4.33"
+=======
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
+name = "log"
+version = "0.4.33"
+>>>>>>> origin/dev-v2.22.0
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
 dependencies = [
