@@ -80,7 +80,7 @@ fn generate_kinds_code() -> rust::Tokens {
         _ => None,
     });
 
-    tokens.extend(quote! {
+    tokens.append(quote! {
         #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize, salsa::SalsaValue, cairo_lang_proc_macros::HeapSize)]
         pub enum SyntaxKind {
             $(for t in kinds => $t,)
@@ -150,19 +150,19 @@ fn generate_key_fields_code() -> rust::Tokens {
                             key_fields_range.end = i + 1;
                         }
                         if !fields.is_empty() {
-                            fields.extend(quote! { $(", ") });
+                            fields.append(quote! { $(", ") });
                         }
-                        fields.extend(quote!($field_name));
+                        fields.append(quote!($field_name));
                     }
                 }
                 if !fields.is_empty() {
-                    arms.extend(quote! {
+                    arms.append(quote! {
                         $("\n// Key fields:") $fields.$("\n")
                     });
                 }
                 let key_fields_range =
                     format!("{}..{}", key_fields_range.start, key_fields_range.end);
-                arms.extend(quote! {
+                arms.append(quote! {
                     SyntaxKind::$name => $key_fields_range,
                 });
             }
@@ -170,7 +170,7 @@ fn generate_key_fields_code() -> rust::Tokens {
             | NodeKind::SeparatedList { .. }
             | NodeKind::Token { .. }
             | NodeKind::Missing => {
-                arms.extend(quote! {
+                arms.append(quote! {
                     SyntaxKind::$name => 0..0,
                 });
             }
@@ -227,7 +227,7 @@ fn generate_ast_code() -> rust::Tokens {
         .map(|node| Variant { name: node.name.clone(), kind: node.name.clone() })
         .collect();
     for Node { name, kind } in spec {
-        tokens.extend(match kind {
+        tokens.append(match kind {
             NodeKind::Enum { variants, missing_variant } => {
                 let variants_list = match variants {
                     Variants::List(variants) => variants,
@@ -425,17 +425,17 @@ fn gen_enum_code(name: String, variants: Vec<Variant>, missing_variant: bool) ->
         let n = &variant.name;
         let k = &variant.kind;
 
-        enum_body.extend(quote! {
+        enum_body.append(quote! {
             $n($k<'db>),
         });
-        from_node_body.extend(quote! {
+        from_node_body.append(quote! {
             SyntaxKind::$k => $(&name)::$n($k::from_syntax_node(db, node)),
         });
-        cast_body.extend(quote! {
+        cast_body.append(quote! {
             SyntaxKind::$k => Some($(&name)::$n($k::from_syntax_node(db, node))),
         });
         let variant_ptr = format!("{k}Ptr");
-        ptr_conversions.extend(quote! {
+        ptr_conversions.append(quote! {
             impl<'db> From<$(&variant_ptr)<'db>> for $(&ptr_name)<'db> {
                 fn from(value: $(&variant_ptr)<'db>) -> Self {
                     Self(value.0)
@@ -443,7 +443,7 @@ fn gen_enum_code(name: String, variants: Vec<Variant>, missing_variant: bool) ->
             }
         });
         let variant_green = format!("{k}Green");
-        green_conversions.extend(quote! {
+        green_conversions.append(quote! {
             impl<'db> From<$(&variant_green)<'db>> for $(&green_name)<'db> {
                 fn from(value: $(&variant_green)<'db>) -> Self {
                     Self(value.0)
@@ -630,24 +630,24 @@ fn gen_struct_code(name: String, members: Vec<Member>, is_terminal: bool) -> rus
     let mut key_field_index: usize = 0;
     for (i, Member { name, kind, key }) in members.iter().enumerate() {
         let index_name = format!("INDEX_{}", name.to_uppercase());
-        field_indices.extend(quote! {
+        field_indices.append(quote! {
             pub const $index_name : usize = $i;
         });
         let key_name_green = format!("{name}_green");
-        args.extend(quote! {$name.0,});
+        args.append(quote! {$name.0,});
         // TODO(spapini): Validate that children SyntaxKinds are as expected.
 
         let child_green = format!("{kind}Green");
-        params.extend(quote! {$name: $(&child_green)<'db>,});
-        body.extend(quote! {
+        params.append(quote! {$name: $(&child_green)<'db>,});
+        body.append(quote! {
             pub fn $name(&self, db: &'db dyn Database) -> $kind<'db> {
                 $kind::from_syntax_node(db, self.node.get_children(db)[$i])
             }
         });
-        args_for_missing.extend(quote! {$kind::missing(db).0,});
+        args_for_missing.append(quote! {$kind::missing(db).0,});
 
         if *key {
-            ptr_getters.extend(quote! {
+            ptr_getters.append(quote! {
                 pub fn $(&key_name_green)(self, db: &'db dyn Database) -> $(&child_green)<'db> {
                     $(&child_green)(self.0.0.key_fields(db)[$key_field_index])
                 }
