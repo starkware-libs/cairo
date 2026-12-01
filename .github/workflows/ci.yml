@@ -131,13 +131,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
-      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
-        with:
-          tool-versions: corelib/.tool-versions
-          scarb-lock: corelib/Scarb.lock
-      - uses: foundry-rs/setup-snfoundry@16e23ddd0e2845f38727c92f4b913a7b728cda9e # v6.0.0
-        with:
-          tool-versions: corelib/.tool-versions
+      - uses: asdf-vm/actions/setup@b7bcd026f18772e44fe1026d729e1611cc435d47 # v4.0.1
+      - run: |
+          asdf plugin add scarb https://github.com/software-mansion/asdf-scarb.git
+          asdf plugin add starknet-foundry https://github.com/foundry-rs/asdf-starknet-foundry.git
+          asdf install
+        working-directory: corelib
+      # Required by snforge
+      - uses: software-mansion/setup-universal-sierra-compiler@30c139bca57cc0561cfae6f5353825bbc42c9f37 # v1.0.1
       - run: |
           cargo run --profile=release --bin cairo-test -- corelib/
       - run: |
