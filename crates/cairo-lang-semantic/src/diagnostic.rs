@@ -493,6 +493,12 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
                     ty.contextualized_path(db, self.context_module)
                 )
             }
+            SemanticDiagnosticKind::CircuitInputIndicesNotContiguous { expected, actual } => {
+                format!(
+                    "Circuit input indices must be contiguous and start at 0. Expected index \
+                     {expected}, found {actual}."
+                )
+            }
             SemanticDiagnosticKind::ParamNameRedefinition { function_title_id, param_name } => {
                 format!(
                     r#"Redefinition of parameter name "{}"{}"#,
@@ -1159,12 +1165,6 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
                 "Closures are not allowed in this context.".into()
             }
             SemanticDiagnosticKind::MaybeMissingColonColon => "Are you missing a `::`?.".into(),
-            SemanticDiagnosticKind::CallingShadowedFunction { shadowed_function_name } => {
-                format!(
-                    "Function `{}` is shadowed by a local variable.",
-                    shadowed_function_name.long(db)
-                )
-            }
             SemanticDiagnosticKind::RefClosureArgument => {
                 "Arguments to closure functions cannot be references".into()
             }
@@ -1288,7 +1288,6 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
             | SemanticDiagnosticKind::UnstableFeature { .. }
             | SemanticDiagnosticKind::DeprecatedFeature { .. }
             | SemanticDiagnosticKind::UnusedImport { .. }
-            | SemanticDiagnosticKind::CallingShadowedFunction { .. }
             | SemanticDiagnosticKind::UnusedConstant
             | SemanticDiagnosticKind::UnusedUse
             | SemanticDiagnosticKind::PatternMissingArgs(_)
@@ -1376,6 +1375,9 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
             SemanticDiagnosticKind::EnumVariantRedefinition { .. } => error_code!(E2051),
             SemanticDiagnosticKind::InfiniteSizeType(..) => error_code!(E2052),
             SemanticDiagnosticKind::ArrayOfZeroSizedElements(..) => error_code!(E2053),
+            SemanticDiagnosticKind::CircuitInputIndicesNotContiguous { .. } => {
+                error_code!(E2204)
+            }
             SemanticDiagnosticKind::ParamNameRedefinition { .. } => error_code!(E2054),
             SemanticDiagnosticKind::ConditionNotBool(..) => error_code!(E2055),
             SemanticDiagnosticKind::IncompatibleArms { .. } => error_code!(E2056),
@@ -1507,7 +1509,6 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
             SemanticDiagnosticKind::CompilerTraitReImplementation { .. } => error_code!(E2181),
             SemanticDiagnosticKind::ClosureInGlobalScope => error_code!(E2182),
             SemanticDiagnosticKind::MaybeMissingColonColon => error_code!(E2183),
-            SemanticDiagnosticKind::CallingShadowedFunction { .. } => error_code!(E2184),
             SemanticDiagnosticKind::RefClosureArgument => error_code!(E2185),
             SemanticDiagnosticKind::RefClosureParam => error_code!(E2186),
             SemanticDiagnosticKind::MustBeNextToTypeOrTrait { .. } => error_code!(E2187),
@@ -1704,6 +1705,10 @@ pub enum SemanticDiagnosticKind<'db> {
     },
     InfiniteSizeType(semantic::TypeId<'db>),
     ArrayOfZeroSizedElements(semantic::TypeId<'db>),
+    CircuitInputIndicesNotContiguous {
+        expected: usize,
+        actual: usize,
+    },
     ParamNameRedefinition {
         function_title_id: Option<FunctionTitleId<'db>>,
         param_name: SmolStrId<'db>,
@@ -1924,9 +1929,6 @@ pub enum SemanticDiagnosticKind<'db> {
     },
     ClosureInGlobalScope,
     MaybeMissingColonColon,
-    CallingShadowedFunction {
-        shadowed_function_name: SmolStrId<'db>,
-    },
     RefClosureArgument,
     RefClosureParam,
     MustBeNextToTypeOrTrait {

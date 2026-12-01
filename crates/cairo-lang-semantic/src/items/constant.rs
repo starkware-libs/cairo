@@ -195,6 +195,32 @@ pub enum ConstValue<'db> {
     /// A missing value, used in cases where the value is not known due to diagnostics.
     Missing(#[dont_rewrite] DiagnosticAdded),
 }
+impl<'db> ConstValueId<'db> {
+    /// A name that distinct values do not share, unlike the debug name which leaves out types and
+    /// names params and impls locally.
+    pub fn key_name(&self, db: &'db dyn Database) -> String {
+        match self.long(db) {
+            ConstValue::Int(value, ty) => format!("{value}: {}", ty.key_name(db)),
+            ConstValue::Struct(members, ty) => format!(
+                "{} {{{}}}",
+                ty.key_name(db),
+                members.iter().format_with(", ", |member, f| f(&member.key_name(db)))
+            ),
+            ConstValue::Enum(variant, payload) => {
+                format!("{}({})", variant.key_name(db), payload.key_name(db))
+            }
+            ConstValue::NonZero(value) => format!("NonZero({})", value.key_name(db)),
+            ConstValue::Generic(param) => param.key_path(db),
+            ConstValue::ImplConstant(constant) => format!(
+                "{}::{}",
+                constant.impl_id().key_name(db),
+                constant.trait_constant_id().name(db).long(db)
+            ),
+            ConstValue::Var(var, ty) => format!("?{}: {}", var.id.0, ty.key_name(db)),
+            ConstValue::Missing(_) => "<missing>".to_string(),
+        }
+    }
+}
 impl<'db> ConstValue<'db> {
     /// Returns true if the const does not depend on any generics.
     pub fn is_fully_concrete(&self, db: &dyn Database) -> bool {
@@ -980,8 +1006,6 @@ impl<'a, 'r, 'mt> ConstantEvaluateContext<'a, 'r, 'mt> {
                         .report(expr.stable_ptr.untyped(), SemanticDiagnosticKind::DivisionByZero),
                 );
             }
-            id if id == self.div_fn => &args[0].v / &args[1].v,
-            id if id == self.rem_fn => &args[0].v % &args[1].v,
             id if id == self.bitand_fn => &args[0].v & &args[1].v,
             id if id == self.bitor_fn => &args[0].v | &args[1].v,
             id if id == self.bitxor_fn => &args[0].v ^ &args[1].v,
@@ -989,7 +1013,7 @@ impl<'a, 'r, 'mt> ConstantEvaluateContext<'a, 'r, 'mt> {
             id if id == self.le_fn => return bool_value(args[0].v <= args[1].v),
             id if id == self.gt_fn => return bool_value(args[0].v > args[1].v),
             id if id == self.ge_fn => return bool_value(args[0].v >= args[1].v),
-            id if id == self.div_rem_fn => {
+            id if (id == self.div_rem_fn || id == self.div_fn || id == self.rem_fn) => {
                 // No need for non-zero check as this is type checked to begin with.
                 let (q, r) = args[0].v.div_rem(&args[1].v);
                 let ty = args[0].ty;
@@ -1000,11 +1024,20 @@ impl<'a, 'r, 'mt> ConstantEvaluateContext<'a, 'r, 'mt> {
                         SemanticDiagnosticKind::LiteralError(err),
                     ));
                 }
-                return ConstValue::Struct(
-                    vec![ConstValueId::from_int(db, ty, &q), ConstValueId::from_int(db, ty, &r)],
-                    expr.ty,
-                )
-                .intern(db);
+                if id == self.div_rem_fn {
+                    return ConstValue::Struct(
+                        vec![
+                            ConstValueId::from_int(db, ty, &q),
+                            ConstValueId::from_int(db, ty, &r),
+                        ],
+                        expr.ty,
+                    )
+                    .intern(db);
+                } else if id == self.div_fn {
+                    q
+                } else {
+                    r
+                }
             }
             _ => return to_missing(skip_diagnostic()),
         };

@@ -3,25 +3,25 @@ version = 1
 
 [[package]]
 name = "core"
-version = "2.21.0"
+version = "2.22.0"
 dependencies = [
  "snforge_std",
 ]
 
 [[package]]
 name = "snforge_scarb_plugin"
-version = "0.64.1"
+version = "0.65.0"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:811790c3a1b0c4008c3da568ba2bb4204ecedadb15a0b73fed4b81572bb66e88"
+checksum = "sha256:1bee8ed34889c052841a3f159d642fc3932394ebbaaa5c38ef51c47f9a0328a8"
 dependencies = [
  "core",
 ]
 
 [[package]]
 name = "snforge_std"
-version = "0.64.1"
+version = "0.65.0"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:01fe1a1853f8899a455cdc99a408a56f76cc6c069abdf56dcf98709665c272e8"
+checksum = "sha256:b37d86670e0713b710e67e647d6619d417690e26837ca11835a3ba9ecc2d0889"
 dependencies = [
  "core",
  "snforge_scarb_plugin",

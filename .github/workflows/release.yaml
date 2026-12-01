@@ -17,6 +17,8 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   release:
+    permissions:
+      contents: write
     name: Publish for ${{ matrix.os }}
     needs: publish_crates
     runs-on: ${{ matrix.os }}

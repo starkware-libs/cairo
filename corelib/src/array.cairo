@@ -575,6 +575,10 @@ pub impl SpanImpl<T> of SpanTrait<T> {
     /// Returns a span containing values from the 'start' index, with
     /// amount equal to 'length'.
     ///
+    /// # Panics
+    ///
+    /// Panics if the requested range is out of bounds.
+    ///
     /// # Examples
     ///
     /// ```
@@ -642,6 +646,21 @@ pub trait ToSpanTrait<C, T> {
     /// Returns a span pointing to the data in the input.
     #[must_use]
     fn span(self: @C) -> Span<T>;
+}
+
+impl SpanToSpan<T> of ToSpanTrait<Span<T>, T> {
+    /// Returns the span itself. Useful for generic code over `ToSpanTrait`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let span: Span<u32> = array![1, 2, 3].span();
+    /// assert!(span.span() == span);
+    /// ```
+    #[inline]
+    fn span(self: @Span<T>) -> Span<T> {
+        *self
+    }
 }
 
 impl ArrayToSpan<T> of ToSpanTrait<Array<T>, T> {

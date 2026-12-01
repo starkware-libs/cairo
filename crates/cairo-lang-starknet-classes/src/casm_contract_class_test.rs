@@ -247,9 +247,8 @@ fn test_contract_libfuncs_coverage(name: &str) {
     .unwrap()
     .allowed_libfuncs
     .into_iter()
-    .filter_map(|(libfunc, version)| match version {
-        Some(version) => current_version.supports(version).then_some(libfunc),
-        None => Some(libfunc),
+    .filter_map(|(libfunc, versions)| {
+        versions.validate(&libfunc, current_version).is_ok().then_some(libfunc)
     })
     .collect();
 
@@ -265,7 +264,7 @@ fn test_contract_libfuncs_coverage(name: &str) {
 
     let missing_libfuncs = libfunc_to_cover.difference(&used_libfuncs).collect_vec();
     let extra_libfuncs = used_libfuncs.difference(&libfunc_to_cover).collect_vec();
-    const MISSING_THRESHOLD: usize = 9;
+    const MISSING_THRESHOLD: usize = 7;
     if missing_libfuncs.len() > MISSING_THRESHOLD || !extra_libfuncs.is_empty() {
         println!("Missing {} libfuncs:", missing_libfuncs.len());
         for libfunc_name in missing_libfuncs.into_iter().map(|id| id.to_string()).sorted() {

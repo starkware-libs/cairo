@@ -48,9 +48,9 @@ use super::functions::{
     forbid_inline_always_with_impl_generic_param,
 };
 use super::generics::{
-    GenericArgumentHead, GenericParamImpl, GenericParamsData, displayable_concrete,
-    generic_params_data_cycle, generic_params_data_initial, generic_params_to_args,
-    semantic_generic_params,
+    GenericArgumentHead, GenericParamImpl, GenericParamsData, concrete_key_name,
+    displayable_concrete, generic_params_data_cycle, generic_params_data_initial,
+    generic_params_to_args, semantic_generic_params,
 };
 use super::impl_alias::{
     ImplAliasData, impl_alias_generic_params_data_helper, impl_alias_semantic_data_cycle_helper,
@@ -92,7 +92,6 @@ use crate::resolve::{
     AsSegments, ResolutionContext, ResolvedConcreteItem, ResolvedGenericItem, Resolver,
     ResolverData,
 };
-use crate::stable_order::StableOrd;
 use crate::substitution::{GenericSubstitution, SemanticRewriter};
 use crate::types::{
     ImplTypeId, ShallowGenericArg, TypeHead, TypesSemantic, add_type_based_diagnostics,
@@ -127,6 +126,11 @@ impl<'db> DebugWithDb<'db> for ConcreteImplLongId<'db> {
     }
 }
 impl<'db> ConcreteImplId<'db> {
+    /// The impl's key path, then a hash of its generic arguments' key names.
+    pub fn key_name(&self, db: &'db dyn Database) -> String {
+        let long = self.long(db);
+        concrete_key_name(db, &long.impl_def_id.key_path(db), &long.generic_args)
+    }
     pub fn impl_def_id(&self, db: &'db dyn Database) -> ImplDefId<'db> {
         self.long(db).impl_def_id
     }
@@ -276,11 +280,33 @@ impl<'db> DebugWithDb<'db> for ImplLongId<'db> {
     }
 }
 
+/// Query implementation of [ImplId::key_name].
+#[salsa::tracked(returns(ref))]
+fn impl_key_name<'db>(db: &'db dyn Database, impl_id: ImplId<'db>) -> String {
+    match impl_id.long(db) {
+        ImplLongId::Concrete(id) => id.key_name(db),
+        ImplLongId::GenericParameter(param) => param.key_path(db),
+        ImplLongId::ImplVar(var) => format!("?{}", var.long(db).id.0),
+        ImplLongId::ImplImpl(id) => id.key_name(db),
+        ImplLongId::SelfImpl(concrete_trait) => concrete_trait.key_name(db),
+        ImplLongId::GeneratedImpl(id) => {
+            let generated = id.long(db);
+            generated_impl_key_name(db, generated.concrete_trait, &generated.impl_items)
+        }
+    }
+}
+
 define_short_id!(ImplId, ImplLongId<'db>);
 semantic_object_for_id!(ImplId, ImplLongId<'a>);
 impl<'db> ImplId<'db> {
     pub fn concrete_trait(&self, db: &'db dyn Database) -> Maybe<ConcreteTraitId<'db>> {
         db.impl_concrete_trait(*self)
+    }
+
+    /// A name of bounded size, consistent across builds unlike the id: distinct impls have
+    /// distinct key names. Memoized.
+    pub fn key_name(&self, db: &'db dyn Database) -> &'db str {
+        impl_key_name(db, *self)
     }
 
     /// Returns true if the `impl` does not depend on any generics.
@@ -337,6 +363,19 @@ pub struct GeneratedImplLongId<'db> {
 )]
 pub struct GeneratedImplItems<'db>(pub OrderedHashMap<TraitTypeId<'db>, TypeId<'db>>);
 
+/// The key name of a generated impl: its trait's key name, then its items as
+/// `{type name: type key name, ...}`.
+fn generated_impl_key_name<'db>(
+    db: &'db dyn Database,
+    concrete_trait: ConcreteTraitId<'db>,
+    impl_items: &GeneratedImplItems<'db>,
+) -> String {
+    let items = impl_items.0.iter().format_with(", ", |(trait_type, ty), f| {
+        f(&format_args!("{}: {}", trait_type.name(db).long(db), ty.key_name(db)))
+    });
+    format!("{} {{{items}}}", concrete_trait.key_name(db))
+}
+
 pub enum GeneratedImplAssociatedTypes<'db> {
     /// The associated types are not yet resolved.
     Unresolved,
@@ -362,6 +401,10 @@ pub struct ImplImplId<'db> {
 }
 
 impl<'db> ImplImplId<'db> {
+    /// The impl's key name, then the trait impl's name.
+    pub fn key_name(&self, db: &'db dyn Database) -> String {
+        format!("{}::{}", self.impl_id.key_name(db), self.trait_impl_id.name(db).long(db))
+    }
     /// Creates a new impl impl id. For an impl impl of a concrete impl, asserts that the
     /// trait impl belongs to the same trait that the impl implements (panics if not).
     pub fn new(impl_id: ImplId<'db>, trait_impl_id: TraitImplId<'db>, db: &dyn Database) -> Self {
@@ -1692,10 +1735,10 @@ pub struct ImplLookupContext<'db> {
 define_short_id!(ImplLookupContextId, ImplLookupContext<'db>);
 
 impl<'db> ImplLookupContext<'db> {
-    /// Interns the context with its impls sorted by stable order, so that contexts with the same
-    /// impls are interned once regardless of the order the impls were added in.
+    /// Interns the context with its impls sorted by key name, so that contexts with the same impls
+    /// are interned once regardless of the order the impls were added in.
     pub fn intern(mut self, db: &'db dyn Database) -> ImplLookupContextId<'db> {
-        self.inner_impls.sort_by(|a, b| a.stable_cmp(b, db));
+        self.inner_impls.sort_by_cached_key(|imp| uninferred_impl_key_name(db, (), *imp));
         Intern::intern(self, db)
     }
 
@@ -1761,76 +1804,16 @@ impl<'db> ImplLookupContext<'db> {
         res.insert_module(module_id, db);
         res
     }
-    pub fn insert_lookup_scope(&mut self, db: &'db dyn Database, imp: &UninferredImpl<'db>) {
-        match imp {
-            UninferredImpl::Def(impl_def_id) => {
-                self.insert_module(impl_def_id.parent_module(db), db)
-            }
-            UninferredImpl::ImplAlias(impl_alias_id) => {
-                self.insert_module(impl_alias_id.parent_module(db), db)
-            }
-            UninferredImpl::GenericParam(param) => self.insert_module(param.parent_module(db), db),
-            UninferredImpl::ImplImpl(impl_impl_id) => self.insert_impl(impl_impl_id.impl_id, db),
-            UninferredImpl::GeneratedImpl(_) => {
-                // GeneratedImpls do not extend the lookup context.
-            }
-        };
-    }
     /// Inserts a module into the lookup context, extending the inner impls with the module's
     /// impls.
     pub fn insert_module(&mut self, module_id: ModuleId<'db>, db: &'db dyn Database) {
-        // Make sure to use the module as perceived by the user, as it contains all the macros.
-        let module_id = db.module_perceived_module(module_id);
-        let crate_global_impls = db.crate_global_impls(self.crate_id);
-        if let Ok(module_impls) = db.module_global_impls((), module_id) {
-            module_impls.locals.iter().for_each(|imp| {
-                if let Ok(trait_id) = imp.trait_id(db)
-                    && let Some(set) = crate_global_impls.get(&trait_id)
-                    && set.contains(imp)
-                {
-                    return;
-                }
-
-                self.inner_impls.insert(*imp);
-            });
-            // If the module is not in the lookup context's crate, we add its global impls
-            if !crate_dependencies(db, self.crate_id).contains(&module_id.owning_crate(db)) {
-                module_impls.globals_by_trait.iter().for_each(|(_, imps)| {
-                    imps.iter().for_each(|imp| {
-                        if let Ok(trait_id) = imp.trait_id(db)
-                            && let Some(set) = crate_global_impls.get(&trait_id)
-                            && set.contains(imp)
-                        {
-                            return;
-                        }
-
-                        self.inner_impls.insert(*imp);
-                    });
-                });
-            }
-        }
+        self.inner_impls.extend(module_impls(db, self.crate_id, module_id));
     }
 
     /// Inserts an impl into the lookup context, extending the inner impls with the impl's
     /// trait impls.
     pub fn insert_impl(&mut self, impl_id: ImplId<'db>, db: &'db dyn Database) {
-        let mut uninferred_impls = Vec::new();
-        let Ok(concrete_trait) = impl_id.concrete_trait(db) else {
-            return;
-        };
-        let Ok(trait_impls) = db.trait_impls(concrete_trait.trait_id(db)) else {
-            return;
-        };
-        for (_, trait_impl_id) in trait_impls.iter() {
-            uninferred_impls.push(UninferredImpl::ImplImpl(ImplImplId::new(
-                impl_id,
-                *trait_impl_id,
-                db,
-            )));
-        }
-        for uninferred_impl in uninferred_impls {
-            self.inner_impls.insert(uninferred_impl);
-        }
+        self.inner_impls.extend(impl_impls(db, impl_id));
     }
 
     /// Strips the lookup context of all impls that are not reachable in the dependency graph from
@@ -1850,6 +1833,124 @@ impl<'db> ImplLookupContext<'db> {
     }
 }
 
+/// The key name of an impl candidate: of bounded size and consistent across builds unlike the
+/// candidate's id, with distinct candidates named distinctly. Memoized.
+#[salsa::tracked(returns(ref))]
+fn uninferred_impl_key_name<'db>(
+    db: &'db dyn Database,
+    _tracked: Tracked,
+    imp: UninferredImpl<'db>,
+) -> String {
+    match imp {
+        UninferredImpl::Def(id) => id.key_path(db),
+        UninferredImpl::ImplAlias(id) => id.key_path(db),
+        UninferredImpl::GenericParam(id) => id.key_path(db),
+        UninferredImpl::ImplImpl(id) => id.key_name(db),
+        UninferredImpl::GeneratedImpl(id) => {
+            let generated = id.long(db);
+            generated_impl_key_name(db, generated.concrete_trait, &generated.impl_items)
+        }
+    }
+}
+
+impl<'db> ImplLookupContextId<'db> {
+    /// Returns the context extended with the scope an impl candidate is defined in.
+    pub fn extend_lookup_scope(self, db: &'db dyn Database, imp: &UninferredImpl<'db>) -> Self {
+        match imp {
+            UninferredImpl::Def(id) => lookup_context_with_module(db, self, id.parent_module(db)),
+            UninferredImpl::ImplAlias(id) => {
+                lookup_context_with_module(db, self, id.parent_module(db))
+            }
+            UninferredImpl::GenericParam(id) => {
+                lookup_context_with_module(db, self, id.parent_module(db))
+            }
+            UninferredImpl::ImplImpl(id) => lookup_context_with_impl(db, self, id.impl_id),
+            // GeneratedImpls do not extend the lookup context.
+            UninferredImpl::GeneratedImpl(_) => self,
+        }
+    }
+}
+
+/// The lookup context extended with a module's impls.
+#[salsa::tracked(returns(copy))]
+fn lookup_context_with_module<'db>(
+    db: &'db dyn Database,
+    lookup_context: ImplLookupContextId<'db>,
+    module_id: ModuleId<'db>,
+) -> ImplLookupContextId<'db> {
+    let crate_id = lookup_context.long(db).crate_id;
+    extended_lookup_context(db, lookup_context, module_impls(db, crate_id, module_id))
+}
+
+/// The lookup context extended with an impl's trait impls.
+#[salsa::tracked(returns(copy))]
+fn lookup_context_with_impl<'db>(
+    db: &'db dyn Database,
+    lookup_context: ImplLookupContextId<'db>,
+    impl_id: ImplId<'db>,
+) -> ImplLookupContextId<'db> {
+    extended_lookup_context(db, lookup_context, impl_impls(db, impl_id))
+}
+
+/// The lookup context extended with the given impls, or the context itself if it already includes
+/// them all.
+fn extended_lookup_context<'db>(
+    db: &'db dyn Database,
+    lookup_context: ImplLookupContextId<'db>,
+    impls: impl IntoIterator<Item = UninferredImpl<'db>>,
+) -> ImplLookupContextId<'db> {
+    let context = lookup_context.long(db);
+    let new_impls: Vec<_> =
+        impls.into_iter().filter(|imp| !context.inner_impls.contains(imp)).collect();
+    if new_impls.is_empty() {
+        return lookup_context;
+    }
+    let mut extended = context.clone();
+    extended.inner_impls.extend(new_impls);
+    extended.intern(db)
+}
+
+/// The impls a module contributes to lookup contexts that include it: its local impls, and its
+/// global impls if its crate is not a dependency of `crate_id`.
+fn module_impls<'db>(
+    db: &'db dyn Database,
+    crate_id: CrateId<'db>,
+    module_id: ModuleId<'db>,
+) -> Vec<UninferredImpl<'db>> {
+    // Make sure to use the module as perceived by the user, as it contains all the macros.
+    let module_id = db.module_perceived_module(module_id);
+    let Ok(module_impls) = db.module_global_impls((), module_id) else {
+        return vec![];
+    };
+    let crate_global_impls = db.crate_global_impls(crate_id);
+    let is_global = |imp: &UninferredImpl<'db>| {
+        imp.trait_id(db).is_ok_and(|trait_id| {
+            crate_global_impls.get(&trait_id).is_some_and(|set| set.contains(imp))
+        })
+    };
+    let mut impls: Vec<_> =
+        module_impls.locals.iter().copied().filter(|imp| !is_global(imp)).collect();
+    if !crate_dependencies(db, crate_id).contains(&module_id.owning_crate(db)) {
+        let globals = module_impls.globals_by_trait.values().flatten().copied();
+        impls.extend(globals.filter(|imp| !is_global(imp)));
+    }
+    impls
+}
+
+/// The impl items of kind impl of an impl, as impl candidates.
+fn impl_impls<'db>(
+    db: &'db dyn Database,
+    impl_id: ImplId<'db>,
+) -> impl Iterator<Item = UninferredImpl<'db>> {
+    let trait_impls = impl_id
+        .concrete_trait(db)
+        .and_then(|concrete_trait| db.trait_impls(concrete_trait.trait_id(db)));
+    trait_impls.into_iter().flat_map(move |trait_impls| {
+        trait_impls.values().map(move |trait_impl_id| {
+            UninferredImpl::ImplImpl(ImplImplId::new(impl_id, *trait_impl_id, db))
+        })
+    })
+}
 /// A candidate impl for later inference.
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, SemanticObject, HeapSize, salsa::SalsaValue)]
 pub enum UninferredImpl<'db> {

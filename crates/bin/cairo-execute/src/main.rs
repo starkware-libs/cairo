@@ -20,7 +20,7 @@ use cairo_lang_runner::profiling::{
 use cairo_lang_runner::{Arg, CairoHintProcessor, ProfilingInfoCollectionConfig};
 use cairo_lang_sierra_generator::debug_info::SierraProgramDebugInfo;
 use cairo_lang_sierra_generator::replace_ids::replace_sierra_ids_in_program;
-use cairo_vm::cairo_run::{CairoRunConfig, cairo_run_program};
+use cairo_vm::cairo_run::{Cairo0RunConfig, cairo_run_program};
 use cairo_vm::types::layout::CairoLayoutParams;
 use cairo_vm::types::layout_name::LayoutName;
 use cairo_vm::vm::errors::cairo_run_errors::CairoRunError;
@@ -117,12 +117,7 @@ struct RunArgs {
     #[arg(long, required_if_eq("layout", "dynamic"))]
     cairo_layout_params_file: Option<PathBuf>,
     /// If set, the program will be run in standalone mode.
-    #[arg(
-        long,
-        default_value_t = false,
-        conflicts_with_all = ["build_only", "output_path"],
-        requires_ifs = [("standalone", "air_public_input"), ("standalone", "air_private_input")],
-    )]
+    #[arg(long, default_value_t = false, conflicts_with_all = ["build_only", "output_path"])]
     standalone: bool,
     /// If set, the program will be run in secure mode.
     #[arg(long, conflicts_with = "build_only")]
@@ -169,14 +164,10 @@ struct ProofOutputArgs {
     #[arg(long, conflicts_with = "build_only")]
     memory_file: Option<PathBuf>,
     /// The resulting AIR public input file.
-    #[arg(long, conflicts_with = "build_only")]
+    #[arg(long, conflicts_with = "build_only", requires = "trace_file")]
     air_public_input: Option<PathBuf>,
     /// The resulting AIR private input file.
-    #[arg(
-        long,
-        conflicts_with = "build_only",
-        requires_ifs = [("standalone", "trace_file"), ("standalone", "memory_file")]
-    )]
+    #[arg(long, conflicts_with = "build_only", requires = "trace_file", requires = "memory_file")]
     air_private_input: Option<PathBuf>,
 }
 
@@ -274,7 +265,7 @@ fn main() -> anyhow::Result<()> {
     let trace_enabled = args.run_profiler != RunProfilerConfigArg::None
         || args.run.proof_outputs.trace_file.is_some();
 
-    let cairo_run_config = CairoRunConfig {
+    let cairo_run_config = Cairo0RunConfig {
         trace_enabled,
         relocate_mem: args.run.proof_outputs.memory_file.is_some(),
         relocate_trace: trace_enabled,

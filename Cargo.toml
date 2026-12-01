@@ -53,6 +53,7 @@ members = [
   "crates/bin/starknet-sierra-extract-code",
   "crates/bin/starknet-sierra-upgrade-validate",
   "crates/cairo-lang-casm",
+  "crates/cairo-lang-casm-run",
   "crates/cairo-lang-compiler",
   "crates/cairo-lang-debug",
   "crates/cairo-lang-defs",
@@ -94,14 +95,14 @@ edition = "2024"
 license-file = "LICENSE"
 repository = "https://github.com/starkware-libs/cairo/"
 rust-version = "1.94"
-version = "2.20.0"
+version = "2.22.0"
 
 [workspace.dependencies]
 anyhow = "1.0.98"
 assert_matches = "1.5"
 bimap = "0.6.3"
 cairo-lang-primitive-token = "1"
-cairo-vm = { version = "3.2.0", features = ["mod_builtin"] }
+cairo-vm = "4.0.0"
 clap = { version = "4.5.42", features = ["derive"] }
 colored = "3.0.0"
 const-fnv1a-hash = "1.1.0"
@@ -111,7 +112,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 derivative = "2.2.0"
 dhat = "0.3.3"
 diffy = "0.5.0"
-genco = "0.19.0"
+genco = "0.20.2"
 # Pinned: `good_lp` 1.15.3 moves to `microlp` 0.6, whose simplex picks different optima for the
 # (degenerate) gas equations, changing `withdraw_gas` constants and compiled class hashes of existing classes.
 good_lp = { version = "=1.15.2", features = ["minilp"], default-features = false }
@@ -138,8 +139,8 @@ proc-macro2 = "1.0.95"
 quote = "1.0.40"
 rand = "0.10.0"
 rayon = "1.10.0"
-rstest = "0.26.1"
-salsa = "0.28.2"
+rstest = "0.29.0"
+salsa = "=0.28.6"
 schemars = "1.0.4"
 semver = { version = "1.0.26", features = ["serde"] }
 serde = { version = "1.0.219", default-features = false, features = ["derive", "rc"] }

@@ -1,10 +1,10 @@
 {
   "sierra_program": [
     "0x1",
-    "0x9",
-    "0x5",
+    "0xa",
+    "0x0",
     "0x2",
-    "0x14",
+    "0x16",
     "0x0",
     "0x260",
     "0x1a0",
@@ -167,7 +167,7 @@
     "0x1557182e4359a1f0c6301278e8f5b35a776ab58d39892581e357578fb287836",
     "0x46",
     "0xf",
-    "0x656e756d5f6d61746368",
+    "0x656e756d5f6d617463685f7632",
     "0x44",
     "0x753132385f746f5f66656c74323532",
     "0x756e626f78",
@@ -2215,7 +2215,7 @@
       ],
       [
         52,
-        "enum_match<core::panics::PanicResult::<(core::integer::u256,)>>"
+        "enum_match_v2<core::panics::PanicResult::<(core::integer::u256,)>>"
       ],
       [
         53,
@@ -2375,11 +2375,11 @@
       ],
       [
         92,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::transfer_helper>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::transfer_helper>"
       ],
       [
         93,
-        "enum_match<core::panics::PanicResult::<(cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, ())>>"
+        "enum_match_v2<core::panics::PanicResult::<(cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, ())>>"
       ],
       [
         94,
@@ -2395,7 +2395,7 @@
       ],
       [
         97,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::spend_allowance>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::spend_allowance>"
       ],
       [
         98,
@@ -2411,15 +2411,15 @@
       ],
       [
         101,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::approve_helper>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::approve_helper>"
       ],
       [
         102,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::increase_allowance>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::increase_allowance>"
       ],
       [
         103,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::decrease_allowance>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::decrease_allowance>"
       ],
       [
         104,
@@ -2431,7 +2431,7 @@
       ],
       [
         106,
-        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::erc20_init>"
+        "function_call<user@cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::erc20_init>"
       ],
       [
         107,
@@ -2603,7 +2603,7 @@
       ],
       [
         149,
-        "enum_match<core::bool>"
+        "enum_match_v2<core::bool>"
       ],
       [
         150,
@@ -2663,7 +2663,7 @@
       ],
       [
         164,
-        "enum_match<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event>"
+        "enum_match_v2<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event>"
       ],
       [
         165,
@@ -2671,7 +2671,7 @@
       ],
       [
         166,
-        "enum_match<cairo_level_tests::components::erc20_mini::Event>"
+        "enum_match_v2<cairo_level_tests::components::erc20_mini::Event>"
       ],
       [
         167,
@@ -2817,47 +2817,47 @@
     "user_func_names": [
       [
         0,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_name::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_name::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         1,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_symbol::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_symbol::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         2,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_decimals::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_decimals::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         3,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_total_supply::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__get_total_supply::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         4,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__balance_of::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__balance_of::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         5,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         6,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__transfer::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__transfer::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         7,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__transfer_from::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__transfer_from::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         8,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__approve::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__approve::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         9,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__increase_allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__increase_allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         10,
-        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__decrease_allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
+        "cairo_level_tests::components::erc20_mini::__wrapper__ERC20Impl__decrease_allowance::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateERC20Impl>"
       ],
       [
         11,
@@ -2889,11 +2889,11 @@
       ],
       [
         18,
-        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::transfer_helper"
+        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::transfer_helper"
       ],
       [
         19,
-        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::spend_allowance"
+        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::spend_allowance"
       ],
       [
         20,
@@ -2901,19 +2901,19 @@
       ],
       [
         21,
-        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::approve_helper"
+        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::approve_helper"
       ],
       [
         22,
-        "cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::increase_allowance"
+        "cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::increase_allowance"
       ],
       [
         23,
-        "cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::decrease_allowance"
+        "cairo_level_tests::components::erc20_mini::ERC20Impl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::decrease_allowance"
       ],
       [
         24,
-        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventERC20TokenIntoEvent>::erc20_init"
+        "cairo_level_tests::components::erc20_mini::ERC20HelperImpl::<cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractState, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::Event, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ERC20HasStorage, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateDrop, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::ContractStateEventEmitter, cairo_level_tests::contracts::with_erc20_mini::erc20_mini_contract::EventIntoEvent0>::erc20_init"
       ],
       [
         25,
