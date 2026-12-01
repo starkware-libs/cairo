@@ -139,6 +139,8 @@ jobs:
         with:
           tool-versions: corelib/.tool-versions
       - run: |
+          cargo run --profile=release --bin cairo-test -- corelib/
+      - run: |
           snforge test
         working-directory: corelib
       - run: |
