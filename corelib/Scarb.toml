@@ -19,3 +19,6 @@ snforge_std = "0.65.0"
 
 [patch."scarb:/std"]
 core = { path = "." }
+
+[tool.scarb]
+allow-prebuilt-plugins = ["snforge_std"]
