@@ -14,8 +14,8 @@ experimental-features = [
 no-core = true
 
 [dev-dependencies]
-snforge_std = "0.65.0"
 assert_macros = "2.22.0"
+snforge_std = "0.65.0"
 
 [patch."scarb:/std"]
 core = { path = "." }
