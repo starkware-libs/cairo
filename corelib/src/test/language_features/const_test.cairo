@@ -33,8 +33,8 @@ mod const_felt252 {
 
 #[test]
 fn test_const_felt252() {
-    assert!(const_felt252::const_as_box::<value::Const<felt252, 0>, 1>().unbox() == 0);
-    assert!(const_felt252::const_as_box::<value::Const<felt252, -1>, 2>().unbox() == -1);
+    assert!(const_felt252::const_as_box::<value::Const<felt252, 0>, 0>().unbox() == 0);
+    assert!(const_felt252::const_as_box::<value::Const<felt252, -1>, 1>().unbox() == -1);
 }
 
 mod const_u8 {
