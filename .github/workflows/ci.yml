@@ -125,14 +125,22 @@ jobs:
       - run: scripts/cairo_fmt.sh --check
 
   # Checks that all Cairo code tests run correctly.
-  cairotest:
+  test-cairo:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
+        with:
+          tool-versions: corelib/.tool-versions
+          scarb-lock: corelib/Scarb.lock
+      - uses: foundry-rs/setup-snfoundry@16e23ddd0e2845f38727c92f4b913a7b728cda9e # v6.0.0
+        with:
+          tool-versions: corelib/.tool-versions
       - run: |
-          cargo run --profile=release --bin cairo-test -- corelib/
+          snforge test
+        working-directory: corelib
       - run: |
           cargo run --profile=release --bin cairo-test -- tests/bug_samples --starknet
       - run: |
