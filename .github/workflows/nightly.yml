@@ -43,7 +43,6 @@ jobs:
       - run: |
           cargo run --profile=ci-dev --bin cairo-test -- crates/cairo-lang-starknet/cairo_level_tests/ --starknet
 
-  # Checks that corelib tests pass with the released Scarb and Starknet Foundry.
   test-corelib:
     runs-on: ubuntu-latest
     steps:
