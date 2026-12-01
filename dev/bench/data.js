@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796086402758,
+  "lastUpdate": 1796086558356,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -52091,6 +52091,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/9b15d3214f696b26a55b5629004a0897cb1a30a0"
         },
         "date": 1796000207658,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Yash Jagtap",
+            "username": "yash251",
+            "email": "jagtapyash2512@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "22148efea2f2caa42b76614b005ac177ccdef20f",
+          "message": "feat(corelib): add NullableTrait::try_deref (#10498)",
+          "timestamp": "2026-11-30T14:42:48Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/22148efea2f2caa42b76614b005ac177ccdef20f"
+        },
+        "date": 1796086558068,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
