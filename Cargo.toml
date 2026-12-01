@@ -139,16 +139,8 @@ proc-macro2 = "1.0.95"
 quote = "1.0.40"
 rand = "0.10.0"
 rayon = "1.10.0"
-<<<<<<< HEAD
 rstest = "0.29.0"
 salsa = "=0.28.6"
-||||||| 84a5a2a09
-rstest = "0.26.1"
-salsa = "0.28.2"
-=======
-rstest = "0.26.1"
-salsa = "=0.28.6"
->>>>>>> origin/dev-v2.22.0
 schemars = "1.0.4"
 semver = { version = "1.0.26", features = ["serde"] }
 serde = { version = "1.0.219", default-features = false, features = ["derive", "rc"] }
