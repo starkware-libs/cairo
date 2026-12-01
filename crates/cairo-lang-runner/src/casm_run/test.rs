@@ -160,7 +160,7 @@ fn test_write_run_param_rejects_invalid_index() {
         markers: Default::default(),
         panic_traceback: Default::default(),
     };
-    let mut vm = VirtualMachine::new(false, false);
+    let mut vm = VirtualMachine::default();
     let dst = CellRef { register: Register::AP, offset: 0 };
 
     for index in [ResOperand::from(1usize), ResOperand::from(1u128 << 64)] {

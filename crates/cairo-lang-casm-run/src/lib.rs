@@ -11,6 +11,7 @@ use cairo_lang_casm::operand::{
 use cairo_lang_sierra::extensions::ec::EcPointType;
 use cairo_lang_utils::byte_array::{BYTE_ARRAY_MAGIC, BYTES_IN_WORD};
 use cairo_lang_utils::extract_matches;
+use cairo_vm::cairo_run::Cairo0RunConfig;
 use cairo_vm::hint_processor::hint_processor_definition::HintProcessor;
 use cairo_vm::serde::deserialize_program::{
     ApTracking, FlowTrackingData, HintParams, ReferenceManager,
@@ -964,20 +965,14 @@ pub fn build_cairo_runner(
         None,
     )
     .map_err(CairoRunError::from)?;
-    let dynamic_layout_params = None;
-    let proof_mode = false;
-    let trace_enabled = true;
-    let disable_trace_padding = false;
-    CairoRunner::new(
-        &program,
-        LayoutName::all_cairo,
-        dynamic_layout_params,
-        proof_mode,
-        trace_enabled,
-        disable_trace_padding,
-    )
-    .map_err(CairoRunError::from)
-    .map_err(Box::new)
+    let config = Cairo0RunConfig {
+        layout: LayoutName::all_cairo,
+        trace_enabled: true,
+        ..Default::default()
+    }
+    .run_config()
+    .map_err(CairoRunError::from)?;
+    Ok(CairoRunner::new(&program, &config))
 }
 
 /// The result of [run_function].
