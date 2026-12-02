@@ -296,7 +296,7 @@ impl ConstsInfo {
             return Err(CompilationError::ConstSegmentsOutOfOrder);
         }
 
-        let mut next_segment = segments.len() as u32;
+        let mut next_segment = segments.len().into_or_panic();
         let mut circuit_segments = OrderedHashMap::default();
 
         for id in libfunc_ids {

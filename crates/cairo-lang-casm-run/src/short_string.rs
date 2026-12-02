@@ -11,7 +11,7 @@ pub fn as_cairo_short_string(value: &Felt252) -> Option<String> {
         } else if is_end {
             return None;
         } else if byte.is_ascii_graphic() || byte.is_ascii_whitespace() {
-            as_string.push(byte as char);
+            as_string.push(byte.into());
         } else {
             return None;
         }
@@ -43,7 +43,7 @@ pub fn as_cairo_short_string_ex(value: &Felt252, length: usize) -> Option<String
         if byte == 0 {
             as_string.push_str(r"\0");
         } else if byte.is_ascii_graphic() || byte.is_ascii_whitespace() {
-            as_string.push(byte as char);
+            as_string.push(byte.into());
         } else {
             as_string.push_str(format!(r"\x{byte:02x}").as_str());
         }

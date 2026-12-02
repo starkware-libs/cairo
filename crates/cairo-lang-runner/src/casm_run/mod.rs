@@ -1139,8 +1139,8 @@ fn keccak(gas_counter: &mut usize, data: Vec<Felt252>) -> Result<SyscallResult, 
         keccak.with_f1600(|f1600| f1600(&mut state));
     }
     Ok(SyscallResult::Success(vec![
-        ((Felt252::from((state[1] as u128) << 64u32)) + Felt252::from(state[0])).into(),
-        ((Felt252::from((state[3] as u128) << 64u32)) + Felt252::from(state[2])).into(),
+        ((Felt252::from(u128::from(state[1]) << 64u32)) + Felt252::from(state[0])).into(),
+        ((Felt252::from(u128::from(state[3]) << 64u32)) + Felt252::from(state[2])).into(),
     ]))
 }
 
@@ -1427,7 +1427,7 @@ where
         return Ok(SyscallResult::Success(vec![Felt252::ZERO.into(); 4]));
     }
     let p = p.to_affine();
-    let merge = |l0: u64, l1: u64| Felt252::from(((l1 as u128) << 64) + l0 as u128).into();
+    let merge = |l0: u64, l1: u64| Felt252::from((u128::from(l1) << 64) + u128::from(l0)).into();
     let split = |U256 { limbs: [l3, l2, l1, l0] }: U256| [merge(l0, l1), merge(l2, l3)];
     let [x0, x1] = split(p.x().representative());
     let [y0, y1] = split(p.y().representative());

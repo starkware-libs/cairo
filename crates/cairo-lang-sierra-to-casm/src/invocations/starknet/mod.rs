@@ -3,6 +3,7 @@ use cairo_lang_casm::casm_build_extend;
 use cairo_lang_casm::hints::StarknetHint;
 use cairo_lang_sierra::extensions::starknet::StarknetConcreteLibfunc;
 use cairo_lang_sierra_gas::core_libfunc_cost::SYSTEM_CALL_COST;
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::Itertools;
 use num_bigint::BigInt;
 
@@ -116,7 +117,7 @@ pub fn build_syscalls<const INPUT_COUNT: usize, const OUTPUT_COUNT: usize>(
     let [gas_builtin] = builder.refs[0].expression.try_unpack()?;
     let [system] = builder.refs[1].expression.try_unpack()?;
     let mut casm_builder =
-        CasmBuilder::with_capacity((5 + input_sizes.iter().sum::<i16>()) as usize, 1);
+        CasmBuilder::with_capacity((5 + input_sizes.iter().sum::<i16>()).into_or_panic(), 1);
     // +2 for Gas and Selector cells.
     let total_input_size = input_sizes.iter().sum::<i16>() + 2;
     let success_output_size = output_sizes.iter().sum::<i16>();
@@ -136,7 +137,7 @@ pub fn build_syscalls<const INPUT_COUNT: usize, const OUTPUT_COUNT: usize>(
     };
     for (i, input_size) in input_sizes.iter().enumerate() {
         let cells = &builder.refs[i + 2].expression.cells;
-        if *input_size as usize != cells.len() {
+        if (*input_size).into_or_panic::<usize>() != cells.len() {
             return Err(InvocationError::InvalidReferenceExpressionForArgument);
         }
         for cell in cells {
@@ -172,8 +173,8 @@ pub fn build_syscalls<const INPUT_COUNT: usize, const OUTPUT_COUNT: usize>(
     let mut success_vars = vec![&updated_gas_builtin[..], &success_final_system[..]];
     let mut offset = 0;
     for output_size in output_sizes {
-        success_vars.push(&response_vars[offset..(offset + output_size as usize)]);
-        offset += output_size as usize;
+        success_vars.push(&response_vars[offset..(offset + output_size.into_or_panic::<usize>())]);
+        offset += output_size.into_or_panic::<usize>();
     }
 
     casm_build_extend!(casm_builder, jump Failure if failure_flag != 0;);

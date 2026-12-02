@@ -113,9 +113,11 @@ pub fn calc_ap_changes<TokenUsages: Fn(StatementIdx, CostTokenType) -> usize>(
     for (var, value) in solution {
         match var {
             Var::LibfuncImplicitApChangeVariable(idx) => {
-                variable_values.insert(idx, value as usize)
+                variable_values.insert(idx, value.into_or_panic())
             }
-            Var::FunctionApChange(func_id) => function_ap_change.insert(func_id, value as usize),
+            Var::FunctionApChange(func_id) => {
+                function_ap_change.insert(func_id, value.into_or_panic())
+            }
         };
     }
     Ok(ApChangeInfo { variable_values, function_ap_change })

@@ -10,6 +10,7 @@ use cairo_lang_sierra::program_registry::ProgramRegistryError;
 use cairo_lang_sierra_to_casm::compiler::CompilationError;
 use cairo_lang_test_utils::compare_contents_or_fix_with_path;
 use cairo_lang_test_utils::parse_test_file::TestRunnerResult;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use indoc::indoc;
 use itertools::Itertools;
@@ -189,7 +190,7 @@ fn test_entry_point_out_of_range_type_id_rejected() {
     let mut extracted = contract_class.extract_sierra_program(false).unwrap();
     let program = &mut extracted.program;
     // An id one past the last declaration is guaranteed undeclared.
-    let out_of_range = ConcreteTypeId::new(program.type_declarations.len() as u64);
+    let out_of_range = ConcreteTypeId::new(program.type_declarations.len().into_or_panic());
     let func_idx = contract_class.entry_points_by_type.external[0].function_idx;
     // Point the entry point's input (the `Span<felt252>` calldata param) at the undeclared type id.
     *program.funcs[func_idx].signature.param_types.last_mut().unwrap() = out_of_range.clone();

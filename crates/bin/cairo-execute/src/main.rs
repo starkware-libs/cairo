@@ -20,6 +20,7 @@ use cairo_lang_runner::profiling::{
 use cairo_lang_runner::{Arg, CairoHintProcessor, ProfilingInfoCollectionConfig};
 use cairo_lang_sierra_generator::debug_info::SierraProgramDebugInfo;
 use cairo_lang_sierra_generator::replace_ids::replace_sierra_ids_in_program;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_vm::cairo_run::{Cairo0RunConfig, cairo_run_program};
 use cairo_vm::types::layout::CairoLayoutParams;
 use cairo_vm::types::layout_name::LayoutName;
@@ -439,5 +440,5 @@ fn write_usize_as_u64(
     writer: &mut io::BufWriter<std::fs::File>,
     value: usize,
 ) -> Result<(), io::Error> {
-    writer.write_all(&(value as u64).to_le_bytes())
+    writer.write_all(&value.into_or_panic::<u64>().to_le_bytes())
 }

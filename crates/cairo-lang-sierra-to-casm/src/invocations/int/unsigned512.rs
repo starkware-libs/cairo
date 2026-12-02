@@ -43,7 +43,7 @@ fn build_u512_safe_divmod_by_u256(
         const zero = 0;
         const one = 1;
         const u128_bound_minus_4 = u128::MAX - 3;
-        const u128_bound_minus_u64_bound = u128::MAX - u64::MAX as u128;
+        const u128_bound_minus_u64_bound = u128::MAX - u128::from(u64::MAX);
         const u128_limit = (BigInt::from(u128::MAX) + 1) as BigInt;
         let orig_range_check = range_check;
 

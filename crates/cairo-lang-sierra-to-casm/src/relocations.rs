@@ -6,6 +6,7 @@ use cairo_lang_casm::operand::{BinOpOperand, DerefOrImmediate, ResOperand};
 use cairo_lang_sierra::ids::ConcreteTypeId;
 use cairo_lang_sierra::program::StatementIdx;
 use cairo_lang_sierra_gas::objects::ConstCost;
+use cairo_lang_utils::casts::IntoOrPanic;
 
 use crate::compiler::{ConstSegment, ConstsInfo, SierraStatementDebugInfo};
 
@@ -96,7 +97,8 @@ impl Relocation {
                     }),
                 ..
             } => {
-                value.value += target_pc as i128 - instruction_offset as i128;
+                value.value +=
+                    target_pc.into_or_panic::<i128>() - instruction_offset.into_or_panic::<i128>();
             }
             _ => panic!("Bad relocation."),
         }

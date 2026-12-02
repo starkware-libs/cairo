@@ -1,4 +1,5 @@
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 
 use super::TextOffset;
 use crate::ids::{FileId, FileKind, FileLongId, SmolStrId, VirtualFile};
@@ -87,7 +88,7 @@ fn test_span() {
 fn should_panic_test_span_out_of_range() {
     let db = test_db();
     let file = test_file(&db);
-    TextOffset(TextWidth(TEST_STRING.len() as u32 + 1)).position_in_file(&db, file);
+    TextOffset(TextWidth(TEST_STRING.len().into_or_panic::<u32>() + 1)).position_in_file(&db, file);
 }
 
 #[test]
@@ -123,10 +124,10 @@ fn test_position_offset_in_file() {
     // `line` larger than the line count should clamp.
     assert_eq!(
         TextPosition { line: 6, col: 0 }.offset_in_file(&db, file),
-        Some(TextOffset(TextWidth(TEST_STRING.len() as u32)))
+        Some(TextOffset(TextWidth(TEST_STRING.len().into_or_panic())))
     );
     assert_eq!(
         TextPosition { line: usize::MAX, col: 0 }.offset_in_file(&db, file),
-        Some(TextOffset(TextWidth(TEST_STRING.len() as u32)))
+        Some(TextOffset(TextWidth(TEST_STRING.len().into_or_panic())))
     );
 }

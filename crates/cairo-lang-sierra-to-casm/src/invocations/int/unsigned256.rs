@@ -2,6 +2,7 @@ use cairo_lang_casm::builder::CasmBuilder;
 use cairo_lang_casm::casm_build_extend;
 use cairo_lang_sierra::extensions::gas::CostTokenType;
 use cairo_lang_sierra::extensions::int::unsigned256::Uint256Concrete;
+use cairo_lang_utils::casts::IntoOrPanic;
 use num_bigint::BigInt;
 
 use crate::invocations::{
@@ -64,7 +65,7 @@ fn build_u256_divmod(
     casm_build_extend! {casm_builder,
         const zero = 0;
         const one = 1;
-        const u128_bound_minus_u64_bound = u128::MAX - u64::MAX as u128;
+        const u128_bound_minus_u64_bound = u128::MAX - u128::from(u64::MAX);
         const u128_limit = (BigInt::from(u128::MAX) + 1) as BigInt;
         let orig_range_check = range_check;
 
@@ -346,7 +347,7 @@ fn build_u256_inv_mod_n(
         const zero = 0;
         const one = 1;
         const u128_bound_minus_u65_bound = BigInt::from(2).pow(128) - BigInt::from(2).pow(65);
-        const u128_bound_minus_i16_upper_bound = u128::MAX - i16::MAX as u128;
+        const u128_bound_minus_i16_upper_bound = u128::MAX - i16::MAX.into_or_panic::<u128>();
         const i16_lower_bound = i16::MIN;
         const u128_limit = (BigInt::from(u128::MAX) + 1) as BigInt;
         const u64_limit = (BigInt::from(u64::MAX) + 1) as BigInt;

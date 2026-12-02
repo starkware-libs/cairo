@@ -345,6 +345,7 @@ dependencies = [
  "cairo-lang-runnable-utils",
  "cairo-lang-runner",
  "cairo-lang-sierra-generator",
+ "cairo-lang-utils",
  "cairo-vm",
  "clap",
  "num-bigint",

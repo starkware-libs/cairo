@@ -408,7 +408,7 @@ impl SierraCasmRunner {
             // The function includes a panic wrapper.
             if values[0] == Felt252::from(0) {
                 // The run resulted successfully, returning the inner value.
-                let inner_ty_size = inner_type_size as usize;
+                let inner_ty_size = inner_type_size.into_or_panic::<usize>();
                 let skip_size = values.len() - inner_ty_size;
                 RunResultValue::Success(values.into_iter().skip(skip_size).collect())
             } else {
@@ -438,7 +438,7 @@ impl SierraCasmRunner {
     ) -> (Vec<(GenericTypeId, Vec<Felt252>)>, Option<Felt252>) {
         let mut results_data = vec![];
         for (ty, ty_size) in return_types.iter().rev() {
-            let size = *ty_size as usize;
+            let size = (*ty_size).into_or_panic::<usize>();
             let values: Vec<Felt252> =
                 ((ap - size)..ap).map(|index| cells[index].unwrap()).collect();
             ap -= size;
@@ -569,7 +569,8 @@ pub fn initialize_vm(vm: &mut VirtualMachine, data_len: usize) -> Result<(), Box
     let builtin_cost_segment = vm.add_memory_segment();
     for token_type in CostTokenType::iter_precost() {
         vm.insert_value(
-            (builtin_cost_segment + (token_type.offset_in_builtin_costs() as usize)).unwrap(),
+            (builtin_cost_segment + token_type.offset_in_builtin_costs().into_or_panic::<usize>())
+                .unwrap(),
             Felt252::from(token_gas_cost(*token_type)),
         )
         .map_err(|e| Box::new(e.into()))?;

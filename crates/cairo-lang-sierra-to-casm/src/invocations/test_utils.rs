@@ -14,6 +14,7 @@ use cairo_lang_sierra::program::{BranchInfo, BranchTarget, Invocation, Statement
 use cairo_lang_sierra_ap_change::ap_change_info::ApChangeInfo;
 use cairo_lang_sierra_gas::gas_info::GasInfo;
 use cairo_lang_sierra_type_size::TypeSizeMap;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use itertools::{Itertools, zip_eq};
 
@@ -271,7 +272,7 @@ pub fn compile_libfunc(libfunc: &str, refs: Vec<ReferenceExpression>) -> Reduced
             program_info,
             &Invocation {
                 libfunc_id: "".into(),
-                args: (0..args.len() as u64).map(VarId::new).collect(),
+                args: (0..args.len().into_or_panic()).map(VarId::new).collect(),
                 branches: libfunc
                     .branch_signatures()
                     .iter()
@@ -282,7 +283,7 @@ pub fn compile_libfunc(libfunc: &str, refs: Vec<ReferenceExpression>) -> Reduced
                         } else {
                             BranchTarget::Statement(StatementIdx(i))
                         },
-                        results: (0..branch.vars.len() as u64).map(VarId::new).collect(),
+                        results: (0..branch.vars.len().into_or_panic()).map(VarId::new).collect(),
                     })
                     .collect(),
             },

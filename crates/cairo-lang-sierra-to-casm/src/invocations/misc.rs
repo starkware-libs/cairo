@@ -179,8 +179,8 @@ pub fn validate_under_limit<const K: u8>(
     range_check: Var,
     auxiliary_vars: &[Var],
 ) {
-    let a_imm = limit / (u128::MAX - (K - 1) as u128);
-    let b_imm = limit % (u128::MAX - (K - 1) as u128);
+    let a_imm = limit / (u128::MAX - u128::from(K - 1));
+    let b_imm = limit % (u128::MAX - u128::from(K - 1));
     assert!(a_imm <= b_imm, "Must choose `K` such that `{a_imm} (`A`) <= {b_imm} (`B`)");
     casm_build_extend! {casm_builder,
         const a_imm = a_imm;

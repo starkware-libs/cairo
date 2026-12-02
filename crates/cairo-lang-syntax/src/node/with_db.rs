@@ -1,5 +1,6 @@
 use cairo_lang_filesystem::span::TextWidth;
 use cairo_lang_primitive_token::{PrimitiveSpan, PrimitiveToken, ToPrimitiveTokenStream};
+use cairo_lang_utils::casts::IntoOrPanic;
 use salsa::Database;
 
 use super::SyntaxNode;
@@ -88,15 +89,16 @@ fn token_from_syntax_node(
     let span_with_trivia = node.span(db);
     let text = node.get_text(db);
     let prefix_len = span_without_trivia.start - span_with_trivia.start;
-    let (prefix, rest) = text.split_at(prefix_len.as_u32() as usize);
+    let (prefix, rest) = text.split_at(prefix_len.as_u32().into_or_panic());
     let suffix_len = span_with_trivia.end - span_without_trivia.end;
-    let (content, suffix) = rest.split_at(rest.len() - suffix_len.as_u32() as usize);
+    let (content, suffix) =
+        rest.split_at(rest.len() - suffix_len.as_u32().into_or_panic::<usize>());
     if suffix_len > TextWidth::ZERO {
         result.push(PrimitiveToken {
             content: suffix.to_string(),
             span: Some(PrimitiveSpan {
-                start: span_without_trivia.end.as_u32() as usize,
-                end: span_with_trivia.end.as_u32() as usize,
+                start: span_without_trivia.end.as_u32().into_or_panic(),
+                end: span_with_trivia.end.as_u32().into_or_panic(),
             }),
         });
     }
@@ -104,8 +106,8 @@ fn token_from_syntax_node(
         result.push(PrimitiveToken {
             content: content.to_string(),
             span: Some(PrimitiveSpan {
-                start: span_without_trivia.start.as_u32() as usize,
-                end: span_without_trivia.end.as_u32() as usize,
+                start: span_without_trivia.start.as_u32().into_or_panic(),
+                end: span_without_trivia.end.as_u32().into_or_panic(),
             }),
         });
     }
@@ -113,8 +115,8 @@ fn token_from_syntax_node(
         result.push(PrimitiveToken {
             content: prefix.to_string(),
             span: Some(PrimitiveSpan {
-                start: span_with_trivia.start.as_u32() as usize,
-                end: span_without_trivia.start.as_u32() as usize,
+                start: span_with_trivia.start.as_u32().into_or_panic(),
+                end: span_without_trivia.start.as_u32().into_or_panic(),
             }),
         });
     }

@@ -171,7 +171,8 @@ impl CasmBuilder {
             if label_offset.is_set() {
                 relocate_instruction(
                     &mut self.instructions[instruction_index],
-                    label_offset.0 as i32 - instruction_offset as i32,
+                    label_offset.0.into_or_panic::<i32>()
+                        - instruction_offset.into_or_panic::<i32>(),
                 );
             } else {
                 // External branch - find which branch index
@@ -672,8 +673,8 @@ impl CasmBuilder {
     /// If `inc_ap_supported` may add an `ap++` to the instruction.
     fn next_instruction(&mut self, body: InstructionBody, inc_ap_supported: bool) -> Instruction {
         assert!(self.reachable, "Cannot add instructions at unreachable code.");
-        let inc_ap =
-            inc_ap_supported && self.main_state.allocated as usize > self.main_state.ap_change;
+        let inc_ap = inc_ap_supported
+            && self.main_state.allocated.into_or_panic::<usize>() > self.main_state.ap_change;
         if inc_ap {
             self.main_state.ap_change += 1;
         }
@@ -1024,7 +1025,7 @@ macro_rules! casm_build_extend {
         $crate::casm_build_extend!($builder, $($tok)*)
     };
     ($builder:expr, #{ $counter:ident += steps; steps = 0; } $($tok:tt)*) => {
-        $counter += $builder.steps() as i32;
+        $counter += cairo_lang_utils::casts::IntoOrPanic::into_or_panic::<i32>($builder.steps());
         $builder.reset_steps();
         $crate::casm_build_extend!($builder, $($tok)*)
     };

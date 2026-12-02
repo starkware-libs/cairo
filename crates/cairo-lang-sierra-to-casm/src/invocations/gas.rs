@@ -151,7 +151,7 @@ fn build_calculate_unspent_gas(
         let updated_gas = gas_counter + total_requested_count;
     };
     let (outputs, extra_costs): (&[&[Var]], _) = if is_redeposit {
-        (&[&[updated_gas]], Some([requested_count as i32]))
+        (&[&[updated_gas]], Some([requested_count.into_or_panic()]))
     } else {
         (&[&[gas_counter], &[updated_gas]], None)
     };

@@ -11,6 +11,7 @@ use cairo_lang_starknet_classes::casm_contract_class::{
 use cairo_lang_starknet_classes::compiler_version::VersionId;
 use cairo_lang_starknet_classes::contract_class::{ContractClass, ContractEntryPoints};
 use cairo_lang_utils::bigint::BigUintAsHex;
+use cairo_lang_utils::casts::IntoOrPanic;
 use clap::Parser;
 use indicatif::{MultiProgress, ProgressBar, ProgressState, ProgressStyle};
 use num_bigint::BigUint;
@@ -513,7 +514,7 @@ async fn retrieve_block_class_hashes(
         )
         .await
     {
-        class_hashes_bar.inc_length(response.state_diff.declared_classes.len() as u64);
+        class_hashes_bar.inc_length(response.state_diff.declared_classes.len().into_or_panic());
         for class_hash in response.state_diff.declared_classes {
             class_hashes_tx.send(class_hash).await.unwrap();
         }
