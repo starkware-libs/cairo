@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796172126046,
+  "lastUpdate": 1796172242881,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -52391,6 +52391,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/22148efea2f2caa42b76614b005ac177ccdef20f"
         },
         "date": 1796086558068,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Franciszek Job",
+            "username": "franciszekjob",
+            "email": "54181625+franciszekjob@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "9d1c2e7b820cc1103acd71793b18dc141513ff40",
+          "message": "Make `corelib` tests runnable with `snforge` (#10467)",
+          "timestamp": "2026-12-01T17:16:29Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/9d1c2e7b820cc1103acd71793b18dc141513ff40"
+        },
+        "date": 1796172242546,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
