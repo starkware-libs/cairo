@@ -10,6 +10,7 @@ use cairo_lang_casm::operand::{
 };
 use cairo_lang_sierra::extensions::ec::EcPointType;
 use cairo_lang_utils::byte_array::{BYTE_ARRAY_MAGIC, BYTES_IN_WORD};
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::extract_matches;
 use cairo_vm::cairo_run::Cairo0RunConfig;
 use cairo_vm::hint_processor::hint_processor_definition::HintProcessor;
@@ -60,7 +61,7 @@ pub fn cell_ref_to_relocatable(cell_ref: &CellRef, vm: &VirtualMachine) -> Reloc
         Register::AP => vm.get_ap(),
         Register::FP => vm.get_fp(),
     };
-    (base + (cell_ref.offset as i32)).unwrap()
+    (base + i32::from(cell_ref.offset)).unwrap()
 }
 
 /// Inserts a value into the VM memory cell represented by the cell reference.
@@ -282,7 +283,9 @@ impl<'a> MemBuffer<'a> {
     pub fn next_u256(&mut self) -> Result<U256, MemoryError> {
         let low = self.next_u128()?;
         let high = self.next_u128()?;
-        Ok(U256::from_limbs([(high >> 64) as u64, high as u64, (low >> 64) as u64, low as u64]))
+        let limb_mask: u128 = u64::MAX.into();
+        let limbs = [high >> 64, high & limb_mask, low >> 64, low & limb_mask];
+        Ok(U256::from_limbs(limbs.map(|limb| limb.into_or_panic())))
     }
 
     /// Returns the address value in the current position of the buffer and advances it by one.

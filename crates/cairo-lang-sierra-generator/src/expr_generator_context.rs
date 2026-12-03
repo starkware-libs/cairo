@@ -5,6 +5,7 @@ use cairo_lang_sierra::extensions::NamedType;
 use cairo_lang_sierra::extensions::uninitialized::UninitializedType;
 use cairo_lang_sierra::program::{ConcreteTypeLongId, GenericArg};
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use lowering::ids::ConcreteFunctionWithBodyId;
 use lowering::{BlockId, Lowered};
@@ -75,7 +76,8 @@ impl<'db, 'a> ExprGeneratorContext<'db, 'a> {
         &mut self,
         lowering_var: VariableId,
     ) -> cairo_lang_sierra::ids::VarId {
-        let var = cairo_lang_sierra::ids::VarId::new(self.var_id_allocator.allocate() as u64);
+        let var =
+            cairo_lang_sierra::ids::VarId::new(self.var_id_allocator.allocate().into_or_panic());
         self.variable_locations.push((var.clone(), self.lowered.variables[lowering_var].location));
         var
     }

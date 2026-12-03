@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+use crate::casts::IntoOrPanic;
 use crate::ordered_hash_map::OrderedHashMap;
 use crate::ordered_hash_set::OrderedHashSet;
 
@@ -212,7 +213,7 @@ impl HeapSize for smol_str::SmolStr {
 impl HeapSize for num_bigint::BigUint {
     fn heap_size(&self) -> usize {
         // Approximate the number of bytes required to store the magnitude.
-        let bits = self.bits() as usize;
+        let bits = self.bits().into_or_panic::<usize>();
         bits.div_ceil(8)
     }
 }

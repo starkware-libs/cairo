@@ -106,7 +106,7 @@ fn build_add_input(
 
     let mut casm_builder = CasmBuilder::with_capacity(elem.cells.len() + 3, 1);
     add_input_variables! {casm_builder,
-        buffer(elem.cells.len() as i16) start;
+        buffer(elem.cells.len().into_or_panic()) start;
         deref end;
     };
     for cell in &elem.cells {

@@ -7,6 +7,7 @@ use cairo_lang_primitive_token::{PrimitiveSpan, PrimitiveToken, ToPrimitiveToken
 use cairo_lang_syntax::node::SyntaxNode;
 use cairo_lang_test_utils::parse_test_file::TestRunnerResult;
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use salsa::Database;
 
@@ -104,8 +105,8 @@ impl ToPrimitiveTokenStream for MockTokenStream {
             .iter()
             .map(|token| {
                 let span = PrimitiveSpan {
-                    start: token.span.start.as_u32() as usize,
-                    end: token.span.end.as_u32() as usize,
+                    start: token.span.start.as_u32().into_or_panic(),
+                    end: token.span.end.as_u32().into_or_panic(),
                 };
                 PrimitiveToken::new(token.content.clone(), Some(span))
             })

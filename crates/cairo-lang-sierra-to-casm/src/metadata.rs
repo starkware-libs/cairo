@@ -11,6 +11,7 @@ use cairo_lang_sierra_gas::{
     compute_precost_info,
 };
 use cairo_lang_sierra_type_size::ProgramRegistryInfo;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use thiserror::Error;
 
@@ -115,7 +116,7 @@ pub fn calc_metadata(
         if config.linear_ap_change_solver { linear_calc_ap_changes } else { calc_ap_changes }(
             program,
             program_info,
-            |idx, token_type| pre_gas_info.variable_values[&(idx, token_type)] as usize,
+            |idx, token_type| pre_gas_info.variable_values[&(idx, token_type)].into_or_panic(),
         )?;
 
     let mut post_gas_info = if config.linear_gas_solver {

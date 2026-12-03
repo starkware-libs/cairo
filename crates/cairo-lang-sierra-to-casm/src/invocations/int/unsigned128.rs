@@ -131,12 +131,12 @@ fn build_u128_mul_guarantee_verify(
         let orig_range_check = range_check;
         tempvar a0;
         tempvar a1;
-        const u64_limit = u64::MAX as u128 + 1;
+        const u64_limit = u128::from(u64::MAX) + 1;
         // Break a into two 64-bit halves s.t. a = a1 * 2**64 + a0.
         hint DivMod { lhs: a, rhs: u64_limit } into { quotient: a1, remainder: a0 };
 
         // Verify that a0 < 2**64 by constraining a0 + (2**128-1) - (2**64-1) < 2**128.
-        const u64_upper_fixer = u128::MAX - u64::MAX as u128;
+        const u64_upper_fixer = u128::MAX - u128::from(u64::MAX);
         tempvar fixed_a0 = a0 + u64_upper_fixer;
         assert fixed_a0 = *(range_check++);
         // Verify that a0, a1 are in [0, 2**128).

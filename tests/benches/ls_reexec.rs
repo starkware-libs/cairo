@@ -24,6 +24,7 @@ use cairo_lang_filesystem::db::{CrateConfiguration, FilesGroup};
 use cairo_lang_filesystem::ids::{CrateId, CrateInput, Directory, FileLongId, SmolStrId};
 use cairo_lang_filesystem::{override_file_content, set_crate_config};
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use salsa::Database;
 
@@ -245,7 +246,7 @@ fn main() {
             total > 0,
             "no `executing query` events for {label:?}; salsa tracing capture is broken"
         );
-        results.push((label, total as u64));
+        results.push((label, total.into_or_panic()));
         print_breakdown(label, &counts);
     }
 
@@ -259,7 +260,7 @@ fn main() {
             total > 0,
             "no `executing query` events captured for {label:?}; salsa tracing capture is broken"
         );
-        results.push((label, total as u64));
+        results.push((label, total.into_or_panic()));
         print_breakdown(label, &counts);
     }
 

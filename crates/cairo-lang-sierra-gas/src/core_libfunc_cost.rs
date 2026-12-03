@@ -19,7 +19,7 @@ impl CostOperations for Ops<'_> {
     type CostValueType = i64;
 
     fn cost_token(&self, value: i32) -> Self::CostValueType {
-        value as i64
+        value.into()
     }
 
     fn function_token_cost(

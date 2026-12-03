@@ -1,6 +1,7 @@
 #[cfg(not(feature = "std"))]
 use alloc::{vec, vec::Vec};
 
+use cairo_lang_utils::casts::IntoOrPanic;
 use num_bigint::BigInt;
 
 use crate::assembler::{
@@ -35,9 +36,9 @@ impl InstructionRepr {
     pub fn encode(self) -> Vec<BigInt> {
         // Convert the offsets from possibly negative numbers in the range [-2^15, 2^15)
         // to positive numbers in the range [0, 2^16) centered around 2^15.
-        let off0_enc: u64 = ((self.off0 as i32) + (1 << (OFFSET_BITS - 1))) as u64;
-        let off1_enc: u64 = ((self.off1 as i32) + (1 << (OFFSET_BITS - 1))) as u64;
-        let off2_enc: u64 = ((self.off2 as i32) + (1 << (OFFSET_BITS - 1))) as u64;
+        let off0_enc: u64 = (i32::from(self.off0) + (1 << (OFFSET_BITS - 1))).into_or_panic();
+        let off1_enc: u64 = (i32::from(self.off1) + (1 << (OFFSET_BITS - 1))).into_or_panic();
+        let off2_enc: u64 = (i32::from(self.off2) + (1 << (OFFSET_BITS - 1))).into_or_panic();
 
         let mut flags = 0;
         if self.dst_register == Register::FP {

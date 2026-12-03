@@ -5,6 +5,7 @@ use cairo_lang_sierra::extensions::structure::{
 };
 use cairo_lang_sierra::ids::ConcreteTypeId;
 use cairo_lang_sierra_type_size::TypeSizeMap;
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::Itertools;
 
 use super::{CompiledInvocation, CompiledInvocationBuilder, InvocationError};
@@ -29,7 +30,8 @@ pub fn build(
         | StructConcreteLibfunc::SnapshotDeconstruct(libfunc) => {
             let struct_type = &libfunc.param_signatures()[0].ty;
             let cells = &builder.try_get_refs::<1>()?[0].cells;
-            if cells.len() != builder.program_info.type_sizes[struct_type] as usize {
+            if cells.len() != builder.program_info.type_sizes[struct_type].into_or_panic::<usize>()
+            {
                 return Err(InvocationError::InvalidReferenceExpressionForArgument);
             }
             let Ok(output_types) = libfunc.output_types().exactly_one() else {
@@ -38,7 +40,7 @@ pub fn build(
             let mut offset = 0_usize;
             let mut outputs = vec![];
             for ty in output_types {
-                let size = builder.program_info.type_sizes[ty] as usize;
+                let size = builder.program_info.type_sizes[ty].into_or_panic::<usize>();
                 outputs
                     .push(ReferenceExpression { cells: cells[offset..(offset + size)].to_vec() });
                 offset += size;

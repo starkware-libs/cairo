@@ -21,6 +21,7 @@ use cairo_lang_filesystem::db::FilesGroup;
 use cairo_lang_filesystem::ids::{CrateInput, FileLongId};
 use cairo_lang_filesystem::override_file_content;
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use salsa::Database;
 
 #[global_allocator]
@@ -127,13 +128,13 @@ fn run_scenario(dir: &Path, scenario: &Scenario) -> Sample {
     let inputs = setup_project(&mut db, &config.path).unwrap();
     check_diagnostics(&db, &inputs);
 
-    let mut live_bytes = vec![dhat::HeapStats::get().curr_bytes as u64];
+    let mut live_bytes = vec![dhat::HeapStats::get().curr_bytes.into_or_panic::<u64>()];
     for i in 1..=EDITS {
         set_file_content(&mut db, &target_path, &(scenario.edit)(&orig, i));
         check_diagnostics(&db, &inputs);
-        live_bytes.push(dhat::HeapStats::get().curr_bytes as u64);
+        live_bytes.push(dhat::HeapStats::get().curr_bytes.into_or_panic::<u64>());
     }
-    let max_bytes = dhat::HeapStats::get().max_bytes as u64;
+    let max_bytes = dhat::HeapStats::get().max_bytes.into_or_panic::<u64>();
     // Finish the profile while `db` is still alive, so the t-end view of the written JSON shows
     // exactly what the database retains after all the edit cycles.
     drop(profiler);
@@ -156,7 +157,8 @@ fn print_table(sample: &Sample) {
         sample.live_bytes[0] as f64 / MIB
     );
     for (i, bytes) in sample.live_bytes.iter().enumerate().skip(1) {
-        let delta = *bytes as i64 - sample.live_bytes[i - 1] as i64;
+        let delta =
+            (*bytes).into_or_panic::<i64>() - sample.live_bytes[i - 1].into_or_panic::<i64>();
         eprintln!(
             "dhat: {}: after edit {i:2}: {:8.1} MiB ({:+8.2} MiB)",
             sample.name,

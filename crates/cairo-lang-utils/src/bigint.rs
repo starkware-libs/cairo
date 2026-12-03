@@ -204,12 +204,13 @@ mod impl_parity_scale_codec {
     use parity_scale_codec::{Decode, Encode};
 
     use super::*;
+    use crate::casts::IntoOrPanic;
 
     impl Encode for BigIntAsHex {
         fn size_hint(&self) -> usize {
             // sign + len packed in the same byte, it allows numbers of byte size up to 63 (2**504),
             // data.
-            let bits = self.value.bits() as usize;
+            let bits: usize = self.value.bits().into_or_panic();
             // `encode` always emits at least one data byte (`0` encodes as `[0]`).
             core::mem::size_of::<u8>() + bits.div_ceil(8).max(1)
         }
@@ -224,8 +225,8 @@ mod impl_parity_scale_codec {
                 num_bigint::Sign::NoSign => 1u8,
                 num_bigint::Sign::Plus => 2u8,
             } << 6)
-                + data.len() as u8)
-                .encode_to(dest);
+                + data.len().into_or_panic::<u8>())
+            .encode_to(dest);
             dest.write(&data);
         }
     }
@@ -244,7 +245,7 @@ mod impl_parity_scale_codec {
                 }
             };
             let len = sign_and_len & 0b00111111;
-            let mut buffer = vec![0; len as usize];
+            let mut buffer = vec![0; usize::from(len)];
             input.read(&mut buffer)?;
             Ok(Self { value: BigInt::from_bytes_le(sign, buffer.as_slice()) })
         }

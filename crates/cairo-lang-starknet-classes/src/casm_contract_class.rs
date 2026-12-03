@@ -28,6 +28,7 @@ use cairo_lang_sierra_to_casm::metadata::{
 };
 use cairo_lang_sierra_type_size::ProgramRegistryInfo;
 use cairo_lang_utils::bigint::{BigUintAsHex, deserialize_big_uint, serialize_big_uint};
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::require;
 use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use convert_case::{Case, Casing};
@@ -232,7 +233,7 @@ pub struct TypeResolver<'a> {
 
 impl TypeResolver<'_> {
     fn get_long_id(&self, type_id: &ConcreteTypeId) -> &ConcreteTypeLongId {
-        &self.type_decl[type_id.id as usize].long_id
+        &self.type_decl[type_id.id.into_or_panic::<usize>()].long_id
     }
 
     fn get_generic_id(&self, type_id: &ConcreteTypeId) -> &GenericTypeId {
@@ -544,7 +545,7 @@ impl CasmContractClass {
         // The linear gas solver only enforces the `Const` cost of the entry points, so other costs
         // (e.g. a builtin used before the first gas withdrawal) are rejected here.
         let expected_entry_point_cost =
-            CostTokenMap::from_iter([(CostTokenType::Const, ENTRY_POINT_COST as i64)]);
+            CostTokenMap::from_iter([(CostTokenType::Const, ENTRY_POINT_COST.into())]);
         for (_, function_id, _) in
             external_infos.iter().chain(&l1_handler_infos).chain(&constructor_infos)
         {

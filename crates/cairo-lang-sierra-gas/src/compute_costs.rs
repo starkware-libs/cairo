@@ -722,7 +722,7 @@ pub struct PreCostContext {}
 
 impl SpecificCostContextTrait<PreCost> for PreCostContext {
     fn to_cost_map(cost: PreCost) -> CostTokenMap<i64> {
-        cost.0.into_iter().map(|(token_type, val)| (token_type, val as i64)).collect()
+        cost.0.into_iter().map(|(token_type, val)| (token_type, val.into())).collect()
     }
 
     fn into_full_cost_iter(cost: PreCost) -> impl Iterator<Item = (CostTokenType, i64)> {
@@ -865,7 +865,7 @@ impl<CostType: PostCostTypeEx, GetApChangeFn: Fn(StatementIdx) -> usize>
                 } else {
                     ConstCost {
                         steps: 1,
-                        holes: ap_change as i32,
+                        holes: ap_change.into_or_panic(),
                         range_checks: 0,
                         range_checks96: 0,
                     }

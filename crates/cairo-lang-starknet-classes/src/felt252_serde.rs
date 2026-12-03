@@ -25,6 +25,7 @@ use cairo_lang_sierra::program::{
     Statement, StatementIdx, TypeDeclaration,
 };
 use cairo_lang_utils::bigint::BigUintAsHex;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_set::OrderedHashSet;
 use cairo_lang_utils::require;
 use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
@@ -343,7 +344,7 @@ impl Felt252Serde for Program {
         // Type declarations.
         self.type_declarations.len().serialize(output)?;
         for (i, e) in self.type_declarations.iter().enumerate() {
-            require(i as u64 == e.id.id)
+            require(i.into_or_panic::<u64>() == e.id.id)
                 .ok_or(Felt252SerdeError::OutOfOrderTypeDeclarationsForSerialization)?;
             ConcreteTypeInfo {
                 long_id: e.long_id.clone(),
@@ -354,7 +355,7 @@ impl Felt252Serde for Program {
         // Libfunc declarations.
         self.libfunc_declarations.len().serialize(output)?;
         for (i, e) in self.libfunc_declarations.iter().enumerate() {
-            require(i as u64 == e.id.id)
+            require(i.into_or_panic::<u64>() == e.id.id)
                 .ok_or(Felt252SerdeError::OutOfOrderLibfuncDeclarationsForSerialization)?;
             e.long_id.serialize(output)?;
         }
@@ -363,7 +364,7 @@ impl Felt252Serde for Program {
         // Function declarations.
         self.funcs.len().serialize(output)?;
         for (i, f) in self.funcs.iter().enumerate() {
-            require(i as u64 == f.id.id)
+            require(i.into_or_panic::<u64>() == f.id.id)
                 .ok_or(Felt252SerdeError::OutOfOrderUserFunctionDeclarationsForSerialization)?;
             f.signature.serialize(output)?;
             require(f.signature.param_types.len() == f.params.len())
@@ -387,7 +388,7 @@ impl Felt252Serde for Program {
         for i in 0..size {
             let info = ConcreteTypeInfo::deserialize(input)?;
             type_declarations.push(TypeDeclaration {
-                id: ConcreteTypeId::new(i as u64),
+                id: ConcreteTypeId::new(i.into_or_panic()),
                 long_id: info.long_id,
                 declared_type_info: info.declared_type_info,
             });
@@ -397,8 +398,10 @@ impl Felt252Serde for Program {
         let mut libfunc_declarations = vec_with_bounded_capacity(size, input.len())?;
         for i in 0..size {
             let long_id = ConcreteLibfuncLongId::deserialize(input)?;
-            libfunc_declarations
-                .push(LibfuncDeclaration { id: ConcreteLibfuncId::new(i as u64), long_id });
+            libfunc_declarations.push(LibfuncDeclaration {
+                id: ConcreteLibfuncId::new(i.into_or_panic()),
+                long_id,
+            });
         }
         // Statements.
         let statements = Felt252Serde::deserialize(input)?;
@@ -413,7 +416,12 @@ impl Felt252Serde for Program {
                 .map(|ty| Ok(Param { id: VarId::deserialize(input)?, ty: ty.clone() }))
                 .collect::<Result<Vec<_>, _>>()?;
             let entry_point = StatementIdx::deserialize(input)?;
-            funcs.push(Function { id: FunctionId::new(i as u64), signature, params, entry_point });
+            funcs.push(Function {
+                id: FunctionId::new(i.into_or_panic()),
+                signature,
+                params,
+                entry_point,
+            });
         }
         Ok(Self { type_declarations, libfunc_declarations, statements, funcs })
     }
@@ -435,7 +443,7 @@ const TYPE_ZERO_SIZED: u64 = 0b1000;
 impl Felt252Serde for ConcreteTypeInfo {
     fn serialize(&self, output: &mut Vec<BigUintAsHex>) -> Result<(), Felt252SerdeError> {
         self.long_id.generic_id.serialize(output)?;
-        let len = self.long_id.generic_args.len() as u128;
+        let len = self.long_id.generic_args.len().into_or_panic::<u128>();
         let decl_ti_value: u64 = match &self.declared_type_info {
             Some(info) => {
                 // The marker guarantees that the type info value is not 0.

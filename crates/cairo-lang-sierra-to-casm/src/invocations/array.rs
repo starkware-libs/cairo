@@ -3,6 +3,7 @@ use cairo_lang_casm::casm_build_extend;
 use cairo_lang_sierra::extensions::array::{ArrayConcreteLibfunc, ConcreteMultiPopLibfunc};
 use cairo_lang_sierra::extensions::gas::CostTokenType;
 use cairo_lang_sierra::ids::ConcreteTypeId;
+use cairo_lang_utils::casts::IntoOrPanic;
 
 use super::{CompiledInvocation, CompiledInvocationBuilder, InvocationError};
 use crate::invocations::{
@@ -122,7 +123,7 @@ fn build_array_append(
     let mut casm_builder = CasmBuilder::with_capacity(elem.cells.len(), 0);
     add_input_variables! {casm_builder,
         buffer(0) arr_start;
-        buffer(elem.cells.len() as i16) arr_end;
+        buffer(elem.cells.len().into_or_panic()) arr_end;
     };
     for cell in &elem.cells {
         add_input_variables!(casm_builder, deref cell;);
