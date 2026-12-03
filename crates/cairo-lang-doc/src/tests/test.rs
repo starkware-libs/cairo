@@ -26,6 +26,7 @@ cairo_lang_test_utils::test_file_test!(
     trivia: "trivia.txt",
     comment_markers: "comment_markers.txt",
     signature: "signature.txt",
+    function_generic_params: "function_generic_params.txt",
     lists_formatting: "lists_formatting.txt",
     tables_formatting: "tables_formatting.txt",
     rules_formatting: "rules_formatting.txt",
