@@ -3,7 +3,7 @@ version = 1
 
 [[package]]
 name = "core"
-version = "2.23.0-rc.0"
+version = "2.23.0-rc.1"
 dependencies = [
  "snforge_std",
 ]
