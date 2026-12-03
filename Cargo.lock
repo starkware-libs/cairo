@@ -1092,6 +1092,8 @@ dependencies = [
  "num-traits",
  "parity-scale-codec",
  "salsa",
+ "salsa-macro-rules",
+ "salsa-macros",
  "schemars",
  "serde",
  "serde_json",
