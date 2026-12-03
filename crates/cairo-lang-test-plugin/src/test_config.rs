@@ -2,6 +2,7 @@ use cairo_lang_defs::plugin::PluginDiagnostic;
 use cairo_lang_syntax::attribute::structured::{Attribute, AttributeArg, AttributeArgVariant};
 use cairo_lang_syntax::node::{TypedStablePtr, TypedSyntaxNode, ast};
 use cairo_lang_utils::byte_array::{BYTE_ARRAY_MAGIC, BYTES_IN_WORD};
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::{OptionHelper, require};
 use itertools::chain;
 use num_bigint::{BigInt, Sign};
@@ -131,7 +132,7 @@ fn extract_available_gas<'db>(
     let Some(attr) = available_gas_attr else {
         // If no gas is specified, we assume the reasonably large possible gas, such that infinite
         // loops will run out of gas.
-        return Some(u32::MAX as usize);
+        return Some(u32::MAX.into_or_panic());
     };
     match &attr.args[..] {
         [AttributeArg { variant: AttributeArgVariant::Unnamed(value), .. }] => match value {

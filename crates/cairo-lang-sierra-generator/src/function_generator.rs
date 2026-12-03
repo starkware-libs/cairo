@@ -8,6 +8,7 @@ use cairo_lang_lowering::ids::ConcreteFunctionWithBodyId;
 use cairo_lang_lowering::{self as lowering, Lowered, LoweringStage};
 use cairo_lang_sierra::extensions::lib_func::SierraApChange;
 use cairo_lang_sierra::ids::ConcreteLibfuncId;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use cairo_lang_utils::ordered_hash_set::OrderedHashSet;
 use itertools::{Itertools, zip_eq};
@@ -170,11 +171,11 @@ pub fn priv_get_dummy_function<'db>(
     let sierra_id = db.intern_sierra_function(function_id.function_id(db)?);
     let sierra_signature = db.get_function_signature(sierra_id.clone()).unwrap();
 
-    let param_vars = (0..sierra_signature.param_types.len() as u64)
+    let param_vars = (0..sierra_signature.param_types.len().into_or_panic())
         .map(cairo_lang_sierra::ids::VarId::new)
         .collect_vec();
 
-    let ret_vars = (0..sierra_signature.ret_types.len() as u64)
+    let ret_vars = (0..sierra_signature.ret_types.len().into_or_panic())
         .map(cairo_lang_sierra::ids::VarId::new)
         .collect_vec();
 

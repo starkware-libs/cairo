@@ -21,6 +21,7 @@ use cairo_lang_sierra_ap_change::core_libfunc_ap_change::{
 use cairo_lang_sierra_gas::core_libfunc_cost::{InvocationCostInfoProvider, core_libfunc_cost};
 use cairo_lang_sierra_gas::objects::ConstCost;
 use cairo_lang_sierra_type_size::TypeSizeMap;
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::{Itertools, chain, zip_eq};
 use num_bigint::BigInt;
 use thiserror::Error;
@@ -313,7 +314,7 @@ type AllVars<'a> = [&'a VarCells];
 
 impl InvocationApChangeInfoProvider for CompiledInvocationBuilder<'_> {
     fn type_size(&self, ty: &ConcreteTypeId) -> usize {
-        self.program_info.type_sizes[ty] as usize
+        self.program_info.type_sizes[ty].into_or_panic()
     }
 
     fn token_usages(&self, token_type: CostTokenType) -> usize {
@@ -323,13 +324,14 @@ impl InvocationApChangeInfoProvider for CompiledInvocationBuilder<'_> {
             .variable_values
             .get(&(self.idx, token_type))
             .copied()
-            .unwrap_or(0) as usize
+            .unwrap_or(0)
+            .into_or_panic()
     }
 }
 
 impl InvocationCostInfoProvider for CompiledInvocationBuilder<'_> {
     fn type_size(&self, ty: &ConcreteTypeId) -> usize {
-        self.program_info.type_sizes[ty] as usize
+        self.program_info.type_sizes[ty].into_or_panic()
     }
 
     fn ap_change_var_value(&self) -> usize {
@@ -524,7 +526,7 @@ impl CompiledInvocationBuilder<'_> {
         let mut final_costs: [ConstCost; BRANCH_COUNT] =
             std::array::from_fn(|_| Default::default());
         for (cost, (state, _)) in final_costs.iter_mut().zip(branches.iter()) {
-            cost.steps += state.steps as i32;
+            cost.steps += state.steps.into_or_panic::<i32>();
         }
 
         for BuiltinInfo { cost_token_ty, start, end } in cost_validation.builtin_infos {
@@ -551,7 +553,7 @@ impl CompiledInvocationBuilder<'_> {
             cost_validation.extra_costs.unwrap_or(std::array::from_fn(|_| Default::default()));
         let final_costs_with_extra =
             final_costs.iter().zip(extra_costs).map(|(final_cost, extra)| {
-                (final_cost.cost() + extra + pre_instructions.cost.cost()) as i64
+                i64::from(final_cost.cost() + extra + pre_instructions.cost.cost())
             });
         if !itertools::equal(gas_changes.clone(), final_costs_with_extra.clone()) {
             panic!(
@@ -665,21 +667,13 @@ pub fn compile_invocation(
         Uint128(libfunc) => int::unsigned128::build(libfunc, builder),
         Uint256(libfunc) => int::unsigned256::build(libfunc, builder),
         Uint512(libfunc) => int::unsigned512::build(libfunc, builder),
-        Sint8(libfunc) => {
-            int::signed::build_sint::<_, { i8::MIN as i128 }, { i8::MAX as i128 }>(libfunc, builder)
-        }
-        Sint16(libfunc) => {
-            int::signed::build_sint::<_, { i16::MIN as i128 }, { i16::MAX as i128 }>(
-                libfunc, builder,
-            )
-        }
+        Sint8(libfunc) => int::signed::build_sint::<_, { -0x80 }, 0x7f>(libfunc, builder),
+        Sint16(libfunc) => int::signed::build_sint::<_, { -0x8000 }, 0x7fff>(libfunc, builder),
         Sint32(libfunc) => {
-            int::signed::build_sint::<_, { i32::MIN as i128 }, { i32::MAX as i128 }>(
-                libfunc, builder,
-            )
+            int::signed::build_sint::<_, { -0x80000000 }, 0x7fffffff>(libfunc, builder)
         }
         Sint64(libfunc) => {
-            int::signed::build_sint::<_, { i64::MIN as i128 }, { i64::MAX as i128 }>(
+            int::signed::build_sint::<_, { -0x8000000000000000 }, 0x7fffffffffffffff>(
                 libfunc, builder,
             )
         }

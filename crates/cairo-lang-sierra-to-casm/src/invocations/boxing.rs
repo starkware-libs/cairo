@@ -4,6 +4,7 @@ use cairo_lang_casm::operand::{CellRef, Register};
 use cairo_lang_casm::{casm, casm_build_extend, cell_ref};
 use cairo_lang_sierra::extensions::boxing::BoxConcreteLibfunc;
 use cairo_lang_sierra::ids::ConcreteTypeId;
+use cairo_lang_utils::casts::IntoOrPanic;
 use num_bigint::ToBigInt;
 
 use super::misc::build_identity;
@@ -46,7 +47,7 @@ fn build_into_box(
         );
         for (index, cell) in operand.cells.iter().enumerate() {
             add_input_variables!(casm_builder, deref cell;);
-            casm_build_extend!(casm_builder, assert cell = addr[index as i16];);
+            casm_build_extend!(casm_builder, assert cell = addr[index.into_or_panic()];);
         }
         addr
     };

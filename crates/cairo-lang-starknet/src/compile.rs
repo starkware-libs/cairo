@@ -21,6 +21,7 @@ use cairo_lang_starknet_classes::contract_class::{
     ContractClass, ContractEntryPoint, ContractEntryPoints,
 };
 use cairo_lang_utils::CloneableDatabase;
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::{Itertools, chain};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use salsa::Database;
@@ -250,7 +251,7 @@ fn get_entry_points<'db>(
 
         entry_points.push(ContractEntryPoint {
             selector: selector.to_biguint(),
-            function_idx: sierra_id.id as usize,
+            function_idx: sierra_id.id.into_or_panic(),
         });
     }
     entry_points.sort_by(|a, b| a.selector.cmp(&b.selector));

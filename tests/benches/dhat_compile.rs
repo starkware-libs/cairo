@@ -14,6 +14,7 @@
 
 use std::path::Path;
 
+use cairo_lang_utils::casts::IntoOrPanic;
 use dhat::HeapStats;
 
 #[global_allocator]
@@ -171,15 +172,14 @@ fn write_metrics_json(dir: &Path, results: &[Sample]) {
     let entries: Vec<_> = results
         .iter()
         .flat_map(|r| {
-            [("max_bytes", r.stats.max_bytes as u64), ("total_bytes", r.stats.total_bytes)].map(
-                |(metric, value)| {
+            [("max_bytes", r.stats.max_bytes.into_or_panic()), ("total_bytes", r.stats.total_bytes)]
+                .map(|(metric, value)| {
                     serde_json::json!({
                         "name": format!("{}-{metric}/{}", r.phase, r.project),
                         "unit": "bytes",
                         "value": value,
                     })
-                },
-            )
+                })
         })
         .collect();
     let path = dir.join("dhat-output.json");

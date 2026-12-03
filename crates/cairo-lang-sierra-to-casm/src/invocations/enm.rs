@@ -13,6 +13,7 @@ use cairo_lang_sierra::extensions::enm::{
 };
 use cairo_lang_sierra::ids::ConcreteTypeId;
 use cairo_lang_sierra::program::{BranchInfo, BranchTarget};
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::{require, try_extract_matches};
 use itertools::{Itertools, chain, repeat_n};
 use num_bigint::BigInt;
@@ -78,7 +79,7 @@ fn build_enum_init(
         .get(&builder.libfunc.param_signatures()[0].ty)
         .ok_or(InvocationError::UnknownTypeData)?
         .to_owned();
-    if init_arg_cells.len() != variant_size as usize {
+    if init_arg_cells.len() != variant_size.into_or_panic::<usize>() {
         return Err(InvocationError::InvalidReferenceExpressionForArgument);
     }
     // Pad the variant to match the size of the largest variant.
@@ -91,7 +92,7 @@ fn build_enum_init(
         .ok_or(InvocationError::UnknownTypeData)?;
     let num_padding = enum_size - 1 - variant_size;
     let inner_value = chain!(
-        repeat_n(CellExpression::Immediate(BigInt::from(0)), num_padding as usize),
+        repeat_n(CellExpression::Immediate(BigInt::from(0)), num_padding.into_or_panic()),
         init_arg_cells.iter().cloned(),
     )
     .collect();
@@ -187,7 +188,7 @@ fn build_enum_match(
             .type_sizes
             .get(branch_output)
             .ok_or(InvocationError::UnknownTypeData)?;
-        branch_output_sizes.push(*branch_output_size as usize);
+        branch_output_sizes.push((*branch_output_size).into_or_panic());
     }
     let output_expressions = branch_output_sizes.into_iter().map(|size| {
         // The size of an output must be smaller than the size of `matched_var.inner_value` as the
@@ -377,7 +378,7 @@ impl ReferenceExpressionView for EnumView {
     ) -> Result<Self, Self::Error> {
         let enum_size = get_enum_size(program_info, enum_concrete_type)
             .ok_or(ReferencesError::InvalidReferenceTypeForArgument)?
-            as usize;
+            .into_or_panic::<usize>();
         // Verify the size.
         if expr.cells.len() != enum_size {
             return Err(ReferencesError::InvalidReferenceTypeForArgument);
@@ -570,7 +571,10 @@ fn build_enum_match_v2(
                 .map_err(|_| InvocationError::InvalidReferenceExpressionForArgument)?;
         let indicator = try_extract_matches!(variant_selector, CellExpression::Deref)
             .ok_or(InvocationError::InvalidReferenceExpressionForArgument)?;
-        (indicator, paddings.map(|padding| inner_value[padding as usize..].to_vec()).collect())
+        (
+            indicator,
+            paddings.map(|padding| inner_value[padding.into_or_panic()..].to_vec()).collect(),
+        )
     };
 
     let branches = &builder.invocation.branches;

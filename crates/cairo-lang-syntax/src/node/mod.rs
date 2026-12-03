@@ -4,6 +4,7 @@ use cairo_lang_filesystem::db::FilesGroup;
 use cairo_lang_filesystem::ids::{FileId, SmolStrId};
 use cairo_lang_filesystem::span::{TextOffset, TextPosition, TextSpan, TextWidth};
 use cairo_lang_proc_macros::{DebugWithDb, HeapSize};
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::require;
 use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use salsa::Database;
@@ -437,7 +438,7 @@ impl<'a> SyntaxNode<'a> {
                 let start = res.nodes.len();
                 node.collect_children_into(db, &mut res.nodes);
                 let end = res.nodes.len();
-                res.ranges.insert(node.data, start as u32..end as u32);
+                res.ranges.insert(node.data, start.into_or_panic()..end.into_or_panic());
                 stack.extend(res.nodes[start..end].iter().rev().copied());
             }
             res
@@ -459,7 +460,9 @@ impl<'a> SyntaxNode<'a> {
             Some(arena_root) => {
                 let tree = red_tree(db, arena_root);
                 match tree.ranges.get(&self.data) {
-                    Some(range) => &tree.nodes[range.start as usize..range.end as usize],
+                    Some(range) => {
+                        &tree.nodes[range.start.into_or_panic()..range.end.into_or_panic()]
+                    }
                     None => node_children(db, self.data).as_slice(),
                 }
             }

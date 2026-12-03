@@ -57,7 +57,7 @@ pub fn decompress(packed_values: &[BigUintAsHex]) -> Option<Vec<&BigUint>> {
         for _ in 0..curr_words {
             // Refill buffer if needed.
             if bits_in_buffer < bits {
-                buffer |= (digits.next().unwrap_or_default() as u128) << bits_in_buffer;
+                buffer |= u128::from(digits.next().unwrap_or_default()) << bits_in_buffer;
                 bits_in_buffer += 64;
             }
             result.push(&code.get((buffer & mask).into_or_panic::<usize>())?.value);

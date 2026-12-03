@@ -1,6 +1,7 @@
 #[expect(clippy::disallowed_types)]
 use std::collections::HashMap;
 
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::extract_matches;
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -112,7 +113,13 @@ pub fn simulate<
         }
         CoreConcreteLibfunc::Gas(GasConcreteLibfunc::GetAvailableGas(_)) => {
             take_inputs!(let [CoreValue::GasBuiltin(gas_counter)] = inputs);
-            (vec![CoreValue::GasBuiltin(gas_counter), CoreValue::Uint128(gas_counter as u128)], 0)
+            (
+                vec![
+                    CoreValue::GasBuiltin(gas_counter),
+                    CoreValue::Uint128(gas_counter.into_or_panic()),
+                ],
+                0,
+            )
         }
         CoreConcreteLibfunc::Gas(
             GasConcreteLibfunc::BuiltinWithdrawGas(_)
@@ -157,7 +164,7 @@ pub fn simulate<
             take_inputs!(
                 let [CoreValue::RangeCheck, CoreValue::Array(arr), CoreValue::Uint32(idx)] = inputs
             );
-            match arr.get(idx as usize).cloned() {
+            match arr.get(idx.into_or_panic::<usize>()).cloned() {
                 Some(element) => (vec![CoreValue::RangeCheck, element], 0),
                 None => (vec![CoreValue::RangeCheck], 1),
             }
@@ -169,8 +176,8 @@ pub fn simulate<
                 CoreValue::Uint32(start),
                 CoreValue::Uint32(length),
             ] = inputs);
-            let start = start as usize;
-            let end = start.checked_add(length as usize);
+            let start = start.into_or_panic::<usize>();
+            let end = start.checked_add(length.into_or_panic::<usize>());
             match end.and_then(|end| arr.get(start..end)) {
                 Some(elements) => {
                     (vec![CoreValue::RangeCheck, CoreValue::Array(elements.to_vec())], 0)
@@ -180,7 +187,7 @@ pub fn simulate<
         }
         CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::Len(_)) => {
             take_inputs!(let [CoreValue::Array(arr)] = inputs);
-            (vec![CoreValue::Uint32(arr.len() as u32)], 0)
+            (vec![CoreValue::Uint32(arr.len().into_or_panic())], 0)
         }
         CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopFront(_)) => todo!(),
         CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopBack(_)) => todo!(),

@@ -38,7 +38,7 @@ pub fn try_solve_equations<Var: Clone + Debug + Eq + Hash>(
                     .iter()
                     .filter_map(|(var, coef)| Some(target_vars_solution.get(var)? * coef))
                     .sum::<i64>()
-                    + eq.const_term as i64;
+                    + i64::from(eq.const_term);
                 let var_to_coef: OrderedHashMap<_, _> = eq
                     .var_to_coef
                     .into_iter()
@@ -89,7 +89,9 @@ fn try_solve_equations_iteration<Var: Clone + Debug + Eq + Hash>(
                 + expr
                     .var_to_coef
                     .iter()
-                    .map(|(var, coef)| (*coef as i32) * *orig_to_solver_var.get(var).unwrap())
+                    .map(|(var, coef)| {
+                        (*coef).into_or_panic::<i32>() * *orig_to_solver_var.get(var).unwrap()
+                    })
                     .sum::<Expression>()
         };
         problem = problem.with(as_solver_expr(eq).eq(Expression::from_other_affine(0)));

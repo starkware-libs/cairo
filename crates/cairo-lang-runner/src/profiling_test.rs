@@ -11,6 +11,7 @@ use cairo_lang_sierra_generator::replace_ids::replace_sierra_ids_in_program;
 use cairo_lang_starknet::starknet_plugin_suite;
 use cairo_lang_test_utils::get_direct_or_file_content;
 use cairo_lang_test_utils::parse_test_file::TestRunnerResult;
+use cairo_lang_utils::casts::IntoOrPanic;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 
 use super::{ProfilingInfoProcessor, ProfilingInfoProcessorParams};
@@ -99,7 +100,7 @@ pub fn test_profiling(
         .run_function_with_starknet_context(
             func,
             vec![],
-            Some(u32::MAX as usize),
+            Some(u32::MAX.into_or_panic()),
             Default::default(),
         )
         .unwrap();

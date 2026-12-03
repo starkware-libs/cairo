@@ -3,6 +3,7 @@ use core::fmt;
 use cairo_lang_eq_solver::Expr;
 use cairo_lang_sierra::ids::{ConcreteLibfuncId, FunctionId};
 use cairo_lang_sierra::program::{Program, StatementIdx};
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::zip_eq;
 
 use crate::{ApChange, ApChangeError};
@@ -98,7 +99,7 @@ pub fn generate_equations<
                         matches!(branch_effects.ap_change, ApChange::EnableApTracking);
                     let branch_ap_change = match branch_effects.ap_change {
                         ApChange::Unknown | ApChange::DisableApTracking => None,
-                        ApChange::Known(x) => Some(Expr::from_const(x as i32)),
+                        ApChange::Known(x) => Some(Expr::from_const(x.into_or_panic())),
                         ApChange::FromMetadata => {
                             Some(Expr::from_var(Var::LibfuncImplicitApChangeVariable(idx)))
                         }
@@ -106,7 +107,7 @@ pub fn generate_equations<
                             Expr::from_var(Var::FunctionApChange(func_id)) + Expr::from_const(2),
                         ),
                         ApChange::FinalizeLocals => {
-                            Some(Expr::from_const(base_info.past_locals as i32))
+                            Some(Expr::from_const(base_info.past_locals.into_or_panic()))
                         }
                         ApChange::AtLocalsFinalization(_) => {
                             unreachable!(

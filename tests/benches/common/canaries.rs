@@ -14,6 +14,8 @@
 
 use std::path::Path;
 
+use cairo_lang_utils::casts::IntoOrPanic;
+
 use super::BenchConfig;
 
 /// Number of elements in the `big_array` canary's array literal.
@@ -222,7 +224,7 @@ fn nested_loops() -> String {
     }
     let total: String =
         (0..NESTED_LOOPS_FUNCTIONS).map(|f| format!("nest{f}()")).collect::<Vec<_>>().join(" + ");
-    let expected = NESTED_LOOPS_FUNCTIONS * 2usize.pow(NESTED_LOOPS_DEPTH as u32);
+    let expected = NESTED_LOOPS_FUNCTIONS * 2usize.pow(NESTED_LOOPS_DEPTH.into_or_panic());
     out.push_str(&format!(
         "pub fn nested_loops() -> felt252 {{
     let total = {total};

@@ -7,6 +7,7 @@ use cairo_lang_syntax::node::green::GreenNodeDetails;
 use cairo_lang_syntax::node::kind::SyntaxKind;
 use cairo_lang_syntax::node::{SyntaxNode, TypedSyntaxNode};
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use salsa::Database;
 
 use crate::documentable_item::DocumentableItemId;
@@ -94,12 +95,14 @@ fn get_offsets(
             signature1_index += 1;
 
             if string1.len() != string2.len() {
-                offset_vector
-                    .push((original_length_tracker, string2.len() as i32 - string1.len() as i32));
+                offset_vector.push((
+                    original_length_tracker,
+                    string2.len().into_or_panic::<i32>() - string1.len().into_or_panic::<i32>(),
+                ));
             }
             original_length_tracker += string1.len();
         } else {
-            offset_vector.push((original_length_tracker, string2.len() as i32));
+            offset_vector.push((original_length_tracker, string2.len().into_or_panic()));
         }
         signature2_index += 1;
     }
@@ -112,8 +115,8 @@ pub fn move_location_links(
     offset_vector: Vec<(usize, i32)>,
 ) -> Vec<LocationLink<'_>> {
     for link in &mut location_links {
-        let mut new_start = link.start as i32;
-        let mut new_end = link.end as i32;
+        let mut new_start = link.start.into_or_panic::<i32>();
+        let mut new_end = link.end.into_or_panic::<i32>();
 
         for (location, length) in offset_vector.iter() {
             if link.end < *location {
@@ -128,8 +131,8 @@ pub fn move_location_links(
                 break;
             }
         }
-        link.start = new_start as usize;
-        link.end = new_end as usize;
+        link.start = new_start.into_or_panic::<usize>();
+        link.end = new_end.into_or_panic::<usize>();
     }
     location_links
 }

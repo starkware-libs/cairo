@@ -2,6 +2,7 @@ use std::iter::Sum;
 use std::ops::{Add, Range, Sub};
 
 use cairo_lang_proc_macros::HeapSize;
+use cairo_lang_utils::casts::IntoOrPanic;
 use salsa::Database;
 use serde::{Deserialize, Serialize};
 
@@ -34,11 +35,11 @@ impl TextWidth {
     pub const ZERO: Self = Self(0);
 
     pub fn from_char(c: char) -> Self {
-        Self(c.len_utf8() as u32)
+        Self(c.len_utf8().into_or_panic())
     }
     #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Self {
-        Self(s.len() as u32)
+        Self(s.len().into_or_panic())
     }
     pub fn new_for_testing(value: u32) -> Self {
         Self(value)
@@ -53,7 +54,7 @@ impl TextWidth {
             s.is_char_boundary(index),
             "cannot create a TextWidth outside of a char boundary"
         );
-        Self(index as u32)
+        Self(index.into_or_panic())
     }
     pub fn as_u32(self) -> u32 {
         self.0
@@ -114,7 +115,7 @@ impl TextOffset {
         TextOffset(self.0 - width)
     }
     pub fn take_from(self, content: &str) -> &str {
-        &content[(self.0.0 as usize)..]
+        &content[self.0.0.into_or_panic()..]
     }
     pub fn as_u32(self) -> u32 {
         self.0.as_u32()
@@ -172,7 +173,7 @@ impl TextSpan {
         self.start <= other.start && self.end >= other.end
     }
     pub fn take(self, content: &str) -> &str {
-        &content[(self.start.0.0 as usize)..(self.end.0.0 as usize)]
+        &content[self.start.0.0.into_or_panic()..self.end.0.0.into_or_panic()]
     }
     pub fn n_chars(self, content: &str) -> usize {
         self.take(content).chars().count()
@@ -188,7 +189,7 @@ impl TextSpan {
 
     /// Returns self.start..self.end as [`Range<usize>`].
     pub fn to_str_range(&self) -> Range<usize> {
-        self.start.0.0 as usize..self.end.0.0 as usize
+        self.start.0.0.into_or_panic()..self.end.0.0.into_or_panic()
     }
 
     /// Convert this span to a [`TextPositionSpan`] in the file.

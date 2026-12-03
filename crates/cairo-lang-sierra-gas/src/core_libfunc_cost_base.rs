@@ -287,7 +287,7 @@ pub fn core_libfunc_cost(
                 vec![ConstCost::steps(3).into(), ConstCost::steps(3).into()]
             }
             ArrayConcreteLibfunc::Append(libfunc) => {
-                vec![ConstCost::steps(info_provider.type_size(&libfunc.ty) as i32).into()]
+                vec![ConstCost::steps(info_provider.type_size(&libfunc.ty).into_or_panic()).into()]
             }
             ArrayConcreteLibfunc::PopFront(_)
             | ArrayConcreteLibfunc::PopFrontConsume(_)
@@ -366,14 +366,14 @@ pub fn core_libfunc_cost(
         },
         Mem(libfunc) => match libfunc {
             StoreTemp(libfunc) => {
-                vec![ConstCost::steps(info_provider.type_size(&libfunc.ty) as i32).into()]
+                vec![ConstCost::steps(info_provider.type_size(&libfunc.ty).into_or_panic()).into()]
             }
             StoreLocal(libfunc) => {
-                let size = info_provider.type_size(&libfunc.ty) as i32;
+                let size = info_provider.type_size(&libfunc.ty).into_or_panic();
                 vec![(ConstCost::steps(size) + ConstCost::holes(-size)).into()]
             }
             AllocLocal(libfunc) => {
-                vec![ConstCost::holes(info_provider.type_size(&libfunc.ty) as i32).into()]
+                vec![ConstCost::holes(info_provider.type_size(&libfunc.ty).into_or_panic()).into()]
             }
             FinalizeLocals(_) => vec![ConstCost::steps(1).into()],
             Rename(_) => vec![ConstCost::default().into()],
@@ -431,7 +431,8 @@ pub fn core_libfunc_cost(
                         .enumerate()
                         .map(|(index, depth)| {
                             let final_jump = i32::from(index != 0);
-                            ConstCost::steps(base + depth as i32 + 1 + final_jump).into()
+                            ConstCost::steps(base + depth.into_or_panic::<i32>() + 1 + final_jump)
+                                .into()
                         })
                         .collect(),
                 }
@@ -752,7 +753,7 @@ impl BranchCost {
                     burnt_cost
                         + ops.const_cost(ConstCost {
                             steps: 1,
-                            holes: ap_change as i32,
+                            holes: ap_change.into_or_panic(),
                             range_checks: 0,
                             range_checks96: 0,
                         })

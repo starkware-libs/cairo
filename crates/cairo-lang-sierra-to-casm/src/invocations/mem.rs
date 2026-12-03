@@ -93,7 +93,7 @@ fn build_store_temp(
     let instructions = get_store_instructions(
         &builder,
         ty,
-        repeat_n(cell_ref!([ap]), type_size as usize),
+        repeat_n(cell_ref!([ap]), type_size.into_or_panic()),
         expression,
     )?;
     Ok(builder.build(
@@ -131,7 +131,7 @@ fn build_finalize_locals(
     )?;
     builder.environment.frame_state = frame_state;
     Ok(builder.build(
-        casm! { ap += (n_slots as i128); }.instructions,
+        casm! { ap += (n_slots.into_or_panic::<i128>()); }.instructions,
         vec![],
         [[].into_iter()].into_iter(),
     ))
@@ -151,7 +151,7 @@ fn build_alloc_local(
     let (slot, frame_state) = frame_state::handle_alloc_local(
         builder.environment.frame_state,
         builder.environment.ap_tracking,
-        allocation_size as usize,
+        allocation_size.into_or_panic(),
     )?;
     builder.environment.frame_state = frame_state;
     let slot: i16 = slot.into_or_panic();

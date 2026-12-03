@@ -8,6 +8,7 @@ use cairo_lang_primitive_token::{PrimitiveToken, ToPrimitiveTokenStream};
 use cairo_lang_syntax::node::ast::SyntaxFile;
 use cairo_lang_syntax::node::{SyntaxNode, TypedSyntaxNode};
 use cairo_lang_utils::Intern;
+use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::chain;
 
 use crate::ParserDiagnostic;
@@ -156,9 +157,8 @@ pub(crate) fn primitive_token_stream_content_and_offset(
     let Some(first) = primitive_stream.next() else {
         return ("".into(), None);
     };
-    let start_offset = first
-        .span
-        .as_ref()
-        .map(|s| TextOffset::default().add_width(TextWidth::new_for_testing(s.start as u32)));
+    let start_offset = first.span.as_ref().map(|s| {
+        TextOffset::default().add_width(TextWidth::new_for_testing(s.start.into_or_panic()))
+    });
     (chain!([first], primitive_stream).map(|t| t.content).collect(), start_offset)
 }
