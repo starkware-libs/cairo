@@ -1,0 +1,62 @@
+//! > Generic params of extern and impl functions
+
+//! > test_runner_name
+documentation_test_runner
+
+//! > cairo_project.toml
+[crate_roots]
+hello = "src"
+
+//! > cairo_code
+extern fn extern_generic<T, +Drop<T>>(value: T) -> Array<T> nopanic;
+
+trait MyTrait<T> {
+    fn trait_generic<U, +Drop<U>>(self: T, value: U) -> U;
+}
+
+impl MyImpl<T, +Drop<T>> of MyTrait<T> {
+    fn trait_generic<U, +Drop<U>>(self: T, value: U) -> U {
+        value
+    }
+}
+
+//! > Item signature #1
+
+//! > Item documentation #1
+
+//! > Item documentation tokens #1
+
+//! > Item signature #2
+extern fn extern_generic<T, +Drop<T>>(value: T) -> Array<T> nopanic;
+
+//! > Item documentation #2
+
+//! > Item documentation tokens #2
+
+//! > Item signature #3
+trait MyTrait<T>
+
+//! > Item documentation #3
+
+//! > Item documentation tokens #3
+
+//! > Item signature #4
+fn trait_generic<U, +Drop<U>>(self: T, value: U) -> U
+
+//! > Item documentation #4
+
+//! > Item documentation tokens #4
+
+//! > Item signature #5
+impl MyImpl<T, +Drop<T>> of MyTrait<T>;
+
+//! > Item documentation #5
+
+//! > Item documentation tokens #5
+
+//! > Item signature #6
+fn trait_generic<U, +Drop<U>>(self: T, value: U) -> U
+
+//! > Item documentation #6
+
+//! > Item documentation tokens #6
