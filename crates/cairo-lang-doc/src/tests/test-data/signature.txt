@@ -173,6 +173,18 @@ struct AssocBoundStruct<T, impl S: AssocTrait<T>, impl V: Shape<S::Item>> {
     value: T,
 }
 
+extern fn extern_generic<T, +Drop<T>>(value: T) -> Array<T> nopanic;
+
+trait GenericFnTrait<T> {
+    fn generic_fn<U, +Drop<U>>(self: T, value: U) -> U;
+}
+
+impl GenericFnImpl<T, +Drop<T>> of GenericFnTrait<T> {
+    fn generic_fn<U, +Drop<U>>(self: T, value: U) -> U {
+        value
+    }
+}
+
 //! > Item signature #1
 
 //! > Item documentation #1
@@ -705,3 +717,38 @@ value: T
 //! > Item documentation #70
 
 //! > Item documentation tokens #70
+
+//! > Item signature #71
+extern fn extern_generic<T, +Drop<T>>(value: T) -> Array<T> nopanic;
+
+//! > Item documentation #71
+
+//! > Item documentation tokens #71
+
+//! > Item signature #72
+trait GenericFnTrait<T>
+
+//! > Item documentation #72
+
+//! > Item documentation tokens #72
+
+//! > Item signature #73
+fn generic_fn<U, +Drop<U>>(self: T, value: U) -> U
+
+//! > Item documentation #73
+
+//! > Item documentation tokens #73
+
+//! > Item signature #74
+impl GenericFnImpl<T, +Drop<T>> of GenericFnTrait<T>;
+
+//! > Item documentation #74
+
+//! > Item documentation tokens #74
+
+//! > Item signature #75
+fn generic_fn<U, +Drop<U>>(self: T, value: U) -> U
+
+//! > Item documentation #75
+
+//! > Item documentation tokens #75
