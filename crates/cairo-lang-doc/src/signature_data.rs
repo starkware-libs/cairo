@@ -301,7 +301,6 @@ fn get_impl_function_signature_data<'db>(
         return_type: Some(signature.return_type),
         attributes: None,
         params: Some(signature.params.clone()),
-        // Only the function's own generic params, without the ones of its impl.
         resolver_generic_params: Some(generic_params.iter().map(|param| param.id()).collect()),
         return_value_expr: None,
         full_path: item_id.full_path(db),
