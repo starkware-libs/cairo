@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796431247021,
+  "lastUpdate": 1796431364640,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -53291,6 +53291,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/d9cf7a9c1bc84b5d2785ae484b7cf94555199794"
         },
         "date": 1796344692567,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "orizi",
+            "username": "orizi",
+            "email": "104711814+orizi@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "d9cf7a9c1bc84b5d2785ae484b7cf94555199794",
+          "message": "Bumped dependencies. (#10507)",
+          "timestamp": "2026-12-03T12:27:05Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/d9cf7a9c1bc84b5d2785ae484b7cf94555199794"
+        },
+        "date": 1796431364298,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
