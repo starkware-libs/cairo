@@ -301,7 +301,7 @@ fn get_impl_function_signature_data<'db>(
         return_type: Some(signature.return_type),
         attributes: None,
         params: Some(signature.params.clone()),
-        resolver_generic_params: None,
+        resolver_generic_params: Some(generic_params.iter().map(|param| param.id()).collect()),
         return_value_expr: None,
         full_path: item_id.full_path(db),
     })
@@ -622,7 +622,7 @@ fn get_extern_function_full_signature<'db>(
         return_type: Some(signature.return_type),
         attributes: None,
         params: Some(signature.params.clone()),
-        resolver_generic_params: None,
+        resolver_generic_params: Some(generic_params.iter().map(|param| param.id()).collect()),
         return_value_expr: None,
         full_path: item_id.full_path(db),
     })
