@@ -853,9 +853,10 @@ impl ByteSpanPartialEq of PartialEq<ByteSpan> {
 impl ByteSpanGetRange of crate::ops::Get<ByteSpan, crate::ops::Range<usize>> {
     type Output = ByteSpan;
 
-    /// Returns a slice for the given range `[start, end)`.
-    /// If span is consumed by the slice: returns the default object.
-    /// If out of bounds: returns `None`.
+    /// Returns a slice for the given half-open range `[start, end)`.
+    ///
+    /// Returns `Some` with an empty span if `start == end` and `start <= self.len()`.
+    /// Returns `None` if `start > end` or `end > self.len()`.
     fn get(self: @ByteSpan, index: crate::ops::Range<usize>) -> Option<ByteSpan> {
         let range = index;
         if range.start == range.end {
@@ -904,9 +905,10 @@ impl ByteSpanGetRange of crate::ops::Get<ByteSpan, crate::ops::Range<usize>> {
 impl ByteSpanGetRangeInclusive of crate::ops::Get<ByteSpan, crate::ops::RangeInclusive<usize>> {
     type Output = ByteSpan;
 
-    /// Returns a slice for the given range `[start, end]`.
-    /// If span is consumed by the slice: returns the default object.
-    /// If out of bounds: returns `None`.
+    /// Returns a slice for the given inclusive range `[start, end]`.
+    ///
+    /// Applies the half-open range rules to `[start, end + 1)`, including the empty range case.
+    /// Returns `None` if `end + 1` overflows or the resulting range is invalid.
     fn get(self: @ByteSpan, index: crate::ops::RangeInclusive<usize>) -> Option<ByteSpan> {
         let end_exclusive = crate::num::traits::CheckedAdd::checked_add(index.end, 1)?;
         ByteSpanTrait::get(self, index.start..end_exclusive)
