@@ -760,6 +760,36 @@ indoc! {"
         dw 5;
     "};
     "Get builtin costs with a const segment.")]
+#[test_case(indoc! {"
+        type felt252 = felt252;
+        type Const<felt252, 7> = Const<felt252, 7>;
+        type Pair = Struct<ut@Pair, felt252, felt252>;
+        type ConstPair = Const<Pair, Const<felt252, 7>, Const<felt252, 7>>;
+        type Quad = Struct<ut@Quad, Pair, Pair>;
+        type ConstQuad = Const<Quad, ConstPair, ConstPair>;
+        type Box<Quad> = Box<Quad>;
+
+        libfunc const_as_box<ConstQuad> = const_as_box<ConstQuad, 0>;
+        libfunc drop<Box<Quad>> = drop<Box<Quad>>;
+
+        const_as_box<ConstQuad>() -> ([1]);
+        drop<Box<Quad>>([1]) -> ();
+        return();
+
+        test_program@0() -> ();
+    "},
+    false,
+    indoc! {"
+        call rel 5;
+        [ap + 0] = [ap + -1] + 4, ap++;
+        ret;
+        ret;
+        dw 7;
+        dw 7;
+        dw 7;
+        dw 7;
+    "};
+    "Const with repeated inner consts.")]
 fn sierra_to_casm(sierra_code: &str, gas_usage_check: bool, expected_casm: &str) {
     let program = ProgramParser::new().parse(sierra_code).unwrap();
     let program_info = ProgramRegistryInfo::new(&program).unwrap();

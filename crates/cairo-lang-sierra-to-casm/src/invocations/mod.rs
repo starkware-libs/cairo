@@ -23,10 +23,10 @@ use cairo_lang_sierra_gas::objects::ConstCost;
 use cairo_lang_sierra_type_size::TypeSizeMap;
 use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::{Itertools, chain, zip_eq};
-use num_bigint::BigInt;
 use thiserror::Error;
 
 use crate::circuit::CircuitsInfo;
+use crate::compiler::ConstValues;
 use crate::environment::Environment;
 use crate::environment::frame_state::{FrameState, FrameStateError};
 use crate::metadata::Metadata;
@@ -638,8 +638,8 @@ pub struct ProgramInfo<'a> {
     pub type_sizes: &'a TypeSizeMap,
     /// Information about the circuits in the program.
     pub circuits_info: &'a CircuitsInfo,
-    /// Returns the given a const type returns a vector of cells value representing it.
-    pub const_data_values: &'a dyn Fn(&ConcreteTypeId) -> Vec<BigInt>,
+    /// The values of the const types used as immediates.
+    pub const_data_values: &'a ConstValues,
 }
 
 /// Given a Sierra invocation statement and concrete libfunc, creates a compiled CASM representation
