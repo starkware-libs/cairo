@@ -504,7 +504,7 @@ pub fn compile(
                     .validate_final_annotations(
                         statement_idx,
                         &annotations,
-                        &program.funcs,
+                        &program_info.registry,
                         metadata,
                         &return_refs,
                     )
