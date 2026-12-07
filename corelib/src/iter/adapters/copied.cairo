@@ -15,14 +15,11 @@ pub fn copied_iterator<I>(iter: I) -> Copied<I> {
     Copied { iter }
 }
 
-impl CopiedIterator<I, T, impl TIter: Iterator<I>[Item: @T], +Copy<T>> of Iterator<Copied<I>> {
+impl CopiedIterator<I, T, +Iterator<I>[Item: @T], +Copy<T>> of Iterator<Copied<I>> {
     type Item = T;
 
     #[inline]
     fn next(ref self: Copied<I>) -> Option<T> {
-        match self.iter.next() {
-            Some(x) => Some(*x),
-            None => None,
-        }
+        Some(*self.iter.next()?)
     }
 }
