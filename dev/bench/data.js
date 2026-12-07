@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796604590877,
+  "lastUpdate": 1796604750987,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -53891,6 +53891,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/d9cf7a9c1bc84b5d2785ae484b7cf94555199794"
         },
         "date": 1796517854767,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "holmeschina",
+            "username": "holmeschina",
+            "email": "holmeschina88@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "eeef93724f818a37e9269e735b786548dd91fcc5",
+          "message": "docs(corelib): clarify ByteSpan range slicing (#10510)\n\nSigned-off-by: holmeschina <holmeschina88@gmail.com>",
+          "timestamp": "2026-12-06T13:32:18Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/eeef93724f818a37e9269e735b786548dd91fcc5"
+        },
+        "date": 1796604750741,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
