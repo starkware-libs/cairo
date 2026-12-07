@@ -268,3 +268,25 @@ fn test_iterator_chain_same_types() {
     assert_eq!(iter.next(), Option::Some(6));
     assert_eq!(iter.next(), Option::None);
 }
+
+#[test]
+fn test_iter_adapter_copied() {
+    let a = array![1_u8, 2, 3];
+    let mut iter = a.span().into_iter().copied();
+    assert_eq!(iter.next(), Some(1));
+    assert_eq!(iter.next(), Some(2));
+    assert_eq!(iter.next(), Some(3));
+    assert_eq!(iter.next(), None);
+}
+
+#[test]
+fn test_iter_adapter_copied_sum() {
+    let span = array![4_u8, 5, 6].span();
+    assert_eq!(span.into_iter().copied().sum(), 15);
+}
+
+#[test]
+fn test_iter_adapter_copied_collect() {
+    let v: Array<felt252> = array![1, 2, 3].span().into_iter().copied().collect();
+    assert_eq!(v, array![1, 2, 3]);
+}
