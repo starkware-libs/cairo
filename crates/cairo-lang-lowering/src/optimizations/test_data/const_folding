@@ -7689,3 +7689,211 @@ End:
   Return(v7)
 
 //! > lowering_diagnostics
+
+//! > ==========================================================================
+
+//! > Felt252 to u256 folds the narrow and wide limb conversions.
+
+//! > test_runner_name
+test_const_folding
+
+//! > cairo_code
+#[target_function]
+fn foo() -> (u256, u256, u256, u256) {
+    let max_narrow: felt252 = 0xffffffffffffffffffffffffffffffff;
+    let min_wide: felt252 = 0x100000000000000000000000000000000;
+    let negative: felt252 = -1;
+    let below_max: felt252 = -2;
+    (max_narrow.into(), min_wide.into(), negative.into(), below_max.into())
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > before
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 340282366920938463463374607431768211455
+  (v1: core::felt252) <- 340282366920938463463374607431768211456
+  (v2: core::felt252) <- -1
+  (v3: core::felt252) <- -2
+End:
+  Match(match core::integer::u128s_from_felt252(v0) {
+    U128sFromFelt252Result::Narrow(v4) => blk1,
+    U128sFromFelt252Result::Wide(v5, v6) => blk2,
+  })
+
+blk1:
+Statements:
+  (v7: core::integer::u128) <- 0
+  (v8: core::integer::u256) <- struct_construct(v4, v7)
+End:
+  Goto(blk3, {v8 -> v9})
+
+blk2:
+Statements:
+  (v10: core::integer::u256) <- struct_construct(v6, v5)
+End:
+  Goto(blk3, {v10 -> v9})
+
+blk3:
+Statements:
+End:
+  Match(match core::integer::u128s_from_felt252(v1) {
+    U128sFromFelt252Result::Narrow(v11) => blk4,
+    U128sFromFelt252Result::Wide(v12, v13) => blk5,
+  })
+
+blk4:
+Statements:
+  (v14: core::integer::u128) <- 0
+  (v15: core::integer::u256) <- struct_construct(v11, v14)
+End:
+  Goto(blk6, {v15 -> v16})
+
+blk5:
+Statements:
+  (v17: core::integer::u256) <- struct_construct(v13, v12)
+End:
+  Goto(blk6, {v17 -> v16})
+
+blk6:
+Statements:
+End:
+  Match(match core::integer::u128s_from_felt252(v2) {
+    U128sFromFelt252Result::Narrow(v18) => blk7,
+    U128sFromFelt252Result::Wide(v19, v20) => blk8,
+  })
+
+blk7:
+Statements:
+  (v21: core::integer::u128) <- 0
+  (v22: core::integer::u256) <- struct_construct(v18, v21)
+End:
+  Goto(blk9, {v22 -> v23})
+
+blk8:
+Statements:
+  (v24: core::integer::u256) <- struct_construct(v20, v19)
+End:
+  Goto(blk9, {v24 -> v23})
+
+blk9:
+Statements:
+End:
+  Match(match core::integer::u128s_from_felt252(v3) {
+    U128sFromFelt252Result::Narrow(v25) => blk10,
+    U128sFromFelt252Result::Wide(v26, v27) => blk11,
+  })
+
+blk10:
+Statements:
+  (v28: core::integer::u128) <- 0
+  (v29: core::integer::u256) <- struct_construct(v25, v28)
+End:
+  Goto(blk12, {v29 -> v30})
+
+blk11:
+Statements:
+  (v31: core::integer::u256) <- struct_construct(v27, v26)
+End:
+  Goto(blk12, {v31 -> v30})
+
+blk12:
+Statements:
+  (v32: (core::integer::u256, core::integer::u256, core::integer::u256, core::integer::u256)) <- struct_construct(v9, v16, v23, v30)
+End:
+  Return(v32)
+
+//! > after
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 340282366920938463463374607431768211455
+  (v1: core::felt252) <- 340282366920938463463374607431768211456
+  (v2: core::felt252) <- -1
+  (v3: core::felt252) <- -2
+  (v4: core::integer::u128) <- 340282366920938463463374607431768211455
+End:
+  Goto(blk1, {})
+
+blk1:
+Statements:
+  (v7: core::integer::u128) <- 0
+  (v8: core::integer::u256) <- struct_construct(v4, v7)
+End:
+  Goto(blk3, {v8 -> v9})
+
+blk2:
+Statements:
+  (v10: core::integer::u256) <- struct_construct(v6, v5)
+End:
+  Goto(blk3, {v10 -> v9})
+
+blk3:
+Statements:
+  (v12: core::integer::u128) <- 1
+  (v13: core::integer::u128) <- 0
+End:
+  Goto(blk5, {})
+
+blk4:
+Statements:
+  (v14: core::integer::u128) <- 0
+  (v15: core::integer::u256) <- struct_construct(v11, v14)
+End:
+  Goto(blk6, {v15 -> v16})
+
+blk5:
+Statements:
+  (v17: core::integer::u256) <- struct_construct(v13, v12)
+End:
+  Goto(blk6, {v17 -> v16})
+
+blk6:
+Statements:
+  (v19: core::integer::u128) <- 10633823966279327296825105735305134080
+  (v20: core::integer::u128) <- 0
+End:
+  Goto(blk8, {})
+
+blk7:
+Statements:
+  (v21: core::integer::u128) <- 0
+  (v22: core::integer::u256) <- struct_construct(v18, v21)
+End:
+  Goto(blk9, {v22 -> v23})
+
+blk8:
+Statements:
+  (v24: core::integer::u256) <- struct_construct(v20, v19)
+End:
+  Goto(blk9, {v24 -> v23})
+
+blk9:
+Statements:
+  (v26: core::integer::u128) <- 10633823966279327296825105735305134079
+  (v27: core::integer::u128) <- 340282366920938463463374607431768211455
+End:
+  Goto(blk11, {})
+
+blk10:
+Statements:
+  (v28: core::integer::u128) <- 0
+  (v29: core::integer::u256) <- struct_construct(v25, v28)
+End:
+  Goto(blk12, {v29 -> v30})
+
+blk11:
+Statements:
+  (v31: core::integer::u256) <- struct_construct(v27, v26)
+End:
+  Goto(blk12, {v31 -> v30})
+
+blk12:
+Statements:
+  (v32: (core::integer::u256, core::integer::u256, core::integer::u256, core::integer::u256)) <- struct_construct(v9, v16, v23, v30)
+End:
+  Return(v32)

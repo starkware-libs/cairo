@@ -12,7 +12,7 @@ use cairo_lang_semantic::corelib::CorelibSemantic;
 use cairo_lang_semantic::helper::ModuleHelper;
 use cairo_lang_semantic::items::constant::{
     ConstCalcInfo, ConstValue, ConstValueId, ConstantSemantic, TypeRange, canonical_felt252,
-    felt252_for_downcast,
+    felt252_for_downcast, split_felt252,
 };
 use cairo_lang_semantic::items::functions::{GenericFunctionId, GenericFunctionWithBodyId};
 use cairo_lang_semantic::items::structure::StructSemantic;
@@ -1115,6 +1115,13 @@ impl<'db, 'mt> ConstFoldingContext<'db, 'mt> {
                 info.arms[if lhs? == rhs? { 1 } else { 0 }].block_id,
                 Default::default(),
             ))
+        } else if id == self.u128s_from_felt252 {
+            let (high, low) = split_felt252(self.as_int(info.inputs[0].var_id)?);
+            let arm = &info.arms[if high.is_some() { 1 } else { 0 }];
+            for (var_id, limb) in zip_eq(&arm.var_ids, chain!(high, [low])) {
+                statements.push(self.propagate_const_and_get_statement(limb, *var_id));
+            }
+            Some(BlockEnd::Goto(arm.block_id, Default::default()))
         } else if self.uadd_fns.contains(&id)
             || self.usub_fns.contains(&id)
             || self.diff_fns.contains(&id)
