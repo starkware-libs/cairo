@@ -51,7 +51,7 @@ fn args_as_two_types(
     }
 }
 
-/// Helper for extracting the type from the template arguments.
+/// Helper for extracting the user function from the template arguments.
 fn args_as_single_user_func(args: &[GenericArg]) -> Result<&FunctionId, SpecializationError> {
     match args {
         [GenericArg::UserFunc(function_id)] => Ok(function_id),
