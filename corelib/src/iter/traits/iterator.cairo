@@ -1,7 +1,7 @@
 use crate::iter::adapters::zip::zipped_iterator;
 use crate::iter::adapters::{
-    Chain, Enumerate, Filter, Map, Peekable, Take, Zip, chained_iterator, enumerated_iterator,
-    filter_iterator, mapped_iterator, peekable_iterator, take_iterator,
+    Chain, Copied, Enumerate, Filter, Map, Peekable, Take, Zip, chained_iterator, copied_iterator,
+    enumerated_iterator, filter_iterator, mapped_iterator, peekable_iterator, take_iterator,
 };
 use crate::iter::traits::{Product, Sum};
 use crate::metaprogramming::TypeEqual;
@@ -841,5 +841,29 @@ pub trait Iterator<T> {
         self: T, other: U,
     ) -> Chain<T, IntoIterU::IntoIter> {
         chained_iterator(self, other.into_iter())
+    }
+
+    /// Creates an iterator which copies all of its elements.
+    ///
+    /// This is useful when you have an iterator over `@T`, but you need an
+    /// iterator over `T`, where `T` implements [`Copy`].
+    ///
+    /// # Examples
+    ///
+    /// Basic usage:
+    ///
+    /// ```
+    /// let a = array![1, 2, 3];
+    ///
+    /// let v: Array<felt252> = a.span().into_iter().copied().collect();
+    ///
+    /// assert_eq!(v, array![1, 2, 3]);
+    /// ```
+    #[inline]
+    #[must_use]
+    fn copied<U, +TypeEqual<Self::Item, @U>, +Copy<U>>(
+        self: T,
+    ) -> Copied<T> {
+        copied_iterator(self)
     }
 }
