@@ -16,6 +16,15 @@ pub fn build_bijective_mapping() -> BiMap<ConcreteTypeId, ConcreteTypeLongId> {
     elements.insert("felt252".into(), as_type_long_id("felt252", &[]));
     elements.insert("Tuple<>".into(), as_named_type_long_id("Struct", "Tuple", &[]));
     elements.insert(
+        "TupleU128U128".into(),
+        as_named_type_long_id("Struct", "Tuple", &["u128", "u128"]),
+    );
+    elements.insert("BoxTupleU128U128".into(), as_type_long_id("Box", &["TupleU128U128"]));
+    elements.insert(
+        "SnapshotBoxTupleU128U128".into(),
+        as_type_long_id("Snapshot", &["BoxTupleU128U128"]),
+    );
+    elements.insert(
         "U128AndFelt252".into(),
         as_named_type_long_id("Struct", "U128AndFelt252", &["u128", "felt252"]),
     );
