@@ -189,10 +189,42 @@ pub fn simulate<
             take_inputs!(let [CoreValue::Array(arr)] = inputs);
             (vec![CoreValue::Uint32(arr.len().into_or_panic())], 0)
         }
-        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopFront(_)) => todo!(),
-        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopBack(_)) => todo!(),
-        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotMultiPopFront(_)) => todo!(),
-        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotMultiPopBack(_)) => todo!(),
+        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopFront(_)) => {
+            take_inputs!(let [CoreValue::Array(mut arr)] = inputs);
+            if arr.is_empty() {
+                (vec![CoreValue::Array(arr)], 1)
+            } else {
+                let front = arr.remove(0);
+                (vec![CoreValue::Array(arr), front], 0)
+            }
+        }
+        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotPopBack(_)) => {
+            take_inputs!(let [CoreValue::Array(mut arr)] = inputs);
+            match arr.pop() {
+                Some(back) => (vec![CoreValue::Array(arr), back], 0),
+                None => (vec![CoreValue::Array(arr)], 1),
+            }
+        }
+        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotMultiPopFront(libfunc)) => {
+            take_inputs!(let [CoreValue::RangeCheck, CoreValue::Array(mut arr)] = inputs);
+            let n = libfunc.n;
+            if arr.len() < n {
+                (vec![CoreValue::RangeCheck, CoreValue::Array(arr)], 1)
+            } else {
+                let popped = arr.drain(..n).collect();
+                (vec![CoreValue::RangeCheck, CoreValue::Array(arr), CoreValue::Struct(popped)], 0)
+            }
+        }
+        CoreConcreteLibfunc::Array(ArrayConcreteLibfunc::SnapshotMultiPopBack(libfunc)) => {
+            take_inputs!(let [CoreValue::RangeCheck, CoreValue::Array(mut arr)] = inputs);
+            let n = libfunc.n;
+            if arr.len() < n {
+                (vec![CoreValue::RangeCheck, CoreValue::Array(arr)], 1)
+            } else {
+                let popped = arr.split_off(arr.len() - n);
+                (vec![CoreValue::RangeCheck, CoreValue::Array(arr), CoreValue::Struct(popped)], 0)
+            }
+        }
         CoreConcreteLibfunc::Uint8(libfunc) => simulate_u8_libfunc(libfunc, inputs)?,
         CoreConcreteLibfunc::Uint16(libfunc) => simulate_u16_libfunc(libfunc, inputs)?,
         CoreConcreteLibfunc::Uint32(libfunc) => simulate_u32_libfunc(libfunc, inputs)?,
