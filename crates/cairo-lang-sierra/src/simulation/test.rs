@@ -7,8 +7,8 @@ use super::LibfuncSimulationError::{
     self, FunctionSimulationError, WrongArgType, WrongNumberOfArgs,
 };
 use super::value::CoreValue::{
-    self, Array, Felt252, GasBuiltin, RangeCheck, U128MulGuarantee, Uint32, Uint64, Uint128,
-    Uninitialized,
+    self, Array, Felt252, GasBuiltin, RangeCheck, Struct, U128MulGuarantee, Uint32, Uint64,
+    Uint128, Uninitialized,
 };
 use super::{SimulationError, core};
 use crate::extensions::GenericLibfunc;
@@ -40,7 +40,8 @@ impl MockSpecializationContext {
     pub fn new() -> Self {
         let mapping = build_bijective_mapping();
         let mut type_infos = UnorderedHashMap::<ConcreteTypeId, TypeInfo>::default();
-        for name in ["u128", "u64"] {
+        for name in ["u128", "u64", "TupleU128U128", "BoxTupleU128U128", "SnapshotBoxTupleU128U128"]
+        {
             let key = name.into();
             let long_id = mapping.get_by_left(&key).unwrap().clone();
             type_infos.insert(
@@ -161,8 +162,34 @@ fn simulate(
              vec![RangeCheck, Array(vec![Uint128(1), Uint128(2), Uint128(3)]), Uint32(1), Uint32(2)]
              => Ok((vec![RangeCheck, Array(vec![Uint128(2), Uint128(3)])], 0));
             "array_slice([1, 2, 3], 1, 2)")]
-fn simulate_branch(
-    id: &str,
+#[test_case("array_snapshot_pop_front", vec![type_arg("u128")],
+             vec![Array(vec![Uint128(1), Uint128(2)])]
+             => Ok((vec![Array(vec![Uint128(2)]), Uint128(1)], 0));
+            "array_snapshot_pop_front([1, 2])")]
+#[test_case("array_snapshot_pop_front", vec![type_arg("u128")], vec![Array(vec![])]
+             => Ok((vec![Array(vec![])], 1)); "array_snapshot_pop_front([])")]
+#[test_case("array_snapshot_pop_back", vec![type_arg("u128")],
+             vec![Array(vec![Uint128(1), Uint128(2)])]
+             => Ok((vec![Array(vec![Uint128(1)]), Uint128(2)], 0));
+            "array_snapshot_pop_back([1, 2])")]
+#[test_case("array_snapshot_pop_back", vec![type_arg("u128")], vec![Array(vec![])]
+             => Ok((vec![Array(vec![])], 1)); "array_snapshot_pop_back([])")]
+#[test_case("array_snapshot_multi_pop_front", vec![type_arg("TupleU128U128")],
+             vec![RangeCheck, Array(vec![Uint128(1), Uint128(2), Uint128(3)])]
+             => Ok((vec![RangeCheck, Array(vec![Uint128(3)]), Struct(vec![Uint128(1), Uint128(2)])], 0));
+            "array_snapshot_multi_pop_front([1, 2, 3], 2)")]
+#[test_case("array_snapshot_multi_pop_front", vec![type_arg("TupleU128U128")],
+             vec![RangeCheck, Array(vec![Uint128(1)])]
+             => Ok((vec![RangeCheck, Array(vec![Uint128(1)])], 1));
+            "array_snapshot_multi_pop_front([1], 2)")]
+#[test_case("array_snapshot_multi_pop_back", vec![type_arg("TupleU128U128")],
+             vec![RangeCheck, Array(vec![Uint128(1), Uint128(2), Uint128(3)])]
+             => Ok((vec![RangeCheck, Array(vec![Uint128(1)]), Struct(vec![Uint128(2), Uint128(3)])], 0));
+            "array_snapshot_multi_pop_back([1, 2, 3], 2)")]
+#[test_case("array_snapshot_multi_pop_back", vec![type_arg("TupleU128U128")],
+             vec![RangeCheck, Array(vec![])]
+             => Ok((vec![RangeCheck, Array(vec![])], 1)); "array_snapshot_multi_pop_back([], 2)")]
+fn simulate_branch( id: &str,
     generic_args: Vec<GenericArg>,
     inputs: Vec<CoreValue>,
 ) -> Result<(Vec<CoreValue>, usize), LibfuncSimulationError> {
