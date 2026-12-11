@@ -100,7 +100,7 @@ impl SignatureAndTypeGenericLibfunc for SpanFromTupleLibfuncWrapped {
         context: &dyn SignatureSpecializationContext,
         ty: ConcreteTypeId,
     ) -> Result<LibfuncSignature, SpecializationError> {
-        let member_type = validate_tuple_and_fetch_ty(context, &ty)?;
+        let (member_type, _) = validate_tuple_and_fetch_ty(context, &ty)?;
 
         Ok(LibfuncSignature::new_non_branch(
             vec![box_ty(context, snapshot_ty(context, ty)?)?],
@@ -129,7 +129,7 @@ impl SignatureAndTypeGenericLibfunc for TupleFromSpanLibfuncWrapped {
         context: &dyn SignatureSpecializationContext,
         ty: ConcreteTypeId,
     ) -> Result<LibfuncSignature, SpecializationError> {
-        let member_type = validate_tuple_and_fetch_ty(context, &ty)?;
+        let (member_type, _) = validate_tuple_and_fetch_ty(context, &ty)?;
 
         Ok(LibfuncSignature {
             param_signatures: vec![ParamSignature::new(snapshot_ty(
@@ -155,16 +155,17 @@ impl SignatureAndTypeGenericLibfunc for TupleFromSpanLibfuncWrapped {
 }
 
 /// Validates that the given type is a tuple with all members of the same type, and returns the type
-/// of the members.
+/// of the members and the number of members.
 /// Any user type with such members is also considered a tuple.
 fn validate_tuple_and_fetch_ty(
     context: &dyn SignatureSpecializationContext,
     ty: &ConcreteTypeId,
-) -> Result<ConcreteTypeId, SpecializationError> {
+) -> Result<(ConcreteTypeId, usize), SpecializationError> {
     let struct_type = StructConcreteType::try_from_concrete_type(context, ty)?;
     if struct_type.info.zero_sized {
         return Err(SpecializationError::UnsupportedGenericArg);
     }
+    let member_count = struct_type.members.len();
     let mut members = struct_type.members.into_iter();
     let member_type = members.next().ok_or(SpecializationError::UnsupportedGenericArg)?;
     for member in members {
@@ -172,7 +173,7 @@ fn validate_tuple_and_fetch_ty(
             return Err(SpecializationError::UnsupportedGenericArg);
         }
     }
-    Ok(member_type)
+    Ok((member_type, member_count))
 }
 
 pub type TupleFromSpanLibfunc = WrapSignatureAndTypeGenericLibfunc<TupleFromSpanLibfuncWrapped>;
@@ -516,7 +517,7 @@ impl NamedLibfunc for ArraySnapshotMultiPopFrontLibfunc {
         args: &[GenericArg],
     ) -> Result<LibfuncSignature, SpecializationError> {
         let popped_ty = args_as_single_type(args)?;
-        let ty = validate_tuple_and_fetch_ty(context, popped_ty)?;
+        let (ty, _) = validate_tuple_and_fetch_ty(context, popped_ty)?;
         let arr_ty = context.get_wrapped_concrete_type(ArrayType::id(), ty)?;
         let arr_snapshot_ty = snapshot_ty(context, arr_ty)?;
         let range_check_ty = context.get_concrete_type(RangeCheckType::id(), &[])?;
@@ -562,8 +563,11 @@ impl NamedLibfunc for ArraySnapshotMultiPopFrontLibfunc {
         context: &dyn SpecializationContext,
         args: &[GenericArg],
     ) -> Result<Self::Concrete, SpecializationError> {
+        let popped_ty = args_as_single_type(args)?;
+        let n = StructConcreteType::try_from_concrete_type(context, popped_ty)?.members.len();
         Ok(ConcreteMultiPopLibfunc {
-            popped_ty: args_as_single_type(args)?.clone(),
+            popped_ty: popped_ty.clone(),
+            n,
             signature: self.specialize_signature(context, args)?,
         })
     }
@@ -583,7 +587,7 @@ impl NamedLibfunc for ArraySnapshotMultiPopBackLibfunc {
         args: &[GenericArg],
     ) -> Result<LibfuncSignature, SpecializationError> {
         let popped_ty = args_as_single_type(args)?;
-        let ty = validate_tuple_and_fetch_ty(context, popped_ty)?;
+        let (ty, _) = validate_tuple_and_fetch_ty(context, popped_ty)?;
         let arr_ty = context.get_wrapped_concrete_type(ArrayType::id(), ty)?;
         let arr_snapshot_ty = snapshot_ty(context, arr_ty)?;
         let range_check_ty = context.get_concrete_type(RangeCheckType::id(), &[])?;
@@ -629,8 +633,11 @@ impl NamedLibfunc for ArraySnapshotMultiPopBackLibfunc {
         context: &dyn SpecializationContext,
         args: &[GenericArg],
     ) -> Result<Self::Concrete, SpecializationError> {
+        let popped_ty = args_as_single_type(args)?;
+        let n = StructConcreteType::try_from_concrete_type(context, popped_ty)?.members.len();
         Ok(ConcreteMultiPopLibfunc {
-            popped_ty: args_as_single_type(args)?.clone(),
+            popped_ty: popped_ty.clone(),
+            n,
             signature: self.specialize_signature(context, args)?,
         })
     }
@@ -639,6 +646,8 @@ impl NamedLibfunc for ArraySnapshotMultiPopBackLibfunc {
 /// Struct the data for a multi pop action.
 pub struct ConcreteMultiPopLibfunc {
     pub popped_ty: ConcreteTypeId,
+    /// The number of elements popped by this libfunc.
+    pub n: usize,
     pub signature: LibfuncSignature,
 }
 impl SignatureBasedConcreteLibfunc for ConcreteMultiPopLibfunc {
