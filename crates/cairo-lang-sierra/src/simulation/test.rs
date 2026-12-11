@@ -189,8 +189,7 @@ fn simulate(
 #[test_case("array_snapshot_multi_pop_back", vec![type_arg("TupleU128U128")],
              vec![RangeCheck, Array(vec![])]
              => Ok((vec![RangeCheck, Array(vec![])], 1)); "array_snapshot_multi_pop_back([], 2)")]
-fn simulate_branch(fn simulate_branch(
-    id: &str,
+fn simulate_branch( id: &str,
     generic_args: Vec<GenericArg>,
     inputs: Vec<CoreValue>,
 ) -> Result<(Vec<CoreValue>, usize), LibfuncSimulationError> {
