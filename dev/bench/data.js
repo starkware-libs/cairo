@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797123072827,
+  "lastUpdate": 1797123223194,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -55691,6 +55691,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/5972a12ede7ef3e197da187f10c5ff20ca47278b"
         },
         "date": 1797037264285,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "haoshengzhen",
+            "username": "haoshengzhen",
+            "email": "haoshengzhen@outlook.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "5972a12ede7ef3e197da187f10c5ff20ca47278b",
+          "message": "doc: fix copied doc comments on expect_diagnostics_input and args_as_single_user_func (#10513)\n\nSigned-off-by: haoshengzhen <haoshengzhen@outlook.com>",
+          "timestamp": "2026-12-09T19:36:37Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/5972a12ede7ef3e197da187f10c5ff20ca47278b"
+        },
+        "date": 1797123222958,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
