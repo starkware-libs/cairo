@@ -91,7 +91,6 @@ pub fn unsafe_new_contract_state() -> ContractState {
     }
 }
 
-// TODO(Gil): This generates duplicate diagnostics because of the plugin system, squash the duplicates into one.
 #[deprecated(
     feature: "deprecated_legacy_map",
     note: "Use `starknet::storage::Map` instead."
@@ -961,7 +960,6 @@ pub fn unsafe_new_contract_state() -> ContractState {
     }
 }
 
-// TODO(Gil): This generates duplicate diagnostics because of the plugin system, squash the duplicates into one.
 #[deprecated(
     feature: "deprecated_legacy_map",
     note: "Use `starknet::storage::Map` instead."
