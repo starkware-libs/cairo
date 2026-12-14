@@ -39,7 +39,6 @@ impl<'db> ComponentSpecificGenerationData<'db> {
     ) -> RewriteNode<'db> {
         RewriteNode::interpolate_patched(
             indoc! {"
-            // TODO(Gil): This generates duplicate diagnostics because of the plugin system, squash the duplicates into one.
             #[deprecated(
                 feature: \"deprecated_legacy_map\",
                 note: \"Use `starknet::storage::Map` instead.\"
