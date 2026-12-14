@@ -615,6 +615,8 @@ fn add_interface_struct_definition<'db>(
                 ("attributes".to_string(), RewriteNode::from_ast(&field.attributes(db))),
                 ("field_visibility".to_string(), field_visibility),
                 ("field_name".to_string(), RewriteNode::from_ast_trimmed(&field.name(db))),
+                // Keep the original type span in both interfaces so the compiler can deduplicate
+                // diagnostics such as the `LegacyMap` deprecation warning.
                 (
                     "field_type".to_string(),
                     RewriteNode::from_ast_trimmed(&field.type_clause(db).ty(db)),
