@@ -177,6 +177,15 @@ pub fn felt252_for_downcast(value: &BigInt, range_min: &BigInt) -> BigInt {
     Felt252::from(value - range_min).to_bigint() + range_min
 }
 
+/// Splits the unsigned representative of a felt (e.g. `-1` becomes `PRIME - 1`) into `(high, low)`.
+/// The `Narrow` variant of `u128s_from_felt252` omits the zero high limb.
+pub fn split_felt252(value: &BigInt) -> (Option<BigInt>, BigInt) {
+    let value = Felt252::from(value).to_bigint();
+    let high: BigInt = &value >> 128;
+    let low = value & BigInt::from(u128::MAX);
+    ((!high.is_zero()).then_some(high), low)
+}
+
 /// Canonicalize the value of a felt252, to the range of `(-PRIME, PRIME)`.
 pub fn canonical_felt252(value: &BigInt) -> BigInt {
     value % &*CAIRO_PRIME_BIGINT
@@ -1076,26 +1085,14 @@ impl<'a, 'r, 'mt> ConstantEvaluateContext<'a, 'r, 'mt> {
                 };
                 let (narrow, wide) =
                     db.concrete_enum_variants(*enm).ok()?.into_iter().collect_tuple()?;
-                let value = Felt252::from(arg.to_int(db)?).to_bigint();
-                let mask128 = BigInt::from(u128::MAX);
-                let low = (&value) & mask128;
-                let high: BigInt = (&value) >> 128;
-                return Some(if high.is_zero() {
-                    ConstValue::Enum(narrow, ConstValue::Int(low, narrow.ty).intern(db)).intern(db)
-                } else {
-                    ConstValue::Enum(
-                        wide,
-                        ConstValue::Struct(
-                            vec![
-                                (ConstValue::Int(high, self.u128).intern(db)),
-                                (ConstValue::Int(low, self.u128).intern(db)),
-                            ],
-                            wide.ty,
-                        )
-                        .intern(db),
-                    )
-                    .intern(db)
-                });
+                let (high, low) = split_felt252(arg.to_int(db)?);
+                let low = ConstValue::Int(low, self.u128).intern(db);
+                let Some(high) = high else {
+                    return Some(ConstValue::Enum(narrow, low).intern(db));
+                };
+                let high = ConstValue::Int(high, self.u128).intern(db);
+                let limbs = ConstValue::Struct(vec![high, low], wide.ty).intern(db);
+                return Some(ConstValue::Enum(wide, limbs).intern(db));
             } else if let Some(reversed) = self.downcast_fns.get(&extern_fn) {
                 let [arg] = args else { return None };
                 let ConstValue::Int(value, input_ty) = arg.long(db) else { return None };
