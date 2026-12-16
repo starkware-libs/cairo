@@ -1439,10 +1439,10 @@ End:
 test_const_folding
 
 //! > cairo_code
-use starknet::storage::StoragePathTrait;
+use starknet::storage::{StorageAsPointer, StorageBase};
 #[target_function]
-fn foo() -> starknet::storage::StorageBaseAddress {
-    starknet::storage::StorageBase::<felt252> { __base_address__: 1337 }.deref().finalize()
+fn foo() -> starknet::storage_access::StorageBaseAddress {
+    StorageBase::<felt252> { __base_address__: 1337 }.as_ptr().__storage_pointer_address__
 }
 
 //! > semantic_diagnostics

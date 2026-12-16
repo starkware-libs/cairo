@@ -2,8 +2,9 @@
 use core::integer::BoundedInt;
 use core::num::traits::Zero;
 use starknet::storage::{
-    Map, MutableVecTrait, StorageMapReadAccess, StoragePointerReadAccess, StoragePointerWriteAccess,
-    SubPointersForward, Vec,
+    IntoIterRange, Map, Mutable, MutableVecTrait, StorageAsPath, StorageBase, StorageMapReadAccess,
+    StorageMapWriteAccess, StoragePath, StoragePathEntry, StoragePointerReadAccess,
+    StoragePointerWriteAccess, SubPointersForward, Vec,
 };
 use starknet::{ClassHash, ContractAddress, EthAddress, StorageAddress};
 
@@ -340,4 +341,46 @@ fn test_scrub_up_to_last_offset() {
     for i in 245..=255_u8 {
         assert_eq!(starknet::Store::<u8>::read_at_offset(0, base_address, i), Ok(0));
     }
+}
+
+// Exercise the blanket impls for StorageAsPath without a Deref fallback.
+#[derive(Copy, Drop)]
+struct WrappedPath<T> {
+    base: StorageBase<T>,
+}
+
+impl WrappedPathAsPath<T> of StorageAsPath<WrappedPath<T>> {
+    type Value = T;
+    fn as_path(self: @WrappedPath<T>) -> StoragePath<T> {
+        self.base.as_path()
+    }
+}
+
+#[test]
+fn test_wrapped_map_access() {
+    let map = WrappedPath::<
+        Mutable<Map<felt252, felt252>>,
+    > { base: StorageBase { __base_address__: selector!("balances") } };
+    map.write(23, 42);
+    assert_eq!(map.read(23), 42);
+    assert_eq!(map.entry(23).read(), 42);
+}
+
+#[test]
+fn test_wrapped_pointer_access() {
+    let value = WrappedPath::<
+        Mutable<felt252>,
+    > { base: StorageBase { __base_address__: selector!("value") } };
+    value.write(42);
+    assert_eq!(value.read(), 42);
+}
+
+#[test]
+fn test_wrapped_vec_iteration() {
+    let vec = WrappedPath::<
+        Mutable<Vec<felt252>>,
+    > { base: StorageBase { __base_address__: selector!("values") } };
+    vec.push(42);
+    let mut iter = vec.into_iter_full_range();
+    assert_eq!(iter.next().unwrap().read(), 42);
 }
