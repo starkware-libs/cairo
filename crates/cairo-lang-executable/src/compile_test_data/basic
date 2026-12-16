@@ -17,10 +17,11 @@ fn main() {}
 [ap + 2] = [fp + -3], ap++;
 [ap + 2] = [fp + -3], ap++;
 ap += 2;
-call rel 7;
+call rel 8;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -3];
 [ap + 0] = [ap + -2], ap++;
 ret;
 // sierra based code
@@ -74,10 +75,11 @@ fn main(a: felt252, b: felt252) -> felt252 {
 [ap + 2] = [fp + -3], ap++;
 [ap + 2] = [fp + -3], ap++;
 ap += 2;
-call rel 7;
+call rel 8;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -3];
 [ap + 0] = [ap + -2], ap++;
 ret;
 // sierra based code
@@ -168,10 +170,11 @@ fn fib(a: u128, b: u128, n: u128) -> u128 {
 [ap + 2] = [fp + -4], ap++;
 [ap + 2] = [fp + -4], ap++;
 ap += 2;
-call rel 8;
+call rel 9;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -4];
 [ap + 0] = [ap + -2], ap++;
 [ap + 0] = [ap + -6], ap++;
 ret;
@@ -377,7 +380,8 @@ fn main(mut _input: Span<felt252>, ref _output: Array<felt252>) {}
 [ap + 2] = [fp + -3], ap++;
 [ap + 2] = [fp + -3], ap++;
 ap += 2;
-call rel 4;
+call rel 5;
+[ap + -2] = [fp + -3];
 [ap + 0] = [ap + -1], ap++;
 ret;
 // sierra based code
@@ -415,10 +419,11 @@ fn require_gas() -> felt252 {
 [ap + 2] = [fp + -3], ap++;
 [ap + 2] = [fp + -3], ap++;
 ap += 2;
-call rel 7;
+call rel 8;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -3];
 [ap + 0] = [ap + -2], ap++;
 ret;
 // sierra based code
@@ -484,10 +489,11 @@ ap += 2;
 [ap + 2] = [fp + -4], ap++;
 [ap + 2] = [fp + -4], ap++;
 ap += 2;
-call rel 34;
+call rel 35;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -4];
 [fp + 0] = [ap + -2];
 [fp + 1] = [ap + -7];
 [ap + 0] = [[ap + -6] + -2], ap++;
@@ -851,10 +857,11 @@ fn main() implicits(RangeCheck, Bitwise) {}
 [ap + 2] = [fp + -13], ap++;
 [ap + 2] = [fp + -13], ap++;
 ap += 2;
-call rel 17;
+call rel 18;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -13];
 [ap + 0] = [ap + -2], ap++;
 [ap + 0] = [fp + -12], ap++;
 [ap + 0] = [ap + -8], ap++;
@@ -935,10 +942,11 @@ ap += 3;
 [ap + 2] = [fp + -13], ap++;
 [ap + 2] = [fp + -13], ap++;
 ap += 2;
-call rel 44;
+call rel 45;
 [ap + 0] = 0, ap++;
 %{ AddMarker { start: memory[ap + -3], end: memory[ap + -2] } %}
 [ap + -1] = [ap + -4];
+[ap + -3] = [fp + -13];
 [fp + 0] = [ap + -2];
 [fp + 1] = [ap + -7];
 [fp + 2] = [ap + -6];

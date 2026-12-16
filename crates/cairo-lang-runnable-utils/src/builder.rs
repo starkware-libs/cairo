@@ -575,6 +575,9 @@ impl EntryCodeHelper {
                     assert zero = panic_indicator;
                 };
             }
+            // The returned array must be the supplied output array, possibly with appended values.
+            let output_ptr = self.builtin_vars[&BuiltinName::output];
+            casm_build_extend!(self.ctx, assert ptr_start = output_ptr;);
             new_builtin_vars.insert(BuiltinName::output, ptr_end);
         }
         assert_eq!(unprocessed_return_size, 0);
