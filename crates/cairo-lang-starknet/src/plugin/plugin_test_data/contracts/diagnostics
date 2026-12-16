@@ -13809,11 +13809,11 @@ mod contract {
 }
 
 //! > expected_diagnostics
-error[E0002]: Method `write` could not be called on type `starknet::storage::storage_base::StorageBase::<felt252>`.
-Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::storage_base::StorageBase::<felt252>>.
-Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::storage_base::StorageBase::<felt252>>.
-Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StoragePath::<felt252>>.
-Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StoragePath::<felt252>>.
+error[E0002]: Method `write` could not be called on type `starknet::storage::path::StorageBase::<felt252, pedersen::HashState>`.
+Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StorageBase::<felt252, pedersen::HashState>>.
+Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StorageBase::<felt252, pedersen::HashState>>.
+Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StoragePath::<felt252, pedersen::HashState>>.
+Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StoragePath::<felt252, pedersen::HashState>>.
 Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::pointer::StoragePointer0Offset::<felt252>>.
 Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::pointer::StoragePointer0Offset::<felt252>>.
 Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::pointer::StoragePointer::<felt252>>.
@@ -14790,11 +14790,11 @@ mod contract {
 }
 
 //! > expected_diagnostics
-error[E0002]: Method `write` could not be called on type `starknet::storage::storage_base::StorageBase::<u32>`.
-Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::storage_base::StorageBase::<u32>>.
-Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::storage_base::StorageBase::<u32>>.
-Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StoragePath::<u32>>.
-Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StoragePath::<u32>>.
+error[E0002]: Method `write` could not be called on type `starknet::storage::path::StorageBase::<u32, pedersen::HashState>`.
+Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StorageBase::<u32, pedersen::HashState>>.
+Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StorageBase::<u32, pedersen::HashState>>.
+Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::path::StoragePath::<u32, pedersen::HashState>>.
+Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::path::StoragePath::<u32, pedersen::HashState>>.
 Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::pointer::StoragePointer0Offset::<u32>>.
 Candidate `StoragePointerWriteAccess::write` inference failed with: Trait has no implementation in context: StoragePointerWriteAccess::<starknet::storage::pointer::StoragePointer0Offset::<u32>>.
 Candidate `StorageMapWriteAccess::write` inference failed with: Trait has no implementation in context: StorageMapWriteAccess::<starknet::storage::pointer::StoragePointer::<u32>>.
@@ -15991,7 +15991,7 @@ mod contract {
 }
 
 //! > expected_diagnostics
-error[E0007]: Type "starknet::storage::storage_base::StorageBase::<crate::u256Pair>" has no member "a"
+error[E0007]: Type "starknet::storage::path::StorageBase::<crate::u256Pair, pedersen::HashState>" has no member "a"
  --> lib.cairo:59:28
             self.u256_pair.a.read()
                            ^

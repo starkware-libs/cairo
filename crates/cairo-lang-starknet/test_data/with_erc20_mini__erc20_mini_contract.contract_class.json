@@ -32,7 +32,7 @@
     "0x537472756374",
     "0x800000000000000700000000000000000000000000000002",
     "0x0",
-    "0x1f867babc91711994063ec9f24c25e889ff3d1a05d390f0de9428ab793ffdf4",
+    "0x3f0af9bf92c607eabc1c2231107e1f964b9d3aa0a735334063bdff9456c19f3",
     "0xbf4c436d6f8521e5c6189511c75075de702ad597ce22c1786275e8e5167ec7",
     "0x4661696c656420746f20646573657269616c697a6520706172616d202333",
     "0x13",
@@ -64,7 +64,7 @@
     "0x1e",
     "0x21",
     "0x22",
-    "0x10d5ab9e5bba2058e3bb2e4f24dd94a6315982d0ce0de84b2c04b7e25466cea",
+    "0x26dbb1ed5b10155d5db2361080206564be7183658f9969c1d5fbe136cd4864b",
     "0x25b1ef8ee6544359221f3cf316f768360e83448109193bdcef77f52a79d95c4",
     "0x4e6f6e5a65726f",
     "0x800000000000000700000000000000000000000000000001",
@@ -112,9 +112,9 @@
     "0x30",
     "0x3c",
     "0x3f",
-    "0x2a69c3f2ee27bbe2624c4ffcb3563ad31a1d6caee2eef9aed347284f5f8a34d",
+    "0x27d65a82b000238b69979e615582022f6bc182ae44c0c7bbee74631e28d7da5",
     "0x41",
-    "0x2b22539ea90e179bb2e7ef5f6db1255a5f497b922386e746219ec855ba7ab0c",
+    "0x2b41333aad7d19f720f86c625ac6211afafa43362f084da4e541b90b3d05b51",
     "0x506564657273656e",
     "0x2ce4352eafa6073ab4ecf9445ae96214f99c2c33a29c01fcae68ba501d10e2c",
     "0x43",
@@ -1721,7 +1721,7 @@
       ],
       [
         10,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
+        "Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
       ],
       [
         11,
@@ -1729,7 +1729,7 @@
       ],
       [
         12,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>"
       ],
       [
         13,
@@ -1809,11 +1809,11 @@
       ],
       [
         32,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
+        "Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
       ],
       [
         33,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>"
       ],
       [
         34,
@@ -1929,19 +1929,19 @@
       ],
       [
         62,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
+        "Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
       ],
       [
         63,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>"
       ],
       [
         64,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
+        "Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
       ],
       [
         65,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>"
       ],
       [
         66,
@@ -2271,19 +2271,19 @@
       ],
       [
         66,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
+        "const_as_immediate<Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
       ],
       [
         67,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         68,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         69,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         70,
@@ -2303,19 +2303,19 @@
       ],
       [
         74,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
+        "const_as_immediate<Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
       ],
       [
         75,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         76,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         77,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         78,
@@ -2547,7 +2547,7 @@
       ],
       [
         135,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
+        "const_as_immediate<Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
       ],
       [
         136,
@@ -2587,7 +2587,7 @@
       ],
       [
         145,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         146,
@@ -2607,11 +2607,11 @@
       ],
       [
         150,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         151,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         152,
@@ -2739,19 +2739,19 @@
       ],
       [
         183,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
+        "const_as_immediate<Const<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
       ],
       [
         184,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         185,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         186,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>, core::pedersen::HashState>>"
       ],
       [
         187,
