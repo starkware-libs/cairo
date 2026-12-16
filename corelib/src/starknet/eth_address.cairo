@@ -55,6 +55,8 @@ pub(crate) impl U256IntoEthAddress of Into<u256, EthAddress> {
     }
 }
 
+#[allow_attr(starknet::abi::serialized_as)]
+#[starknet::abi::serialized_as(address: felt252)]
 pub(crate) impl EthAddressSerde of Serde<EthAddress> {
     fn serialize(self: @EthAddress, ref output: Array<felt252>) {
         self.address.serialize(ref output);

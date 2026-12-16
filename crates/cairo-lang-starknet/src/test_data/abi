@@ -17,6 +17,7 @@ struct Packed {
     a: u128,
     b: u128,
 }
+#[starknet::abi::serialized_as(packed: felt252)]
 impl PackedSerde of Serde<Packed> {
     fn serialize(self: @Packed, ref output: Array<felt252>) {
         output.append((*self.a).into() + (*self.b).into() * 0x100000000000000000000000000000000);
@@ -60,7 +61,13 @@ mod test_contract {
 
     #[external(v0)]
     fn foo(
-        ref self: ContractState, derived: Derived, packed: Packed, choice: Choice, value: u384,
+        ref self: ContractState,
+        derived: Derived,
+        packed: Packed,
+        choice: Choice,
+        value: u384,
+        text: ByteArray,
+        span: Span<Derived>,
     ) -> u384 {
         value
     }
@@ -87,15 +94,10 @@ mod test_contract {
     "name": "test::Packed",
     "members": [
       {
-        "name": "a",
-        "type": "core::integer::u128"
-      },
-      {
-        "name": "b",
-        "type": "core::integer::u128"
+        "name": "packed",
+        "type": "core::felt252"
       }
-    ],
-    "serde_impl": "test::PackedSerde"
+    ]
   },
   {
     "type": "enum",
@@ -117,23 +119,42 @@ mod test_contract {
     "name": "core::circuit::u384",
     "members": [
       {
-        "name": "limb0",
-        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+        "name": "limb01",
+        "type": "core::felt252"
       },
       {
-        "name": "limb1",
-        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
-      },
-      {
-        "name": "limb2",
-        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
-      },
-      {
-        "name": "limb3",
-        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+        "name": "limb23",
+        "type": "core::felt252"
       }
-    ],
-    "serde_impl": "core::circuit::U384Serde"
+    ]
+  },
+  {
+    "type": "struct",
+    "name": "core::byte_array::ByteArray",
+    "members": [
+      {
+        "name": "data",
+        "type": "core::array::Array::<core::bytes_31::bytes31>"
+      },
+      {
+        "name": "pending_word",
+        "type": "core::felt252"
+      },
+      {
+        "name": "pending_word_len",
+        "type": "core::internal::bounded_int::BoundedInt::<0, 30>"
+      }
+    ]
+  },
+  {
+    "type": "struct",
+    "name": "core::array::Span::<test::Derived>",
+    "members": [
+      {
+        "name": "snapshot",
+        "type": "@core::array::Array::<test::Derived>"
+      }
+    ]
   },
   {
     "type": "function",
@@ -154,6 +175,14 @@ mod test_contract {
       {
         "name": "value",
         "type": "core::circuit::u384"
+      },
+      {
+        "name": "text",
+        "type": "core::byte_array::ByteArray"
+      },
+      {
+        "name": "span",
+        "type": "core::array::Span::<test::Derived>"
       }
     ],
     "outputs": [
