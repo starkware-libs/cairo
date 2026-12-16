@@ -22,6 +22,8 @@ pub enum bool {
     True,
 }
 
+#[allow_attr(starknet::abi::serialized_as)]
+#[starknet::abi::serialized_as(False: (), True: ())]
 impl BoolSerde of Serde<bool> {
     fn serialize(self: @bool, ref output: Array<felt252>) {
         if *self {

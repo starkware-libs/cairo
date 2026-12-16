@@ -1153,8 +1153,7 @@
           "name": "True",
           "type": "()"
         }
-      ],
-      "serde_impl": "core::BoolSerde"
+      ]
     },
     {
       "type": "struct",
