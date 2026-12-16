@@ -92,7 +92,9 @@ impl ByteArrayDefault of Default<ByteArray> {
     }
 }
 #[allow_attr(starknet::abi::serialized_as)]
-#[starknet::abi::serialized_as(data: Array::<bytes31>, pending_word: felt252, pending_word_len: Bytes31Index)]
+#[starknet::abi::serialized_as(
+    data: Array::<bytes31>, pending_word: felt252, pending_word_len: Bytes31Index,
+)]
 impl ByteArraySerde of Serde<ByteArray> {
     fn serialize(self: @ByteArray, ref output: Array<felt252>) {
         Serde::serialize(@self.data, ref output);
