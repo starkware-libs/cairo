@@ -314,8 +314,8 @@
     "0x30",
     "0x225c6690451bd71aacf722e0fa7b7a12bb9f265f07aa88b44007f158c0a8af4",
     "0x1b1a0649752af1b28b3dc29a1556eee781e4a4c3a1f7f53f90fa834de098c4d",
-    "0x1d494c69c996945299fa2378970453c1879bceb1f375666918df8fcf1632ef8",
-    "0x1ab6bf8b2d37052b3fc65bd4ab2cc70c4943b961009e87e94df4df0392fad8f",
+    "0x219fe30c19117208f6c1940fe7372df41ad60b23a876255ae94d8652a5d3a21",
+    "0x3816dc5ecff5730aa61e42f6f3511ea3f3a30861717f4d2de5ecf5d313c09e0",
     "0x526573756c743a3a756e77726170206661696c65642e",
     "0x130",
     "0x12d",
@@ -10040,11 +10040,11 @@
       ],
       [
         296,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>, core::pedersen::HashState>"
       ],
       [
         297,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>>"
+        "core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>, core::pedersen::HashState>"
       ],
       [
         298,
@@ -15566,15 +15566,15 @@
       ],
       [
         989,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         990,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         991,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::map::Map::<core::felt252, core::integer::u256>, core::pedersen::HashState>>"
       ],
       [
         992,
@@ -15634,15 +15634,15 @@
       ],
       [
         1006,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
+        "snapshot_take<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>, core::pedersen::HashState>>"
       ],
       [
         1007,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
+        "drop<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>, core::pedersen::HashState>>"
       ],
       [
         1008,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
+        "struct_deconstruct<core::starknet::storage::path::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>, core::pedersen::HashState>>"
       ],
       [
         1009,
