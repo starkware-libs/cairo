@@ -1,0 +1,174 @@
+//! > Test types with a non-derived Serde implementation.
+
+//! > test_runner_name
+test_abi(expect_diagnostics: false)
+
+//! > cairo_code
+use core::circuit::u384;
+
+#[derive(Drop, Serde)]
+struct Derived {
+    a: felt252,
+    b: u128,
+}
+
+#[derive(Drop)]
+struct Packed {
+    a: u128,
+    b: u128,
+}
+impl PackedSerde of Serde<Packed> {
+    fn serialize(self: @Packed, ref output: Array<felt252>) {
+        output.append((*self.a).into() + (*self.b).into() * 0x100000000000000000000000000000000);
+    }
+    fn deserialize(ref serialized: Span<felt252>) -> Option<Packed> {
+        let value: u256 = (*serialized.pop_front()?).into();
+        Some(Packed { a: value.low, b: value.high })
+    }
+}
+
+#[derive(Drop)]
+enum Choice {
+    A,
+    B,
+}
+impl ChoiceSerde of Serde<Choice> {
+    fn serialize(self: @Choice, ref output: Array<felt252>) {
+        output.append(match self {
+            Choice::A => 'A',
+            Choice::B => 'B',
+        });
+    }
+    fn deserialize(ref serialized: Span<felt252>) -> Option<Choice> {
+        let value = *serialized.pop_front()?;
+        if value == 'A' {
+            Some(Choice::A)
+        } else if value == 'B' {
+            Some(Choice::B)
+        } else {
+            None
+        }
+    }
+}
+
+#[starknet::contract]
+mod test_contract {
+    use super::{Choice, Derived, Packed, u384};
+
+    #[storage]
+    struct Storage {}
+
+    #[external(v0)]
+    fn foo(
+        ref self: ContractState, derived: Derived, packed: Packed, choice: Choice, value: u384,
+    ) -> u384 {
+        value
+    }
+}
+
+//! > abi
+[
+  {
+    "type": "struct",
+    "name": "test::Derived",
+    "members": [
+      {
+        "name": "a",
+        "type": "core::felt252"
+      },
+      {
+        "name": "b",
+        "type": "core::integer::u128"
+      }
+    ]
+  },
+  {
+    "type": "struct",
+    "name": "test::Packed",
+    "members": [
+      {
+        "name": "a",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "b",
+        "type": "core::integer::u128"
+      }
+    ],
+    "serde_impl": "test::PackedSerde"
+  },
+  {
+    "type": "enum",
+    "name": "test::Choice",
+    "variants": [
+      {
+        "name": "A",
+        "type": "()"
+      },
+      {
+        "name": "B",
+        "type": "()"
+      }
+    ],
+    "serde_impl": "test::ChoiceSerde"
+  },
+  {
+    "type": "struct",
+    "name": "core::circuit::u384",
+    "members": [
+      {
+        "name": "limb0",
+        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+      },
+      {
+        "name": "limb1",
+        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+      },
+      {
+        "name": "limb2",
+        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+      },
+      {
+        "name": "limb3",
+        "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
+      }
+    ],
+    "serde_impl": "core::circuit::U384Serde"
+  },
+  {
+    "type": "function",
+    "name": "foo",
+    "inputs": [
+      {
+        "name": "derived",
+        "type": "test::Derived"
+      },
+      {
+        "name": "packed",
+        "type": "test::Packed"
+      },
+      {
+        "name": "choice",
+        "type": "test::Choice"
+      },
+      {
+        "name": "value",
+        "type": "core::circuit::u384"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::circuit::u384"
+      }
+    ],
+    "state_mutability": "external"
+  },
+  {
+    "type": "event",
+    "name": "test::test_contract::Event",
+    "kind": "enum",
+    "variants": []
+  }
+]
+
+//! > expected_diagnostics

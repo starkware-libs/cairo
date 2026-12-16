@@ -24,6 +24,7 @@ use cairo_lang_starknet_classes::abi::{
     Function, Imp, Input, Interface, Item, L1Handler, Output, StateMutability, Struct,
     StructMember,
 };
+use cairo_lang_syntax::attribute::structured::Attribute;
 use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::ids::SyntaxStablePtrId;
 use cairo_lang_syntax::node::{Terminal, TypedStablePtr, TypedSyntaxNode, ast};
@@ -43,6 +44,11 @@ use crate::plugin::consts::{
     INTERFACE_ATTR, L1_HANDLER_ATTR, VALIDATE_DEPLOY_ENTRY_POINT_SELECTOR,
 };
 use crate::plugin::events::EventData;
+
+/// The name of the `derive` attribute.
+const DERIVE_ATTR: &str = "derive";
+/// The name of the `Serde` trait, also as given to `derive`.
+const SERDE_TRAIT_NAME: &str = "Serde";
 
 #[cfg(test)]
 #[path = "abi_test.rs"]
@@ -76,6 +82,8 @@ pub struct AbiBuilder<'db> {
     db: &'db dyn Database,
     /// The builder configuration.
     config: BuilderConfig,
+    /// The module of the contract.
+    contract_module: ModuleId<'db>,
 
     // TODO(spapini): Add storage variables.
     /// The constructed ABI.
@@ -109,6 +117,7 @@ impl<'db> AbiBuilder<'db> {
         let mut builder = Self {
             db,
             config,
+            contract_module: ModuleId::Submodule(submodule_id),
             abi_items: Default::default(),
             types: Default::default(),
             event_info: Default::default(),
@@ -712,17 +721,62 @@ impl<'db> AbiBuilder<'db> {
         match concrete {
             ConcreteTypeId::Struct(id) => {
                 let members = self.add_and_get_struct_members(id)?;
-                let struct_item = Item::Struct(Struct { name: concrete.format(self.db), members });
+                let serde_impl =
+                    self.non_derived_serde_impl(concrete.clone(), id.attributes_elements(self.db)?);
+                let struct_item =
+                    Item::Struct(Struct { name: concrete.format(self.db), members, serde_impl });
                 self.add_abi_item(struct_item, true, Source::Struct(id))?;
             }
             ConcreteTypeId::Enum(id) => {
                 let variants = self.add_and_get_enum_variants(id)?;
-                let enum_item = Item::Enum(Enum { name: concrete.format(self.db), variants });
+                let serde_impl =
+                    self.non_derived_serde_impl(concrete.clone(), id.attributes_elements(self.db)?);
+                let enum_item =
+                    Item::Enum(Enum { name: concrete.format(self.db), variants, serde_impl });
                 self.add_abi_item(enum_item, true, Source::Enum(id))?;
             }
             ConcreteTypeId::Extern(_) => {}
         }
         Ok(())
+    }
+
+    /// Returns the path of the `Serde` impl of the type as seen from the contract, unless the type
+    /// derives `Serde`.
+    fn non_derived_serde_impl(
+        &self,
+        concrete: ConcreteTypeId<'db>,
+        attrs: &[Attribute<'db>],
+    ) -> Option<String> {
+        let db = self.db;
+        let derives_serde = attrs.iter().any(|attr| {
+            attr.id.long(db) == DERIVE_ATTR
+                && attr.args.iter().any(|arg| arg.text(db) == SERDE_TRAIT_NAME)
+        });
+        if derives_serde {
+            return None;
+        }
+        let serde_trait_id = try_extract_matches!(
+            db.module_item_by_name(
+                core_submodule(db, SmolStrId::from(db, "serde")),
+                SmolStrId::from(db, SERDE_TRAIT_NAME),
+            )
+            .ok()??,
+            ModuleItemId::Trait
+        )?;
+        let concrete_trait_id = ConcreteTraitLongId {
+            trait_id: serde_trait_id,
+            generic_args: vec![GenericArgumentId::Type(TypeLongId::Concrete(concrete).intern(db))],
+        }
+        .intern(db);
+        let serde_impl = get_impl_at_context(
+            db,
+            ImplLookupContext::new(self.contract_module, vec![], db).intern(db),
+            concrete_trait_id,
+            None,
+        )
+        .ok()?;
+        let concrete_impl = try_extract_matches!(serde_impl.long(db), ImplLongId::Concrete)?;
+        Some(concrete_impl.impl_def_id(db).full_path(db))
     }
 
     /// Adds the types of struct members to the ABI, and returns them.

@@ -1982,7 +1982,8 @@
           "name": "limb3",
           "type": "core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>"
         }
-      ]
+      ],
+      "serde_impl": "core::circuit::U384Serde"
     },
     {
       "type": "enum",
@@ -1996,7 +1997,8 @@
           "name": "True",
           "type": "()"
         }
-      ]
+      ],
+      "serde_impl": "core::BoolSerde"
     },
     {
       "type": "function",
