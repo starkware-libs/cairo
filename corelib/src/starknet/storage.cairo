@@ -144,7 +144,6 @@ mod map;
 pub use map::{Map, StorageMapReadAccess, StorageMapWriteAccess};
 
 mod path;
-pub use path::{PendingStoragePath, StorageNodeDeref, StorageNodeMutDeref, StoragePath};
 use path::{StoragePathTrait, StoragePathUpdateTrait};
 
 mod pointer;
@@ -152,9 +151,6 @@ pub use pointer::{
     StorableStoragePointerReadAccess, StorageAsPointer, StoragePointer, StoragePointer0Offset,
     StoragePointerReadAccess, StoragePointerWriteAccess, SubPointersDeref, SubPointersMutDeref,
 };
-
-mod storage_base;
-pub use storage_base::{FlattenedStorage, StorageBase};
 
 mod sub_pointers;
 pub use sub_pointers::{SubPointers, SubPointersForward, SubPointersMut, SubPointersMutForward};
@@ -166,7 +162,8 @@ pub use types::{Mutable, ValidStorageTypeTrait};
 mod v1;
 use v1::StoragePathHashState;
 pub use v1::{
-    MutableVecTrait, PendingStoragePathTrait, StorageAsPath, StorageNode, StorageNodeMut,
+    FlattenedStorage, MutableVecTrait, PendingStoragePath, PendingStoragePathTrait, StorageAsPath,
+    StorageBase, StorageNode, StorageNodeDeref, StorageNodeMut, StorageNodeMutDeref, StoragePath,
     StoragePathEntry, StoragePathMutableConversion, StorageTrait, StorageTraitMut, VecTrait,
 };
 

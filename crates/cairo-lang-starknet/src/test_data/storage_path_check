@@ -1436,12 +1436,12 @@ warning[E2200]: Plugin diagnostic: The path `n.x` collides with existing path `x
     pub n: Node,
         ^
 
-error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<Node>, starknet::storage::path::StoragePath::<Node>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<Node, Node>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<Node>>`
+error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<Node, pedersen::HashState>, starknet::storage::path::StoragePath::<Node, pedersen::HashState>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<Node, Node, pedersen::HashState>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<Node, pedersen::HashState>>`
  --> lib.cairo:1:1
 #[starknet::storage_node]
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>, starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<starknet::storage::types::Mutable::<Node>, starknet::storage::types::Mutable::<Node>>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>>`
+error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>, pedersen::HashState>, starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>, pedersen::HashState>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<starknet::storage::types::Mutable::<Node>, starknet::storage::types::Mutable::<Node>, pedersen::HashState>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>, pedersen::HashState>>`
  --> lib.cairo:1:1
 #[starknet::storage_node]
 ^^^^^^^^^^^^^^^^^^^^^^^^^

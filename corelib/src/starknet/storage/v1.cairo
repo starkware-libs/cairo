@@ -1,6 +1,4 @@
-use super::{
-    FlattenedStorage, Mutable, PendingStoragePath, StorageBase, StoragePath, StoragePathTrait, path,
-};
+use super::{Mutable, path};
 
 mod map;
 pub use map::StoragePathEntry;
@@ -10,12 +8,39 @@ pub use storage_base::{StorageTrait, StorageTraitMut};
 
 mod storage_node;
 pub use storage_node::{StorageNode, StorageNodeMut};
+pub use super::path::{StorageNodeDeref, StorageNodeMutDeref};
 
 mod vec;
 pub use vec::{MutableVecTrait, VecTrait};
 
 /// The hash state of a storage path.
 pub(crate) type StoragePathHashState = core::pedersen::HashState;
+
+pub(crate) impl PedersenStoragePathHash of path::StoragePathHash<StoragePathHashState> {
+    fn from_selector(selector: felt252) -> StoragePathHashState {
+        core::pedersen::PedersenTrait::new(selector)
+    }
+}
+
+/// A type that represents a flattened storage, i.e. a storage object which does not have any effect
+/// on the path taken into consideration when computing the address of the storage object.
+pub type FlattenedStorage<T> = path::FlattenedStorage<T, StoragePathHashState>;
+
+/// A struct for holding an address to initialize a storage path with. The members (not direct
+/// members, but accessible using `deref`) of a contract state are either `StorageBase` or
+/// `FlattenedStorage` instances, with the generic type representing the type of the stored member.
+pub type StorageBase<T> = path::StorageBase<T, StoragePathHashState>;
+
+/// An intermediate struct to store a hash state, in order to be able to hash multiple values and
+/// get the final address.
+/// Storage path should have two interfaces, if `T` is storable then it should implement
+/// `StorageAsPointer` in order to be able to get the address of the storage path. Otherwise, if
+/// `T` is not storable then it should implement some kind of updating trait, e.g.
+/// `StoragePathEntry`.
+pub type StoragePath<T> = path::StoragePath<T, StoragePathHashState>;
+
+/// A struct for delaying the creation of a storage path, used for lazy evaluation in storage nodes.
+pub type PendingStoragePath<T> = path::PendingStoragePath<T, StoragePathHashState>;
 
 /// Trait for creating a new `StoragePath` from a storage member.
 pub trait StorageAsPath<TMemberState> {
@@ -26,7 +51,7 @@ pub trait StorageAsPath<TMemberState> {
 impl StorageBaseAsPath<T> of StorageAsPath<StorageBase<T>> {
     type Value = T;
     fn as_path(self: @StorageBase<T>) -> StoragePath<T> {
-        StoragePathTrait::new(self.__base_address__)
+        path::resolve_base(self)
     }
 }
 
