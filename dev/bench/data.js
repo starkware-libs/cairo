@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797382670840,
+  "lastUpdate": 1797382828931,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -56591,6 +56591,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/5972a12ede7ef3e197da187f10c5ff20ca47278b"
         },
         "date": 1797295479987,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "eytan-starkware",
+            "username": "eytan-starkware",
+            "email": "eytan.s@starkware.co"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "18a4a395a8045a976129d45825b27a386cc182ff",
+          "message": "(opt): fold u128s_from_felt252 of a constant (#10515)",
+          "timestamp": "2026-12-15T07:25:34Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/18a4a395a8045a976129d45825b27a386cc182ff"
+        },
+        "date": 1797382828582,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
