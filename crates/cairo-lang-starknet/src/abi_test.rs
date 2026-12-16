@@ -53,6 +53,46 @@ cairo_lang_test_utils::test_file_test!(
   ["expect_diagnostics"]
 );
 
+/// Helper function for testing the generated ABI.
+pub fn test_abi(
+    inputs: &OrderedHashMap<String, String>,
+    args: &OrderedHashMap<String, String>,
+) -> TestRunnerResult {
+    let db = &SHARED_DB.lock().unwrap().snapshot();
+    let (_, cairo_code) = get_direct_or_file_content(&inputs["cairo_code"]);
+    let (module, diagnostics) = setup_test_module(db, &cairo_code).split();
+
+    let submodules = db.module_submodules_ids(module.module_id).unwrap();
+    let contract_submodule = submodules
+        .iter()
+        .find(|submodule| submodule.has_attr(db, CONTRACT_ATTR).unwrap())
+        .expect("No starknet::contract found in input code.");
+    let abi = AbiBuilder::from_submodule(db, *contract_submodule, Default::default())
+        .expect("No basic errors")
+        .finalize()
+        .expect("ABI generation failed");
+
+    let test_error = verify_diagnostics_expectation(args, &diagnostics);
+
+    TestRunnerResult {
+        outputs: OrderedHashMap::from([
+            ("expected_abi".into(), abi.json()),
+            ("expected_diagnostics".into(), diagnostics),
+        ]),
+        error: test_error,
+    }
+}
+
+cairo_lang_test_utils::test_file_test!(
+  abi,
+  "src/test_data",
+  {
+      abi: "abi",
+  },
+  test_abi,
+  ["expect_diagnostics"]
+);
+
 /// Helper function for testing multiple Storage path accesses to the same place.
 pub fn test_plugin_diagnostics(
     inputs: &OrderedHashMap<String, String>,
