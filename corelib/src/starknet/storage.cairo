@@ -143,26 +143,24 @@
 mod map;
 mod path;
 mod pointer;
-mod storage_base;
 mod sub_pointers;
 mod types;
 mod v1;
 mod vec;
 
 pub use map::{Map, StorageMapReadAccess, StorageMapWriteAccess};
-pub use path::{PendingStoragePath, StorageNodeDeref, StorageNodeMutDeref, StoragePath};
 use path::{StoragePathTrait, StoragePathUpdateTrait};
 pub use pointer::{
     StorableStoragePointerReadAccess, StorageAsPointer, StoragePointer, StoragePointer0Offset,
     StoragePointerReadAccess, StoragePointerWriteAccess, SubPointersDeref, SubPointersMutDeref,
 };
-pub use storage_base::{FlattenedStorage, StorageBase};
 pub use sub_pointers::{SubPointers, SubPointersForward, SubPointersMut, SubPointersMutForward};
 use types::MutableTrait;
 pub use types::{Mutable, ValidStorageTypeTrait};
 use v1::StoragePathHashState;
 pub use v1::{
-    MutableVecTrait, PendingStoragePathTrait, StorageAsPath, StorageNode, StorageNodeMut,
+    FlattenedStorage, MutableVecTrait, PendingStoragePath, PendingStoragePathTrait, StorageAsPath,
+    StorageBase, StorageNode, StorageNodeDeref, StorageNodeMut, StorageNodeMutDeref, StoragePath,
     StoragePathEntry, StoragePathMutableConversion, StorageTrait, StorageTraitMut, VecTrait,
 };
 pub use vec::{IntoIterRange, Vec, VecIter};

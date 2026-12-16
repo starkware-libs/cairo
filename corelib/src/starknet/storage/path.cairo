@@ -1,12 +1,10 @@
 use core::hash::HashStateTrait;
 use core::traits::Into;
 use starknet::storage_access::{StorageBaseAddress, storage_base_address_from_felt252};
-// Indexing and iteration look up impls in the module defining the path types.
+// Deref, indexing and iteration look up impls in the module defining the path types.
+use super::v1::{PedersenStoragePathHash, StorageNodeDeref, StorageNodeMutDeref};
 use super::vec::{MutableVecIndexView, MutableVecIntoIterRange, VecIndexView, VecIntoIterRange};
-use super::{
-    Mutable, MutableTrait, StorageAsPath, StorageAsPointer, StorageNode, StorageNodeMut,
-    StoragePathHashState, StoragePointer0Offset,
-};
+use super::{Mutable, MutableTrait, StorageAsPointer, StoragePointer0Offset, v1};
 
 /// An intermediate struct to store a hash state, in order to be able to hash multiple values and
 /// get the final address.
@@ -14,72 +12,53 @@ use super::{
 /// `StorageAsPointer` in order to be able to get the address of the storage path. Otherwise, if
 /// `T` is not storable then it should implement some kind of updating trait, e.g.
 /// `StoragePathEntry`.
-pub struct StoragePath<T> {
-    __hash_state__: StoragePathHashState,
+pub struct StoragePath<T, H> {
+    __hash_state__: H,
 }
 
-impl StoragePathCopy<T> of core::traits::Copy<StoragePath<T>> {}
-impl StoragePathDrop<T> of core::traits::Drop<StoragePath<T>> {}
-
-/// This makes the storage node members directly accessible from a path to the parent struct.
-pub impl StorageNodeDeref<T, +StorageNode<T>> of core::ops::Deref<StoragePath<T>> {
-    type Target = StorageNode::<T>::NodeType;
-    fn deref(self: StoragePath<T>) -> Self::Target {
-        self.storage_node()
-    }
-}
-
-/// This makes the storage node members directly accessible from a path to the parent struct.
-pub impl StorageNodeMutDeref<T, +StorageNodeMut<T>> of core::ops::Deref<StoragePath<Mutable<T>>> {
-    type Target = StorageNodeMut::<T>::NodeType;
-    fn deref(self: StoragePath<Mutable<T>>) -> Self::Target {
-        self.storage_node_mut()
-    }
-}
+impl StoragePathCopy<T, H, +Copy<H>> of core::traits::Copy<StoragePath<T, H>> {}
+impl StoragePathDrop<T, H, +Drop<H>> of core::traits::Drop<StoragePath<T, H>> {}
 
 /// Trait for StoragePath operations.
-pub(crate) trait StoragePathTrait<T> {
-    fn new(init_value: felt252) -> StoragePath<T>;
-    fn finalize(self: StoragePath<T>) -> StorageBaseAddress;
+pub(crate) trait StoragePathTrait<T, H> {
+    fn finalize(self: StoragePath<T, H>) -> StorageBaseAddress;
 }
 
-impl StoragePathImpl<T> of StoragePathTrait<T> {
-    fn new(init_value: felt252) -> StoragePath<T> {
-        StoragePath { __hash_state__: core::pedersen::PedersenTrait::new(init_value) }
-    }
-
-    fn finalize(self: StoragePath<T>) -> StorageBaseAddress {
+impl StoragePathImpl<T, H, +HashStateTrait<H>> of StoragePathTrait<T, H> {
+    fn finalize(self: StoragePath<T, H>) -> StorageBaseAddress {
         storage_base_address_from_felt252(self.__hash_state__.finalize())
     }
 }
 
 /// Trait for updating the hash state of a storage path with a given value. Also changes the generic
 /// type of the storage path from `SourceType` to `TargetType`.
-pub(crate) trait StoragePathUpdateTrait<SourceType, TargetType, Value> {
-    fn update(self: StoragePath<SourceType>, value: Value) -> StoragePath<TargetType>;
+pub(crate) trait StoragePathUpdateTrait<SourceType, TargetType, Value, H> {
+    fn update(self: StoragePath<SourceType, H>, value: Value) -> StoragePath<TargetType, H>;
 }
 
 impl StoragePathUpdateImpl<
-    SourceType, TargetType, Value, impl HashImpl: core::hash::Hash<Value, StoragePathHashState>,
-> of StoragePathUpdateTrait<SourceType, TargetType, Value> {
-    fn update(self: StoragePath<SourceType>, value: Value) -> StoragePath<TargetType> {
+    SourceType, TargetType, Value, H, +HashStateTrait<H>, impl HashImpl: core::hash::Hash<Value, H>,
+> of StoragePathUpdateTrait<SourceType, TargetType, Value, H> {
+    fn update(self: StoragePath<SourceType, H>, value: Value) -> StoragePath<TargetType, H> {
         StoragePath { __hash_state__: HashImpl::update_state(self.__hash_state__, value) }
     }
 }
 
 impl StoragePathSIntoStoragePathTImpl<
-    SourceType, TargetType,
-> of Into<StoragePath<SourceType>, StoragePath<TargetType>> {
-    fn into(self: StoragePath<SourceType>) -> StoragePath<TargetType> {
+    SourceType, TargetType, H,
+> of Into<StoragePath<SourceType, H>, StoragePath<TargetType, H>> {
+    fn into(self: StoragePath<SourceType, H>) -> StoragePath<TargetType, H> {
         StoragePath { __hash_state__: self.__hash_state__ }
     }
 }
 
 /// An implementation of `StorageAsPointer` for any `StoragePath` with inner type that implements
 /// `Store`.
-impl StorableStoragePathAsPointer<T, +starknet::Store<T>> of StorageAsPointer<StoragePath<T>> {
+impl StorableStoragePathAsPointer<
+    T, H, +Copy<H>, +HashStateTrait<H>, +starknet::Store<T>,
+> of StorageAsPointer<StoragePath<T, H>> {
     type Value = T;
-    fn as_ptr(self: @StoragePath<T>) -> StoragePointer0Offset<T> {
+    fn as_ptr(self: @StoragePath<T, H>) -> StoragePointer0Offset<T> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
     }
 }
@@ -87,47 +66,108 @@ impl StorableStoragePathAsPointer<T, +starknet::Store<T>> of StorageAsPointer<St
 /// An implementation of `StorageAsPointer` for any `StoragePath` with inner type that implements
 /// `Store`.
 impl MutableStorableStoragePathAsPointer<
-    T, +MutableTrait<T>, +starknet::Store<MutableTrait::<T>::InnerType>,
-> of StorageAsPointer<StoragePath<T>> {
+    T,
+    H,
+    +Copy<H>,
+    +HashStateTrait<H>,
+    +MutableTrait<T>,
+    +starknet::Store<MutableTrait::<T>::InnerType>,
+> of StorageAsPointer<StoragePath<T, H>> {
     type Value = T;
-    fn as_ptr(self: @StoragePath<T>) -> StoragePointer0Offset<T> {
+    fn as_ptr(self: @StoragePath<T, H>) -> StoragePointer0Offset<T> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
     }
 }
 
 /// Implement `Deref` for storage paths that implements `StorageAsPointer`.
 impl StoragePathDeref<
-    T, impl PointerImpl: StorageAsPointer<StoragePath<T>>,
-> of core::ops::Deref<StoragePath<T>> {
+    T, H, +Drop<H>, impl PointerImpl: StorageAsPointer<StoragePath<T, H>>,
+> of core::ops::Deref<StoragePath<T, H>> {
     type Target = StoragePointer0Offset<PointerImpl::Value>;
-    fn deref(self: StoragePath<T>) -> StoragePointer0Offset<PointerImpl::Value> {
+    fn deref(self: StoragePath<T, H>) -> StoragePointer0Offset<PointerImpl::Value> {
         self.as_ptr()
     }
 }
 
-/// A struct for delaying the creation of a storage path, used for lazy evaluation in storage nodes.
-pub struct PendingStoragePath<T> {
-    __hash_state__: StoragePathHashState,
+/// A storage node member whose selector is only hashed on access.
+pub struct PendingStoragePath<T, H> {
+    __hash_state__: H,
     __pending_key__: felt252,
 }
 
-impl PendingStoragePathDrop<T> of Drop<PendingStoragePath<T>> {}
-impl PendingStoragePathCopy<T> of Copy<PendingStoragePath<T>> {}
+impl PendingStoragePathDrop<T, H, +Drop<H>> of Drop<PendingStoragePath<T, H>> {}
+impl PendingStoragePathCopy<T, H, +Copy<H>> of Copy<PendingStoragePath<T, H>> {}
 
-pub(crate) fn pending<T, S>(path: @StoragePath<S>, key: felt252) -> PendingStoragePath<T> {
+pub(crate) fn pending<T, S, H, +Copy<H>>(
+    path: @StoragePath<S, H>, key: felt252,
+) -> PendingStoragePath<T, H> {
     PendingStoragePath { __hash_state__: path.__hash_state__, __pending_key__: key }
 }
 
-pub(crate) fn resolve_pending<T>(path: @PendingStoragePath<T>) -> StoragePath<T> {
+pub(crate) fn resolve_pending<T, H, +Copy<H>, +HashStateTrait<H>>(
+    path: @PendingStoragePath<T, H>,
+) -> StoragePath<T, H> {
     StoragePath {
         __hash_state__: HashStateTrait::update(path.__hash_state__, path.__pending_key__),
     }
 }
 
 /// Deref pending storage path into a storage path.
-impl PendingStoragePathDeref<T> of core::ops::Deref<PendingStoragePath<T>> {
-    type Target = StoragePath<T>;
-    fn deref(self: PendingStoragePath<T>) -> Self::Target {
-        self.as_path()
+impl PendingStoragePathDeref<
+    T, H, +Copy<H>, +Drop<H>, +HashStateTrait<H>,
+> of core::ops::Deref<PendingStoragePath<T, H>> {
+    type Target = StoragePath<T, H>;
+    fn deref(self: PendingStoragePath<T, H>) -> Self::Target {
+        resolve_pending(@self)
+    }
+}
+
+/// The initial state of a path before it absorbs any keys.
+pub(crate) trait StoragePathHash<H> {
+    fn from_selector(selector: felt252) -> H;
+}
+
+/// The selector of a member. Its hash state is created only when the path is used.
+pub struct StorageBase<T, H> {
+    pub __base_address__: felt252,
+}
+
+impl StorageBaseDrop<T, H> of Drop<StorageBase<T, H>> {}
+impl StorageBaseCopy<T, H> of Copy<StorageBase<T, H>> {}
+
+pub(crate) fn resolve_base<T, H, +StoragePathHash<H>>(
+    base: @StorageBase<T, H>,
+) -> StoragePath<T, H> {
+    StoragePath { __hash_state__: StoragePathHash::from_selector(base.__base_address__) }
+}
+
+impl StorageBaseDeref<T, H, +StoragePathHash<H>> of core::ops::Deref<StorageBase<T, H>> {
+    type Target = StoragePath<T, H>;
+    fn deref(self: StorageBase<T, H>) -> Self::Target {
+        resolve_base(@self)
+    }
+}
+
+/// A flattened member adds no key. H selects the member types returned by Deref.
+pub struct FlattenedStorage<T, H> {}
+
+impl FlattenedStorageDrop<T, H> of Drop<FlattenedStorage<T, H>> {}
+impl FlattenedStorageCopy<T, H> of Copy<FlattenedStorage<T, H>> {}
+
+impl FlattenedStorageDeref<
+    T, impl StorageImpl: v1::StorageTrait<T>,
+> of core::ops::Deref<v1::FlattenedStorage<T>> {
+    type Target = StorageImpl::BaseType;
+    fn deref(self: v1::FlattenedStorage<T>) -> Self::Target {
+        StorageImpl::storage(self)
+    }
+}
+
+impl MutableFlattenedStorageDeref<
+    T, impl StorageImpl: v1::StorageTraitMut<T>,
+> of core::ops::Deref<v1::FlattenedStorage<Mutable<T>>> {
+    type Target = StorageImpl::BaseType;
+    fn deref(self: v1::FlattenedStorage<Mutable<T>>) -> Self::Target {
+        StorageImpl::storage_mut(self)
     }
 }
