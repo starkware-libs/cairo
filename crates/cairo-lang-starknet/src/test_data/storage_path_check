@@ -364,3 +364,68 @@ warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member ty
  --> lib.cairo:16:12
     pub a: InvalidStorageStruct,
            ^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test flat non storage node members.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::{Map, Vec};
+
+#[starknet::storage_node]
+struct Inner {
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct Node {
+    pub owner: felt252,
+    #[flat]
+    pub inner: Inner,
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+    #[flat]
+    pub items: Vec<felt252>,
+    #[allow(starknet::colliding_storage_paths)]
+    #[flat]
+    pub allowed: Map<felt252, felt252>,
+}
+
+#[starknet::storage_node]
+struct SingleFlatValue {
+    pub a: felt252,
+    #[flat]
+    pub value: u256,
+}
+
+#[starknet::storage_node]
+struct TwoFlatValues<T> {
+    #[flat]
+    pub first: felt252,
+    #[flat]
+    pub second: T,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The entries of the `#[flat]` member `notes` share the address space of its sibling members, and may collide with them. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:14:9
+    pub notes: Map<felt252, felt252>,
+        ^^^^^
+
+warning[E2200]: Plugin diagnostic: The entries of the `#[flat]` member `items` share the address space of its sibling members, and may collide with them. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:16:9
+    pub items: Vec<felt252>,
+        ^^^^^
+
+warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<T>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
+ --> lib.cairo:34:17
+    pub second: T,
+                ^
+
+warning[E2200]: Plugin diagnostic: The path `second` collides with existing path `first`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:34:9
+    pub second: T,
+        ^^^^^^

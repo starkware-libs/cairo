@@ -12,7 +12,7 @@ use cairo_lang_semantic::types::get_impl_at_context;
 use cairo_lang_semantic::{
     ConcreteTraitId, ConcreteTraitLongId, ConcreteTypeId, GenericArgumentId, TypeId, TypeLongId,
 };
-use cairo_lang_syntax::attribute::consts::ALLOW_ATTR;
+use cairo_lang_syntax::attribute::consts::{ALLOW_ATTR, PHANTOM_ATTR};
 use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::ids::SyntaxStablePtrId;
 use cairo_lang_syntax::node::{Terminal, TypedStablePtr, TypedSyntaxNode};
@@ -283,14 +283,43 @@ fn member_analyze<'db>(
         user_data_path.pop();
         return;
     }
-    let TypeLongId::Concrete(ConcreteTypeId::Struct(member_struct)) = member.ty.long(db) else {
-        paths_data.handle(db, member_name, user_data_path.clone(), pointer_to_code, diagnostics);
+    let member_struct = match member.ty.long(db) {
+        TypeLongId::Concrete(ConcreteTypeId::Struct(member_struct)) => {
+            Some(member_struct.long(db).struct_id)
+        }
+        _ => None,
+    };
+    let Some(member_struct) = member_struct.filter(|id| {
+        config.kind == StorageMemberKind::SubStorage
+            || id.has_attr(db, STORAGE_NODE_ATTR) == Ok(true)
+            || id.has_attr(db, STORAGE_ATTR) == Ok(true)
+    }) else {
+        if member_struct.is_some_and(|id| id.has_attr(db, PHANTOM_ATTR) == Ok(true)) {
+            // A flat collection (e.g. `Map`) derives its entries directly from the parent's path.
+            if user_data_path.len() == 1 {
+                diagnostics.push(PluginDiagnostic::warning(
+                    pointer_to_code,
+                    format!(
+                        "The entries of the `#[flat]` member `{}` share the address space of its \
+                         sibling members, and may collide with them. Fix or add \
+                         `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` if intentional.",
+                        member_name.long(db)
+                    ),
+                ));
+            }
+        } else {
+            // A flat value is stored at the address of the parent itself.
+            let name = if config.kind == StorageMemberKind::Flat {
+                SmolStrId::from(db, "")
+            } else {
+                member_name
+            };
+            paths_data.handle(db, name, user_data_path.clone(), pointer_to_code, diagnostics);
+        }
         user_data_path.pop();
         return;
     };
-    for (inner_member_name, inner_member) in
-        db.struct_members(member_struct.long(db).struct_id).unwrap().iter()
-    {
+    for (inner_member_name, inner_member) in db.struct_members(member_struct).unwrap().iter() {
         member_analyze(
             db,
             inner_member,
