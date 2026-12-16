@@ -27,6 +27,7 @@ fn number() {}
 fn string() {}
 
 #[allow_attr(a::b)]
+#[a::b]
 fn path() {}
 
 #[allow_attr(attr1, attr2, attr3)]
@@ -73,6 +74,7 @@ fn number() {}
 fn string() {}
 
 #[allow_attr(a::b)]
+#[a::b]
 fn path() {}
 
 #[allow_attr(attr1, attr2, attr3)]
@@ -111,32 +113,27 @@ error[E2200]: Plugin diagnostic: Expected arguments.
 #[allow_attr]
 ^^^^^^^^^^^^^
 
-error[E2200]: Plugin diagnostic: Expected simple identifier.
+error[E2200]: Plugin diagnostic: Expected an attribute name.
  --> lib.cairo:11:14
 #[allow_attr(my_attr = "value")]
              ^^^^^^^^^^^^^^^^^
 
-error[E2200]: Plugin diagnostic: Expected simple identifier.
+error[E2200]: Plugin diagnostic: Expected an attribute name.
  --> lib.cairo:14:14
 #[allow_attr(1234)]
              ^^^^
 
-error[E2200]: Plugin diagnostic: Expected simple identifier.
+error[E2200]: Plugin diagnostic: Expected an attribute name.
  --> lib.cairo:17:14
 #[allow_attr("string")]
              ^^^^^^^^
 
-error[E2200]: Plugin diagnostic: Expected simple identifier.
- --> lib.cairo:20:14
-#[allow_attr(a::b)]
-             ^^^^
-
 error[E2200]: Plugin diagnostic: Unsupported attribute.
- --> lib.cairo:31:5
+ --> lib.cairo:32:5
     #[attr4]
     ^^^^^^^^
 
 error[E2200]: Plugin diagnostic: Unsupported attribute.
- --> lib.cairo:42:5
+ --> lib.cairo:43:5
     #[other]
     ^^^^^^^^
