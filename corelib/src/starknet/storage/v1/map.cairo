@@ -1,7 +1,5 @@
-use starknet::storage::map::{
-    EntryInfoStoragePathEntry, MutableEntryStoragePathEntry, PathableStorageEntryImpl,
-};
-use super::StoragePath;
+use starknet::storage::map::{MemberEntry, PathEntry};
+use super::{StorageAsPath, StoragePath, StoragePathHashState};
 
 /// Computes storage paths for accessing [`Map`] entries.
 ///
@@ -27,4 +25,25 @@ pub trait StoragePathEntry<C> {
     type Key;
     type Value;
     fn entry(self: C, key: Self::Key) -> StoragePath<Self::Value>;
+}
+
+impl StoragePathEntryImpl<
+    T, impl Entry: PathEntry<T, StoragePathHashState>,
+> of StoragePathEntry<T> {
+    type Key = Entry::Key;
+    type Value = Entry::Value;
+    fn entry(self: T, key: Self::Key) -> StoragePath<Self::Value> {
+        Entry::entry(self, key)
+    }
+}
+
+impl MemberEntryImpl<
+    T, impl P: StorageAsPath<T>, impl Entry: StoragePathEntry<StoragePath<P::Value>>,
+> of MemberEntry<T, StoragePathHashState> {
+    impl PathImpl = super::PedersenPath<T, P>;
+    type Key = Entry::Key;
+    type Value = Entry::Value;
+    fn path_entry(self: StoragePath<P::Value>, key: Self::Key) -> StoragePath<Self::Value> {
+        Entry::entry(self, key)
+    }
 }
