@@ -367,7 +367,91 @@ warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member ty
 
 //! > ==========================================================================
 
-//! > Test flat non storage node members.
+//! > Test flat map next to a named member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    pub owner: felt252,
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `notes` collides with existing path `owner`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:7:9
+    pub notes: Map<felt252, felt252>,
+        ^^^^^
+
+//! > ==========================================================================
+
+//! > Test flat vec next to a named member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+use starknet::storage::Vec;
+
+#[starknet::storage_node]
+struct Node {
+    pub owner: felt252,
+    #[flat]
+    pub items: Vec<felt252>,
+}
+
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test lone flat map.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+}
+
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test two flat maps.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub first: Map<felt252, felt252>,
+    #[flat]
+    pub second: Map<felt252, felt252>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `second` collides with existing path `first`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:8:9
+    pub second: Map<felt252, felt252>,
+        ^^^^^^
+
+//! > ==========================================================================
+
+//! > Test flat map next to a flat vec.
 
 //! > test_runner_name
 test_plugin_diagnostics(expect_diagnostics: true)
@@ -375,6 +459,72 @@ test_plugin_diagnostics(expect_diagnostics: true)
 //! > cairo_code
 use starknet::storage::{Map, Vec};
 
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+    #[flat]
+    pub items: Vec<felt252>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `items` collides with existing path `notes`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:8:9
+    pub items: Vec<felt252>,
+        ^^^^^
+
+//! > ==========================================================================
+
+//! > Test two flat vecs.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Vec;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub first: Vec<felt252>,
+    #[flat]
+    pub second: Vec<felt252>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `second` collides with existing path `first`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:8:9
+    pub second: Vec<felt252>,
+        ^^^^^^
+
+//! > ==========================================================================
+
+//! > Test allowed flat map.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    pub owner: felt252,
+    #[allow(starknet::colliding_storage_paths)]
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+}
+
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test flat storage node without collisions.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
 #[starknet::storage_node]
 struct Inner {
     pub a: felt252,
@@ -385,50 +535,92 @@ struct Node {
     pub owner: felt252,
     #[flat]
     pub inner: Inner,
-    #[flat]
-    pub notes: Map<felt252, felt252>,
-    #[flat]
-    pub items: Vec<felt252>,
-    #[allow(starknet::colliding_storage_paths)]
-    #[flat]
-    pub allowed: Map<felt252, felt252>,
 }
 
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test single flat value.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
 #[starknet::storage_node]
-struct SingleFlatValue {
+struct Node {
     pub a: felt252,
     #[flat]
     pub value: u256,
 }
 
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test two flat values.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
 #[starknet::storage_node]
-struct TwoFlatValues<T> {
+struct Node {
     #[flat]
     pub first: felt252,
     #[flat]
-    pub second: T,
+    pub second: u256,
 }
 
 //! > diagnostics
-warning[E2200]: Plugin diagnostic: The entries of the `#[flat]` member `notes` share the address space of its sibling members, and may collide with them. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
- --> lib.cairo:14:9
-    pub notes: Map<felt252, felt252>,
-        ^^^^^
+warning[E2200]: Plugin diagnostic: The path `second` collides with existing path `first`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:6:9
+    pub second: u256,
+        ^^^^^^
 
-warning[E2200]: Plugin diagnostic: The entries of the `#[flat]` member `items` share the address space of its sibling members, and may collide with them. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
- --> lib.cairo:16:9
+//! > ==========================================================================
+
+//! > Test flat value next to a flat map.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub value: felt252,
+    #[flat]
+    pub notes: Map<felt252, felt252>,
+}
+
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test flat value next to a flat vec.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Vec;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub value: felt252,
+    #[flat]
+    pub items: Vec<felt252>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `items` collides with existing path `value`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:8:9
     pub items: Vec<felt252>,
         ^^^^^
-
-warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<T>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
- --> lib.cairo:34:17
-    pub second: T,
-                ^
-
-warning[E2200]: Plugin diagnostic: The path `second` collides with existing path `first`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
- --> lib.cairo:34:9
-    pub second: T,
-        ^^^^^^
 
 //! > ==========================================================================
 
@@ -450,7 +642,72 @@ struct Node {
 
 //! > ==========================================================================
 
-//! > Test flat members of a generic storage node.
+//! > Test flat map of a flattened node next to a named member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct InnerMap {
+    #[flat]
+    pub m: Map<felt252, felt252>,
+}
+
+#[starknet::storage_node]
+struct Outer {
+    pub owner: felt252,
+    #[flat]
+    pub a: InnerMap,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `a.m` collides with existing path `owner`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:13:9
+    pub a: InnerMap,
+        ^
+
+//! > ==========================================================================
+
+//! > Test flat map and flat vec of different flattened nodes.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::{Map, Vec};
+
+#[starknet::storage_node]
+struct InnerMap {
+    #[flat]
+    pub m: Map<felt252, felt252>,
+}
+
+#[starknet::storage_node]
+struct InnerVec {
+    #[flat]
+    pub v: Vec<felt252>,
+}
+
+#[starknet::storage_node]
+struct Outer {
+    #[flat]
+    pub a: InnerMap,
+    #[flat]
+    pub b: InnerVec,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `b.v` collides with existing path `a.m`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:20:9
+    pub b: InnerVec,
+        ^
+
+//! > ==========================================================================
+
+//! > Test flat generic storage node colliding with a named member.
 
 //! > test_runner_name
 test_plugin_diagnostics(expect_diagnostics: true)
@@ -474,8 +731,33 @@ struct Node {
     pub wrapper: Wrapper<Leaf>,
 }
 
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `wrapper.inner.child` collides with existing path `child`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:16:9
+    pub wrapper: Wrapper<Leaf>,
+        ^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test flat generic storage node next to a flat value.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
 #[starknet::storage_node]
-struct NodeWithFlatValue {
+struct Leaf {
+    pub child: felt252,
+}
+
+#[starknet::storage_node]
+struct Wrapper<T, impl Valid: starknet::storage::ValidStorageTypeTrait<T>> {
+    #[flat]
+    pub inner: T,
+}
+
+#[starknet::storage_node]
+struct Node {
     #[flat]
     pub value: felt252,
     #[flat]
@@ -483,7 +765,63 @@ struct NodeWithFlatValue {
 }
 
 //! > diagnostics
-warning[E2200]: Plugin diagnostic: The path `wrapper.inner.child` collides with existing path `child`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
- --> lib.cairo:16:9
-    pub wrapper: Wrapper<Leaf>,
-        ^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test flat component storage without collisions.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+#[starknet::component]
+mod comp {
+    #[storage]
+    pub struct Storage {
+        pub a: felt252,
+    }
+}
+
+#[starknet::contract]
+mod contract {
+    #[storage]
+    pub struct Storage {
+        pub b: felt252,
+        #[flat]
+        pub comp: super::comp::Storage,
+    }
+}
+
+//! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test flat component storage colliding with a named member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::component]
+mod comp {
+    #[storage]
+    pub struct Storage {
+        pub a: felt252,
+    }
+}
+
+#[starknet::contract]
+mod contract {
+    #[storage]
+    pub struct Storage {
+        pub a: felt252,
+        #[flat]
+        pub comp: super::comp::Storage,
+    }
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `comp.a` collides with existing path `a`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:15:13
+        pub comp: super::comp::Storage,
+            ^^^^

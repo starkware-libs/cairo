@@ -1,4 +1,6 @@
-use cairo_lang_defs::ids::{EnumId, LanguageElementId, ModuleId, ModuleItemId, StructId};
+use cairo_lang_defs::ids::{
+    EnumId, LanguageElementId, ModuleId, ModuleItemId, NamedLanguageElementId, StructId,
+};
 use cairo_lang_defs::plugin::PluginDiagnostic;
 use cairo_lang_filesystem::ids::{DbJoin, SmolStrId};
 use cairo_lang_semantic::helper::ModuleHelper;
@@ -15,7 +17,7 @@ use cairo_lang_semantic::{
 use cairo_lang_syntax::attribute::consts::{ALLOW_ATTR, PHANTOM_ATTR};
 use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::ids::SyntaxStablePtrId;
-use cairo_lang_syntax::node::{Terminal, TypedStablePtr, TypedSyntaxNode};
+use cairo_lang_syntax::node::{TypedStablePtr, TypedSyntaxNode};
 use cairo_lang_utils::Intern;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use salsa::Database;
@@ -121,14 +123,9 @@ impl AnalyzerPlugin for StorageAnalyzer {
         let mut diagnostics = vec![];
         if let Ok(module_data) = module_id.module_data(db) {
             // Analyze all the structs in the module.
-            for (id, item) in module_data.structs(db).iter() {
+            for id in module_data.structs(db).keys() {
                 // Only run the analysis on storage structs or structs with the storage attribute.
-                if item.has_attr(db, STORAGE_NODE_ATTR)
-                    || item.has_attr(db, STORAGE_ATTR)
-                    || (item.name(db).text(db).long(db) == STORAGE_STRUCT_NAME
-                        && (module_id.has_attr(db, CONTRACT_ATTR).unwrap_or_default()
-                            || module_id.has_attr(db, COMPONENT_ATTR).unwrap_or_default()))
-                {
+                if is_storage_struct(db, *id) {
                     analyze_storage_struct(db, *id, &mut diagnostics);
                 }
             }
@@ -151,6 +148,17 @@ impl AnalyzerPlugin for StorageAnalyzer {
             ALLOW_INVALID_STORAGE_MEMBERS_ATTR.to_string(),
         ]
     }
+}
+
+/// Returns whether the struct is a storage node, or the storage struct of a contract or a
+/// component.
+fn is_storage_struct<'db>(db: &'db dyn Database, struct_id: StructId<'db>) -> bool {
+    let module_id = struct_id.parent_module(db);
+    struct_id.has_attr(db, STORAGE_NODE_ATTR) == Ok(true)
+        || struct_id.has_attr(db, STORAGE_ATTR) == Ok(true)
+        || (struct_id.name(db).long(db) == STORAGE_STRUCT_NAME
+            && (module_id.has_attr(db, CONTRACT_ATTR).unwrap_or_default()
+                || module_id.has_attr(db, COMPONENT_ATTR).unwrap_or_default()))
 }
 
 /// Analyzes a storage struct:
@@ -178,7 +186,7 @@ fn analyze_storage_struct<'db>(
         db,
     )
     .intern(db);
-    let paths_data = &mut StorageStructMembers { name_to_paths: OrderedHashMap::default() };
+    let paths_data = &mut StorageStructMembers::default();
 
     for (member_name, member) in members.iter() {
         let member_ast = member.id.stable_ptr(db).lookup(db);
@@ -224,23 +232,71 @@ fn analyze_storage_struct<'db>(
     }
 }
 
+/// A location in the address space of an analyzed storage struct.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum StorageSlot<'db> {
+    /// The address of the struct itself, used by flat values.
+    Base,
+    /// The address derived from a member name.
+    Named(SmolStrId<'db>),
+    /// The entries of a flat `Map`, derived directly from its keys.
+    MapEntries,
+    /// The length of a flat `Vec`, at the address of the struct itself, and its entries, derived
+    /// directly from their `u64` indices.
+    VecEntries,
+}
+
+impl StorageSlot<'_> {
+    /// Returns whether the slot is of a flat collection.
+    fn is_collection(&self) -> bool {
+        matches!(self, Self::MapEntries | Self::VecEntries)
+    }
+
+    /// Returns whether the two slots may share an address.
+    fn collides_with(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Base, Self::MapEntries) | (Self::MapEntries, Self::Base) => false,
+            // A `u64` index is never the hash of a member name.
+            (Self::Named(_), Self::VecEntries) | (Self::VecEntries, Self::Named(_)) => false,
+            _ => self == other || self.is_collection() || other.is_collection(),
+        }
+    }
+}
+
 /// Helper for the storage analyzer.
+#[derive(Default)]
 struct StorageStructMembers<'db> {
-    /// Maps the name in actual storage to the path in actual user code. `None` is the address of
-    /// the analyzed struct itself.
-    name_to_paths: OrderedHashMap<Option<SmolStrId<'db>>, Vec<SmolStrId<'db>>>,
+    /// Maps the slot in actual storage to the path in actual user code.
+    slot_to_paths: OrderedHashMap<StorageSlot<'db>, Vec<SmolStrId<'db>>>,
+    /// The flat collections, by their path in actual user code.
+    collections: Vec<(StorageSlot<'db>, Vec<SmolStrId<'db>>)>,
 }
 
 impl<'db> StorageStructMembers<'db> {
     fn handle(
         &mut self,
         db: &'db dyn Database,
-        member_name: Option<SmolStrId<'db>>,
+        slot: StorageSlot<'db>,
         path_to_member: Vec<SmolStrId<'db>>,
         pointer_to_code: SyntaxStablePtrId<'db>,
         diagnostics: &mut Vec<PluginDiagnostic<'db>>,
     ) {
-        if let Some(existing_path) = self.name_to_paths.get(&member_name) {
+        let existing_path = if slot.is_collection() {
+            self.collections.first().map(|(_, path)| path).or_else(|| {
+                self.slot_to_paths
+                    .iter()
+                    .find(|(other, _)| slot.collides_with(other))
+                    .map(|(_, path)| path)
+            })
+        } else {
+            self.slot_to_paths.get(&slot).or_else(|| {
+                self.collections
+                    .iter()
+                    .find(|(other, _)| slot.collides_with(other))
+                    .map(|(_, path)| path)
+            })
+        };
+        if let Some(existing_path) = existing_path {
             diagnostics.push(PluginDiagnostic::warning(
                 pointer_to_code,
                 format!(
@@ -250,8 +306,11 @@ impl<'db> StorageStructMembers<'db> {
                     existing_path.join(db, ".")
                 ),
             ));
-        } else {
-            self.name_to_paths.insert(member_name, path_to_member);
+        }
+        if slot.is_collection() {
+            self.collections.push((slot, path_to_member));
+        } else if !self.slot_to_paths.contains_key(&slot) {
+            self.slot_to_paths.insert(slot, path_to_member);
         }
     }
 }
@@ -280,7 +339,13 @@ fn member_analyze<'db>(
     let config = get_member_storage_config(db, &member_ast, &mut vec![]);
     if config.kind == StorageMemberKind::Basic {
         let name = config.rename.map(|rename| SmolStrId::from(db, rename)).unwrap_or(member_name);
-        paths_data.handle(db, Some(name), user_data_path.clone(), pointer_to_code, diagnostics);
+        paths_data.handle(
+            db,
+            StorageSlot::Named(name),
+            user_data_path.clone(),
+            pointer_to_code,
+            diagnostics,
+        );
         user_data_path.pop();
         return;
     }
@@ -289,29 +354,22 @@ fn member_analyze<'db>(
         _ => None,
     };
     let Some(member_struct) = member_struct.filter(|id| {
-        let id = id.struct_id(db);
-        config.kind == StorageMemberKind::SubStorage
-            || id.has_attr(db, STORAGE_NODE_ATTR) == Ok(true)
-            || id.has_attr(db, STORAGE_ATTR) == Ok(true)
+        config.kind == StorageMemberKind::SubStorage || is_storage_struct(db, id.struct_id(db))
     }) else {
-        if member_struct.is_some_and(|id| id.struct_id(db).has_attr(db, PHANTOM_ATTR) == Ok(true)) {
-            // A flat collection (e.g. `Map`) derives its entries directly from the parent's path.
-            if user_data_path.len() == 1 {
-                diagnostics.push(PluginDiagnostic::warning(
-                    pointer_to_code,
-                    format!(
-                        "The entries of the `#[flat]` member `{}` share the address space of its \
-                         sibling members, and may collide with them. Fix or add \
-                         `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` if intentional.",
-                        member_name.long(db)
-                    ),
-                ));
+        let slot = if config.kind != StorageMemberKind::Flat {
+            StorageSlot::Named(member_name)
+        } else if let Some(member_struct) = member_struct
+            && member_struct.struct_id(db).has_attr(db, PHANTOM_ATTR) == Ok(true)
+        {
+            if member_struct.struct_id(db) == storage_vec_struct(db) {
+                StorageSlot::VecEntries
+            } else {
+                StorageSlot::MapEntries
             }
         } else {
-            // A flat value is stored at the address of the parent itself.
-            let name = (config.kind != StorageMemberKind::Flat).then_some(member_name);
-            paths_data.handle(db, name, user_data_path.clone(), pointer_to_code, diagnostics);
-        }
+            StorageSlot::Base
+        };
+        paths_data.handle(db, slot, user_data_path.clone(), pointer_to_code, diagnostics);
         user_data_path.pop();
         return;
     };
@@ -352,6 +410,19 @@ fn add_derive_store_enum_diags<'db>(
             ),
         ));
     }
+}
+
+/// Returns the `starknet::storage::Vec` struct.
+fn storage_vec_struct<'db>(db: &'db dyn Database) -> StructId<'db> {
+    let module_id =
+        ModuleHelper::core(db).submodule("starknet").submodule("storage").submodule("vec").id;
+    let name = "Vec";
+    let Ok(Some(ModuleItemId::Struct(struct_id))) =
+        db.module_item_by_name(module_id, SmolStrId::from(db, name))
+    else {
+        panic!("`{name}` not found in `{}`.", module_id.full_path(db));
+    };
+    struct_id
 }
 
 /// Resolves the concrete `ValidStorageTypeTrait` for a given type.
