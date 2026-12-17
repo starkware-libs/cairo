@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797468563838,
+  "lastUpdate": 1797468710862,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -56891,6 +56891,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/18a4a395a8045a976129d45825b27a386cc182ff"
         },
         "date": 1797382828582,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "guabanpi",
+            "username": "guabanpi",
+            "email": "guabanpi@outlook.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "4d60eb716ec8873265597f4899acb38ad9bf6798",
+          "message": "docs(corelib): Correct overflow behavior for count and enumerate (#10516)\n\nSigned-off-by: guabanpi <guabanpi@outlook.com>",
+          "timestamp": "2026-12-16T15:27:05Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/4d60eb716ec8873265597f4899acb38ad9bf6798"
+        },
+        "date": 1797468710618,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
