@@ -1311,15 +1311,17 @@ fn collect_extra_allowed_attributes<'db>(
         }
         for arg in args {
             if let Some(ast::Expr::Path(path)) = try_extract_unnamed_arg(db, &arg.arg)
-                && let Ok(ast::PathSegment::Simple(segment)) =
-                    path.segments(db).elements(db).exactly_one()
+                && path
+                    .segments(db)
+                    .elements(db)
+                    .all(|segment| matches!(segment, ast::PathSegment::Simple(_)))
             {
-                extra_allowed_attributes.insert(segment.ident(db).text(db));
+                extra_allowed_attributes.insert(path.as_syntax_node().get_text_without_trivia(db));
                 continue;
             }
             plugin_diagnostics.push(PluginDiagnostic::error(
                 arg.arg.stable_ptr(db),
-                "Expected simple identifier.".to_string(),
+                "Expected an attribute name.".to_string(),
             ));
         }
     }
