@@ -1790,11 +1790,9 @@ impl<'db, 'mt> SemanticRewriter<ImplLongId<'db>, NoError> for Inference<'db, 'mt
                     ImplLongId::ImplVar(var) => {
                         if let Ok(concrete_trait_impl) =
                             impl_impl_id.concrete_trait_impl_id(self.db)
+                            && let Ok(imp) = self.rewritten_impl_impl(*var, concrete_trait_impl)
                         {
-                            *value = self
-                                .rewritten_impl_impl(*var, concrete_trait_impl)
-                                .long(self.db)
-                                .clone();
+                            *value = imp.long(self.db).clone();
                             return Ok(RewriteResult::Modified);
                         } else {
                             impl_impl_id_rewrite_result

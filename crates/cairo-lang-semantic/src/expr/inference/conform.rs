@@ -21,7 +21,7 @@ use crate::items::imp::{
     NegativeImplLongId,
 };
 use crate::items::trt::{ConcreteTraitImplId, TraitSemantic};
-use crate::substitution::{GenericSubstitution, SemanticRewriter};
+use crate::substitution::SemanticRewriter;
 use crate::types::{ClosureTypeLongId, ImplTypeId, peel_snapshots};
 use crate::{
     ConcreteFunction, ConcreteImplLongId, ConcreteTraitId, ConcreteTraitLongId, ConcreteTypeId,
@@ -689,7 +689,8 @@ impl<'db> Inference<'db, '_> {
             .map_err(|diag_added| self.set_error(InferenceError::Reported(diag_added)))?;
 
         if let ImplLongId::ImplVar(var) = impl_id.long(self.db) {
-            Ok(self.rewritten_impl_impl(*var, concrete_trait_impl))
+            self.rewritten_impl_impl(*var, concrete_trait_impl)
+                .map_err(|diag_added| self.set_error(InferenceError::Reported(diag_added)))
         } else if let Ok(imp) = self.db.impl_impl_concrete_implized(ImplImplId::new(
             impl_id,
             impl_impl_id.trait_impl_id(),
@@ -745,32 +746,25 @@ impl<'db> Inference<'db, '_> {
         &mut self,
         id: ImplVarId<'db>,
         concrete_trait_impl: ConcreteTraitImplId<'db>,
-    ) -> ImplId<'db> {
-        let trait_crate = concrete_trait_impl
-            .trait_impl(self.db)
-            .trait_id(self.db)
-            .parent_module(self.db)
-            .owning_crate(self.db);
-        self.rewritten_impl_item(
+    ) -> Maybe<ImplId<'db>> {
+        let trait_impl = concrete_trait_impl.trait_impl(self.db);
+        let trait_crate = trait_impl.trait_id(self.db).parent_module(self.db).owning_crate(self.db);
+        let impl_var = ImplLongId::ImplVar(id).intern(self.db);
+        let concrete_trait = ImplLongId::ImplImpl(ImplImplId::new(impl_var, trait_impl, self.db))
+            .intern(self.db)
+            .concrete_trait(self.db)?;
+        Ok(self.rewritten_impl_item(
             id,
-            concrete_trait_impl.trait_impl(self.db),
+            trait_impl,
             |m| &mut m.impls,
             |inference, stable_ptr| {
-                let concrete_trait =
-                    inference.db.concrete_trait_impl_concrete_trait(concrete_trait_impl).unwrap();
-                // The trait impl's concrete trait may refer to `Self` (e.g. `Self::IntoIter`),
-                // which must be bound to the impl var itself rather than left as a `SelfImpl`.
-                let concrete_trait =
-                    GenericSubstitution::from_impl(ImplLongId::ImplVar(id).intern(inference.db))
-                        .substitute(inference.db, concrete_trait)
-                        .unwrap();
                 inference.new_impl_var(
                     concrete_trait,
                     stable_ptr,
                     ImplLookupContext::new_from_crate(trait_crate).intern(self.db),
                 )
             },
-        )
+        ))
     }
 
     /// Helper function for getting an impl vars item ids.

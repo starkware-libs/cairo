@@ -258,7 +258,7 @@ fn test_iterator_chain_different_types() {
 
 #[test]
 fn test_iterator_chain_iterator_args() {
-    let mut iter = array![1, 2].into_iter().chain(array![3].into_iter());
+    let mut iter = array![1_u8, 2].into_iter().chain(array![3_u8].into_iter());
     assert_eq!(iter.next(), Some(1));
     assert_eq!(iter.next(), Some(2));
     assert_eq!(iter.next(), Some(3));
