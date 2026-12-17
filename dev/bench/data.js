@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797382828931,
+  "lastUpdate": 1797467593182,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -28751,6 +28751,142 @@ window.BENCHMARK_DATA = {
             "name": "cache-to-sierra/cairo_level_tests",
             "value": 2815916921,
             "range": "± 18339094",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "guabanpi",
+            "username": "guabanpi",
+            "email": "guabanpi@outlook.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "4d60eb716ec8873265597f4899acb38ad9bf6798",
+          "message": "docs(corelib): Correct overflow behavior for count and enumerate (#10516)\n\nSigned-off-by: guabanpi <guabanpi@outlook.com>",
+          "timestamp": "2026-12-16T15:27:05Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/4d60eb716ec8873265597f4899acb38ad9bf6798"
+        },
+        "date": 1797467590412,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "cairo-to-sierra/fib",
+            "value": 222609456,
+            "range": "± 2479942",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/corelib",
+            "value": 1345955699,
+            "range": "± 4934787",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/cairo_level_tests",
+            "value": 2697170343,
+            "range": "± 11641406",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/big_array",
+            "value": 867636338,
+            "range": "± 5517454",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/large_struct",
+            "value": 334505895,
+            "range": "± 7014385",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/wide_enum",
+            "value": 319570626,
+            "range": "± 1248393",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/deep_nesting",
+            "value": 326923223,
+            "range": "± 1595861",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-sierra/nested_loops",
+            "value": 521654976,
+            "range": "± 3375595",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-diagnostics/fib",
+            "value": 270661344,
+            "range": "± 5631967",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-diagnostics/corelib",
+            "value": 2799707794,
+            "range": "± 89543077",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-diagnostics/bug_samples",
+            "value": 512865909,
+            "range": "± 9587797",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-diagnostics/cairo_level_tests",
+            "value": 1611990139,
+            "range": "± 31879627",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-cache/fib",
+            "value": 332588040,
+            "range": "± 4571764",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-cache/corelib",
+            "value": 4607956182,
+            "range": "± 14985045",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-cache/bug_samples",
+            "value": 778722042,
+            "range": "± 4235741",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cairo-to-cache/cairo_level_tests",
+            "value": 2620052140,
+            "range": "± 9636724",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cache-to-sierra/fib",
+            "value": 224702490,
+            "range": "± 1542393",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cache-to-sierra/corelib",
+            "value": 1188063790,
+            "range": "± 1924826",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "cache-to-sierra/cairo_level_tests",
+            "value": 2638482779,
+            "range": "± 6913203",
             "unit": "ns/iter"
           }
         ]
