@@ -157,7 +157,6 @@ pub use pointer::{
 pub use sub_pointers::{SubPointers, SubPointersForward, SubPointersMut, SubPointersMutForward};
 use types::MutableTrait;
 pub use types::{Mutable, ValidStorageTypeTrait};
-use v1::StoragePathHashState;
 pub use v1::{
     FlattenedStorage, MutableVecTrait, PendingStoragePath, PendingStoragePathTrait, StorageAsPath,
     StorageBase, StorageNode, StorageNodeDeref, StorageNodeMut, StorageNodeMutDeref, StoragePath,

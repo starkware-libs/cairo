@@ -90,10 +90,11 @@
 //! }
 //! ```
 
+use core::hash::HashStateTrait;
+use super::path::{PathOf, StoragePath, StoragePathUpdateTrait};
+use super::v1::StoragePathHashState;
 use super::{
-    Mutable, MutableTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathEntry,
-    StoragePathHashState, StoragePathUpdateTrait, StoragePointerReadAccess,
-    StoragePointerWriteAccess,
+    Mutable, MutableTrait, StorageAsPointer, StoragePointerReadAccess, StoragePointerWriteAccess,
 };
 
 /// Provides direct read access to values in a storage [`Map`].
@@ -157,7 +158,8 @@ pub trait StorageMapWriteAccess<TMemberState> {
 /// This type cannot be instantiated as it is marked with `#[phantom]`. This is by design:
 /// `Map` is a compile-time type that only exists to provide type information for the compiler.
 /// It represents a mapping in storage, but the actual storage operations are handled by the
-/// [`StorageMapReadAccess`], [`StorageMapWriteAccess`], and [`StoragePathEntry`] traits.
+/// [`StorageMapReadAccess`], [`StorageMapWriteAccess`], and [`starknet::storage::StoragePathEntry`]
+/// traits.
 #[phantom]
 pub struct Map<K, V> {}
 
@@ -172,28 +174,40 @@ impl EntryInfoImpl<K, V> of EntryInfo<Map<K, V>> {
     type Value = V;
 }
 
-/// Implement `StoragePathEntry` for any `EntryInfo` type if their key implements `Hash`.
-pub(crate) impl EntryInfoStoragePathEntry<
-    T, +EntryInfo<T>, +core::hash::Hash<EntryInfo::<T>::Key, StoragePathHashState>,
-> of StoragePathEntry<StoragePath<T>> {
+/// Compute the entry in the same hash state as its parent.
+pub(crate) trait PathEntry<C, H> {
+    type Key;
+    type Value;
+    fn entry(self: C, key: Self::Key) -> StoragePath<Self::Value, H>;
+}
+
+/// Implement `PathEntry` for any `EntryInfo` type if their key implements `Hash`.
+impl EntryInfoStoragePathEntry<
+    T, H, +HashStateTrait<H>, +EntryInfo<T>, +core::hash::Hash<EntryInfo::<T>::Key, H>,
+> of PathEntry<StoragePath<T, H>, H> {
     type Key = EntryInfo::<T>::Key;
     type Value = EntryInfo::<T>::Value;
-    fn entry(self: StoragePath<T>, key: EntryInfo::<T>::Key) -> StoragePath<EntryInfo::<T>::Value> {
+    fn entry(
+        self: StoragePath<T, H>, key: EntryInfo::<T>::Key,
+    ) -> StoragePath<EntryInfo::<T>::Value, H> {
         self.update(key)
     }
 }
 
-/// Same as `StoragePathEntryMap`, but for `Mutable<T>`, forwards the Mutable wrapper onto the value
-/// type.
-pub(crate) impl MutableEntryStoragePathEntry<
+/// Forward the Mutable wrapper onto the value type.
+impl MutableEntryStoragePathEntry<
     T,
+    H,
+    +HashStateTrait<H>,
     +MutableTrait<T>,
     impl EntryImpl: EntryInfo<MutableTrait::<T>::InnerType>,
-    +core::hash::Hash<EntryImpl::Key, StoragePathHashState>,
-> of StoragePathEntry<StoragePath<T>> {
+    +core::hash::Hash<EntryImpl::Key, H>,
+> of PathEntry<StoragePath<T, H>, H> {
     type Key = EntryImpl::Key;
     type Value = Mutable<EntryImpl::Value>;
-    fn entry(self: StoragePath<T>, key: EntryImpl::Key) -> StoragePath<Mutable<EntryImpl::Value>> {
+    fn entry(
+        self: StoragePath<T, H>, key: EntryImpl::Key,
+    ) -> StoragePath<Mutable<EntryImpl::Value>, H> {
         self.update(key)
     }
 }
@@ -202,21 +216,25 @@ pub(crate) impl MutableEntryStoragePathEntry<
 /// `Store`.
 impl StorableEntryReadAccess<
     T,
+    H,
+    +Copy<H>,
+    +Drop<H>,
+    +HashStateTrait<H>,
     +EntryInfo<T>,
-    +core::hash::Hash<EntryInfo::<T>::Key, StoragePathHashState>,
+    +core::hash::Hash<EntryInfo::<T>::Key, H>,
     +starknet::Store<EntryInfo::<T>::Value>,
-> of StorageMapReadAccess<StoragePath<T>> {
+> of StorageMapReadAccess<StoragePath<T, H>> {
     type Key = EntryInfo::<T>::Key;
     type Value = EntryInfo::<T>::Value;
-    fn read(self: StoragePath<T>, key: EntryInfo::<T>::Key) -> EntryInfo::<T>::Value {
+    fn read(self: StoragePath<T, H>, key: EntryInfo::<T>::Key) -> EntryInfo::<T>::Value {
         self.entry(key).as_ptr().read()
     }
 }
 
 impl StorageAsPathReadForward<
     T,
-    impl PathImpl: StorageAsPath<T>,
-    impl AccessImpl: StorageMapReadAccess<StoragePath<PathImpl::Value>>,
+    impl PathImpl: PathOf<T>,
+    impl AccessImpl: StorageMapReadAccess<PathImpl::Path>,
     +Drop<T>,
     +Drop<AccessImpl::Key>,
 > of StorageMapReadAccess<T> {
@@ -224,7 +242,7 @@ impl StorageAsPathReadForward<
     type Value = AccessImpl::Value;
     #[inline]
     fn read(self: T, key: AccessImpl::Key) -> AccessImpl::Value {
-        self.as_path().read(key)
+        self.path().read(key)
     }
 }
 
@@ -232,16 +250,20 @@ impl StorageAsPathReadForward<
 /// and `Store`.
 impl MutableStorableEntryReadAccess<
     T,
+    H,
+    +Copy<H>,
+    +Drop<H>,
+    +HashStateTrait<H>,
     +MutableTrait<T>,
     +EntryInfo<MutableTrait::<T>::InnerType>,
-    +core::hash::Hash<EntryInfo::<MutableTrait::<T>::InnerType>::Key, StoragePathHashState>,
+    +core::hash::Hash<EntryInfo::<MutableTrait::<T>::InnerType>::Key, H>,
     +starknet::Store<EntryInfo::<MutableTrait::<T>::InnerType>::Value>,
-> of StorageMapReadAccess<StoragePath<T>> {
+> of StorageMapReadAccess<StoragePath<T, H>> {
     type Key = EntryInfo::<MutableTrait::<T>::InnerType>::Key;
     type Value = EntryInfo::<MutableTrait::<T>::InnerType>::Value;
     #[inline]
     fn read(
-        self: StoragePath<T>, key: EntryInfo::<MutableTrait::<T>::InnerType>::Key,
+        self: StoragePath<T, H>, key: EntryInfo::<MutableTrait::<T>::InnerType>::Key,
     ) -> EntryInfo::<MutableTrait::<T>::InnerType>::Value {
         self.entry(key).as_ptr().read()
     }
@@ -252,16 +274,20 @@ impl MutableStorableEntryReadAccess<
 /// and `Store`.
 impl MutableStorableEntryWriteAccess<
     T,
+    H,
+    +Copy<H>,
+    +Drop<H>,
+    +HashStateTrait<H>,
     +MutableTrait<T>,
     +EntryInfo<MutableTrait::<T>::InnerType>,
-    +core::hash::Hash<EntryInfo::<MutableTrait::<T>::InnerType>::Key, StoragePathHashState>,
+    +core::hash::Hash<EntryInfo::<MutableTrait::<T>::InnerType>::Key, H>,
     +starknet::Store<EntryInfo::<MutableTrait::<T>::InnerType>::Value>,
     +Drop<EntryInfo::<MutableTrait::<T>::InnerType>::Value>,
-> of StorageMapWriteAccess<StoragePath<T>> {
+> of StorageMapWriteAccess<StoragePath<T, H>> {
     type Key = EntryInfo::<MutableTrait::<T>::InnerType>::Key;
     type Value = EntryInfo::<MutableTrait::<T>::InnerType>::Value;
     fn write(
-        self: StoragePath<T>,
+        self: StoragePath<T, H>,
         key: EntryInfo::<MutableTrait::<T>::InnerType>::Key,
         value: EntryInfo::<MutableTrait::<T>::InnerType>::Value,
     ) {
@@ -271,8 +297,8 @@ impl MutableStorableEntryWriteAccess<
 
 impl StorageAsPathWriteForward<
     T,
-    impl PathImpl: StorageAsPath<T>,
-    impl AccessImpl: StorageMapWriteAccess<StoragePath<PathImpl::Value>>,
+    impl PathImpl: PathOf<T>,
+    impl AccessImpl: StorageMapWriteAccess<PathImpl::Path>,
     +Drop<T>,
     +Drop<AccessImpl::Key>,
     +Drop<AccessImpl::Value>,
@@ -280,23 +306,27 @@ impl StorageAsPathWriteForward<
     type Key = AccessImpl::Key;
     type Value = AccessImpl::Value;
     fn write(self: T, key: AccessImpl::Key, value: AccessImpl::Value) {
-        self.as_path().write(key, value)
+        self.path().write(key, value)
     }
 }
 
+/// Use the public entry implementation for this version of the member's path.
+pub(crate) trait MemberEntry<T, H> {
+    impl PathImpl: PathOf<T>;
+    type Key;
+    type Value;
+    fn path_entry(self: Self::PathImpl::Path, key: Self::Key) -> StoragePath<Self::Value, H>;
+}
+
 /// Forward entry access through the member's path.
-pub(crate) impl PathableStorageEntryImpl<
-    T,
-    impl PathImpl: StorageAsPath<T>,
-    impl EntryImpl: StoragePathEntry<StoragePath<PathImpl::Value>>,
-    +Drop<T>,
-    +Drop<EntryImpl::Key>,
-> of StoragePathEntry<T> {
+impl PathableStorageEntryImpl<
+    T, H, impl EntryImpl: MemberEntry<T, H>, +Drop<T>, +Drop<EntryImpl::Key>,
+> of PathEntry<T, H> {
     type Key = EntryImpl::Key;
     type Value = EntryImpl::Value;
-    fn entry(self: T, key: Self::Key) -> StoragePath<Self::Value> {
-        let path = PathImpl::as_path(@self);
-        EntryImpl::entry(path, key)
+    fn entry(self: T, key: Self::Key) -> StoragePath<Self::Value, H> {
+        let path = EntryImpl::PathImpl::path(@self);
+        EntryImpl::path_entry(path, key)
     }
 }
 

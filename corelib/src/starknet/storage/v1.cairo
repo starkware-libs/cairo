@@ -48,6 +48,13 @@ pub trait StorageAsPath<TMemberState> {
     fn as_path(self: @TMemberState) -> StoragePath<Self::Value>;
 }
 
+pub(crate) impl PedersenPath<T, impl PathImpl: StorageAsPath<T>> of path::PathOf<T> {
+    type Path = StoragePath<PathImpl::Value>;
+    fn path(self: @T) -> Self::Path {
+        self.as_path()
+    }
+}
+
 impl StorageBaseAsPath<T> of StorageAsPath<StorageBase<T>> {
     type Value = T;
     fn as_path(self: @StorageBase<T>) -> StoragePath<T> {
