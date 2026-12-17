@@ -80,12 +80,13 @@
 //!     arr
 //! }
 //! ```
+use core::hash::HashStateTrait;
 use core::ops::Range;
-use super::path::PathOf;
+use super::path::{PathOf, StoragePath, StoragePathTrait, StoragePathUpdateTrait};
 use super::v1::{ReadVec, WriteVec};
 use super::{
-    Mutable, StorageAsPointer, StoragePath, StoragePathTrait, StoragePathUpdateTrait,
-    StoragePointer0Offset, StoragePointerReadAccess, StoragePointerWriteAccess,
+    Mutable, StorageAsPointer, StoragePointer0Offset, StoragePointerReadAccess,
+    StoragePointerWriteAccess,
 };
 
 /// Trait for turning collection of values into an iterator over a specific range.
@@ -110,17 +111,21 @@ impl VecDrop<T> of Drop<Vec<T>> {}
 impl VecCopy<T> of Copy<Vec<T>> {}
 
 /// Implement `as_ptr` for `Vec`.
-pub(crate) impl VecAsPointer<T> of StorageAsPointer<StoragePath<Vec<T>>> {
+pub(crate) impl VecAsPointer<
+    T, H, +Copy<H>, +HashStateTrait<H>,
+> of StorageAsPointer<StoragePath<Vec<T>, H>> {
     type Value = u64;
-    fn as_ptr(self: @StoragePath<Vec<T>>) -> StoragePointer0Offset<u64> {
+    fn as_ptr(self: @StoragePath<Vec<T>, H>) -> StoragePointer0Offset<u64> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
     }
 }
 
 /// Implement `as_ptr` for `Mutable<Vec>`.
-pub(crate) impl MutableVecAsPointer<T> of StorageAsPointer<StoragePath<Mutable<Vec<T>>>> {
+pub(crate) impl MutableVecAsPointer<
+    T, H, +Copy<H>, +HashStateTrait<H>,
+> of StorageAsPointer<StoragePath<Mutable<Vec<T>>, H>> {
     type Value = Mutable<u64>;
-    fn as_ptr(self: @StoragePath<Mutable<Vec<T>>>) -> StoragePointer0Offset<Mutable<u64>> {
+    fn as_ptr(self: @StoragePath<Mutable<Vec<T>>, H>) -> StoragePointer0Offset<Mutable<u64>> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
     }
 }
@@ -138,9 +143,17 @@ impl MutableVecInfoImpl<T> of VecInfo<Mutable<Vec<T>>> {
     type Element = Mutable<T>;
 }
 
-pub(crate) fn get<T, impl V: VecInfo<T>, +StoragePointerReadAccess<StoragePath<T>>[Value: u64]>(
-    vec: StoragePath<T>, index: u64,
-) -> Option<StoragePath<V::Element>> {
+pub(crate) fn get<
+    T,
+    H,
+    impl V: VecInfo<T>,
+    +Copy<H>,
+    +Drop<H>,
+    +HashStateTrait<H>,
+    +StoragePointerReadAccess<StoragePath<T, H>>[Value: u64],
+>(
+    vec: StoragePath<T, H>, index: u64,
+) -> Option<StoragePath<V::Element, H>> {
     let vec_len: u64 = vec.read();
     if index < vec_len {
         Some(vec.update(index))
@@ -149,22 +162,30 @@ pub(crate) fn get<T, impl V: VecInfo<T>, +StoragePointerReadAccess<StoragePath<T
     }
 }
 
-pub(crate) fn at<T, impl V: VecInfo<T>, +StoragePointerReadAccess<StoragePath<T>>[Value: u64]>(
-    vec: StoragePath<T>, index: u64,
-) -> StoragePath<V::Element> {
+pub(crate) fn at<
+    T,
+    H,
+    impl V: VecInfo<T>,
+    +Copy<H>,
+    +Drop<H>,
+    +HashStateTrait<H>,
+    +StoragePointerReadAccess<StoragePath<T, H>>[Value: u64],
+>(
+    vec: StoragePath<T, H>, index: u64,
+) -> StoragePath<V::Element, H> {
     assert!(index < vec.read(), "Index out of bounds");
     vec.update(index)
 }
 
-pub(crate) fn pop<T, +Drop<T>, +starknet::Store<T>>(
-    vec: StoragePath<Mutable<Vec<T>>>,
+pub(crate) fn pop<T, H, +Copy<H>, +Drop<H>, +HashStateTrait<H>, +Drop<T>, +starknet::Store<T>>(
+    vec: StoragePath<Mutable<Vec<T>>, H>,
 ) -> Option<T> {
     let len_ptr = vec.as_ptr();
     let vec_len: u64 = len_ptr.read();
     if vec_len == 0 {
         return None;
     }
-    let entry: StoragePath<Mutable<T>> = vec.update(vec_len - 1);
+    let entry: StoragePath<Mutable<T>, H> = vec.update(vec_len - 1);
     let last_element = entry.read();
     // Remove the element's data from the storage.
     let entry_ptr = entry.as_ptr();
@@ -206,15 +227,15 @@ impl VecIterator<T, impl VecTraitImpl: VecAccess<T>, +Drop<T>, +Copy<T>> of Iter
 }
 
 pub(crate) impl VecIntoIterRange<
-    T, +VecInfo<T>, impl VecTraitImpl: VecAccess<StoragePath<T>>,
-> of IntoIterRange<StoragePath<T>> {
-    type IntoIter = VecIter<StoragePath<T>, VecTraitImpl>;
+    T, H, +VecInfo<T>, +Copy<H>, +Drop<H>, impl VecTraitImpl: VecAccess<StoragePath<T, H>>,
+> of IntoIterRange<StoragePath<T, H>> {
+    type IntoIter = VecIter<StoragePath<T, H>, VecTraitImpl>;
     #[inline]
-    fn into_iter_range(self: StoragePath<T>, range: Range<u64>) -> Self::IntoIter {
+    fn into_iter_range(self: StoragePath<T, H>, range: Range<u64>) -> Self::IntoIter {
         VecIter { current_index: range.into_iter(), vec: self }
     }
     #[inline]
-    fn into_iter_full_range(self: StoragePath<T>) -> Self::IntoIter {
+    fn into_iter_full_range(self: StoragePath<T, H>) -> Self::IntoIter {
         self.into_iter_range(0..core::num::traits::Bounded::MAX)
     }
 }
