@@ -160,7 +160,6 @@ use types::MutableTrait;
 pub use types::{Mutable, ValidStorageTypeTrait};
 
 mod v1;
-use v1::StoragePathHashState;
 pub use v1::{
     FlattenedStorage, MutableVecTrait, PendingStoragePath, PendingStoragePathTrait, StorageAsPath,
     StorageBase, StorageNode, StorageNodeDeref, StorageNodeMut, StorageNodeMutDeref, StoragePath,
