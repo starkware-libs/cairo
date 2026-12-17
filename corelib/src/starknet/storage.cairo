@@ -144,7 +144,6 @@ mod map;
 pub use map::{Map, StorageMapReadAccess, StorageMapWriteAccess};
 
 mod path;
-use path::{StoragePathTrait, StoragePathUpdateTrait};
 
 mod pointer;
 pub use pointer::{
