@@ -35,6 +35,9 @@ pub const STORAGE_ATTR: &str = "storage";
 pub const EXTERNAL_ATTR: &str = "external";
 pub const EMBEDDABLE_ATTR: &str = "starknet::embeddable";
 pub const FORWARD_IMPL_ATTR: &str = "starknet::forward_impl";
+/// An attribute on a non-derived `Serde` impl, declaring the serialized form of its type for the
+/// ABI: `#[starknet::abi::serialized_as(name0: Type0, name1: Type1)]`.
+pub const SERIALIZED_AS_ATTR: &str = "starknet::abi::serialized_as";
 pub const L1_HANDLER_ATTR: &str = "l1_handler";
 pub const CONSTRUCTOR_ATTR: &str = "constructor";
 pub const CONSTRUCTOR_NAME: &str = "constructor";

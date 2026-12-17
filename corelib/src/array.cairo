@@ -396,6 +396,8 @@ impl SpanIntoArraySnap<T> of Into<Span<T>, @Array<T>> {
     }
 }
 
+#[allow_attr(starknet::abi::serialized_as)]
+#[starknet::abi::serialized_as(snapshot: @Array::<felt252>)]
 impl SpanFelt252Serde of Serde<Span<felt252>> {
     /// Serializes a `Span<felt252>` into an `Array<felt252>`.
     ///
@@ -431,6 +433,8 @@ impl SpanFelt252Serde of Serde<Span<felt252>> {
     }
 }
 
+#[allow_attr(starknet::abi::serialized_as)]
+#[starknet::abi::serialized_as(snapshot: @Array::<T>)]
 impl SpanSerde<T, +Serde<T>, +Drop<T>, -TypeEqual<felt252, T>> of Serde<Span<T>> {
     /// Serializes a `Span<T>` into an `Array<felt252>`.
     ///

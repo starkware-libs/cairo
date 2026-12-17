@@ -5,16 +5,23 @@ use cairo_lang_defs::ids::{
 use cairo_lang_diagnostics::{DiagnosticAdded, Maybe};
 use cairo_lang_filesystem::ids::SmolStrId;
 use cairo_lang_semantic::corelib::core_submodule;
+use cairo_lang_semantic::diagnostic::SemanticDiagnostics;
+use cairo_lang_semantic::expr::inference::InferenceId;
 use cairo_lang_semantic::items::attribute::SemanticQueryAttrs;
 use cairo_lang_semantic::items::enm::{EnumSemantic, SemanticEnumEx};
 use cairo_lang_semantic::items::function_with_body::FunctionWithBodySemantic;
-use cairo_lang_semantic::items::imp::{ImplLongId, ImplLookupContext, ImplSemantic};
+use cairo_lang_semantic::items::imp::{
+    ConcreteImplId, ImplLongId, ImplLookupContext, ImplSemantic,
+};
 use cairo_lang_semantic::items::impl_alias::ImplAliasSemantic;
 use cairo_lang_semantic::items::module::ModuleSemantic;
 use cairo_lang_semantic::items::structure::StructSemantic;
 use cairo_lang_semantic::items::trt::TraitSemantic;
 use cairo_lang_semantic::keyword::SELF_PARAM_KW;
-use cairo_lang_semantic::types::{ConcreteEnumLongId, ConcreteStructLongId, get_impl_at_context};
+use cairo_lang_semantic::resolve::Resolver;
+use cairo_lang_semantic::types::{
+    ConcreteEnumLongId, ConcreteStructLongId, get_impl_at_context, resolve_type,
+};
 use cairo_lang_semantic::{
     ConcreteTraitLongId, ConcreteTypeId, GenericArgumentId, GenericParam, Mutability, Signature,
     TypeId, TypeLongId,
@@ -24,7 +31,7 @@ use cairo_lang_starknet_classes::abi::{
     Function, Imp, Input, Interface, Item, L1Handler, Output, StateMutability, Struct,
     StructMember,
 };
-use cairo_lang_syntax::attribute::structured::Attribute;
+use cairo_lang_syntax::attribute::structured::{Attribute, AttributeArgVariant};
 use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::ids::SyntaxStablePtrId;
 use cairo_lang_syntax::node::{Terminal, TypedStablePtr, TypedSyntaxNode, ast};
@@ -41,7 +48,7 @@ use crate::plugin::consts::{
     ABI_ATTR, ABI_ATTR_EMBED_V0_ARG, ABI_ATTR_PER_ITEM_ARG, ACCOUNT_CONTRACT_ENTRY_POINT_SELECTORS,
     CONSTRUCTOR_ATTR, CONTRACT_ATTR, CONTRACT_ATTR_ACCOUNT_ARG, CONTRACT_STATE_NAME,
     EMBEDDABLE_ATTR, EVENT_ATTR, EVENT_TYPE_NAME, EXTERNAL_ATTR, FLAT_ATTR, FORWARD_IMPL_ATTR,
-    INTERFACE_ATTR, L1_HANDLER_ATTR, VALIDATE_DEPLOY_ENTRY_POINT_SELECTOR,
+    INTERFACE_ATTR, L1_HANDLER_ATTR, SERIALIZED_AS_ATTR, VALIDATE_DEPLOY_ENTRY_POINT_SELECTOR,
 };
 use crate::plugin::events::EventData;
 
@@ -60,6 +67,15 @@ enum EventInfo {
     Struct,
     /// The event is an enum, contains its set of selectors.
     Enum(OrderedHashSet<String>),
+}
+
+/// How the ABI describes the serialization of a struct or an enum.
+enum SerdeInfo {
+    /// By the definition of the type. `serde_impl` is the path of its `Serde` impl, if it is not
+    /// the derived one.
+    AsDefined { serde_impl: Option<String> },
+    /// By the names and types declared by `#[serialized_as(..)]` on its `Serde` impl.
+    SerializedAs(Vec<(String, String)>),
 }
 
 /// The information of an entrypoint.
@@ -720,17 +736,32 @@ impl<'db> AbiBuilder<'db> {
 
         match concrete {
             ConcreteTypeId::Struct(id) => {
-                let members = self.add_and_get_struct_members(id)?;
-                let serde_impl =
-                    self.non_derived_serde_impl(concrete.clone(), id.attributes_elements(self.db)?);
+                let (members, serde_impl) = match self
+                    .serde_info(concrete.clone(), id.attributes_elements(self.db)?)?
+                {
+                    SerdeInfo::SerializedAs(fields) => (
+                        fields.into_iter().map(|(name, ty)| StructMember { name, ty }).collect(),
+                        None,
+                    ),
+                    SerdeInfo::AsDefined { serde_impl } => {
+                        (self.add_and_get_struct_members(id)?, serde_impl)
+                    }
+                };
                 let struct_item =
                     Item::Struct(Struct { name: concrete.format(self.db), members, serde_impl });
                 self.add_abi_item(struct_item, true, Source::Struct(id))?;
             }
             ConcreteTypeId::Enum(id) => {
-                let variants = self.add_and_get_enum_variants(id)?;
-                let serde_impl =
-                    self.non_derived_serde_impl(concrete.clone(), id.attributes_elements(self.db)?);
+                let (variants, serde_impl) =
+                    match self.serde_info(concrete.clone(), id.attributes_elements(self.db)?)? {
+                        SerdeInfo::SerializedAs(fields) => (
+                            fields.into_iter().map(|(name, ty)| EnumVariant { name, ty }).collect(),
+                            None,
+                        ),
+                        SerdeInfo::AsDefined { serde_impl } => {
+                            (self.add_and_get_enum_variants(id)?, serde_impl)
+                        }
+                    };
                 let enum_item =
                     Item::Enum(Enum { name: concrete.format(self.db), variants, serde_impl });
                 self.add_abi_item(enum_item, true, Source::Enum(id))?;
@@ -740,13 +771,56 @@ impl<'db> AbiBuilder<'db> {
         Ok(())
     }
 
-    /// Returns the path of the `Serde` impl of the type as seen from the contract, unless the type
-    /// derives `Serde`.
+    /// Returns how the ABI should describe the serialization of the type.
+    fn serde_info(
+        &mut self,
+        concrete: ConcreteTypeId<'db>,
+        attrs: &[Attribute<'db>],
+    ) -> Result<SerdeInfo, ABIError<'db>> {
+        let Some(concrete_impl) = self.non_derived_serde_impl(concrete, attrs) else {
+            return Ok(SerdeInfo::AsDefined { serde_impl: None });
+        };
+        let db = self.db;
+        let impl_def_id = concrete_impl.impl_def_id(db);
+        let Some(attr) = impl_def_id.find_attr(db, SERIALIZED_AS_ATTR)? else {
+            return Ok(SerdeInfo::AsDefined { serde_impl: Some(impl_def_id.full_path(db)) });
+        };
+        let mut resolver = Resolver::with_data(
+            db,
+            db.impl_def_resolver_data(impl_def_id)?
+                .clone_with_inference_id(db, InferenceId::NoContext),
+        );
+        let mut diagnostics = SemanticDiagnostics::new(impl_def_id.parent_module(db));
+        let substitution = concrete_impl.substitution(db)?;
+        let mut fields = vec![];
+        for arg in &attr.args {
+            let AttributeArgVariant::Named { name, value } = &arg.variant else {
+                return Err(ABIError::InvalidSerializedAs(Source::Impl(impl_def_id)));
+            };
+            let ty = substitution
+                .substitute(db, resolve_type(db, &mut diagnostics, &mut resolver, value))?;
+            fields.push((name.text.to_string(db), ty));
+        }
+        if diagnostics.build().check_error_free().is_err() {
+            return Err(ABIError::InvalidSerializedAs(Source::Impl(impl_def_id)));
+        }
+        let fields = fields
+            .into_iter()
+            .map(|(name, ty)| {
+                self.add_type(ty)?;
+                Ok((name, ty.format(db)))
+            })
+            .collect::<Result<_, ABIError<'db>>>()?;
+        Ok(SerdeInfo::SerializedAs(fields))
+    }
+
+    /// Returns the `Serde` impl of the type as seen from the contract, unless the type derives
+    /// `Serde`.
     fn non_derived_serde_impl(
         &self,
         concrete: ConcreteTypeId<'db>,
         attrs: &[Attribute<'db>],
-    ) -> Option<String> {
+    ) -> Option<ConcreteImplId<'db>> {
         let db = self.db;
         let derives_serde = attrs.iter().any(|attr| {
             attr.id.long(db) == DERIVE_ATTR
@@ -775,8 +849,7 @@ impl<'db> AbiBuilder<'db> {
             None,
         )
         .ok()?;
-        let concrete_impl = try_extract_matches!(serde_impl.long(db), ImplLongId::Concrete)?;
-        Some(concrete_impl.impl_def_id(db).full_path(db))
+        try_extract_matches!(serde_impl.long(db), ImplLongId::Concrete).copied()
     }
 
     /// Adds the types of struct members to the ABI, and returns them.
@@ -953,6 +1026,11 @@ pub enum ABIError<'db> {
     NoStorage,
     #[error("Contracts must have only one Storage struct.")]
     MultipleStorages(Source<'db>),
+    #[error(
+        "`#[{SERIALIZED_AS_ATTR}]` arguments must be of the form `name: Type`, with resolvable \
+         types."
+    )]
+    InvalidSerializedAs(Source<'db>),
     #[error("Got unexpected type.")]
     UnexpectedType,
     #[error("Entrypoints must have a self first param.")]
@@ -1003,6 +1081,7 @@ impl<'db> ABIError<'db> {
             | ABIError::MultipleConstructors(source)
             | ABIError::ConstructorNotExternal(source)
             | ABIError::MultipleStorages(source)
+            | ABIError::InvalidSerializedAs(source)
             | ABIError::EmbeddedImplMustBeInterface(source)
             | ABIError::EmbeddedImplNotEmbeddable(source)
             | ABIError::ContractInterfaceImplCannotBePerItem(source)
