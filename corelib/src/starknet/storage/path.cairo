@@ -1,7 +1,7 @@
 use core::hash::HashStateTrait;
 use core::traits::Into;
 use starknet::storage_access::{StorageBaseAddress, storage_base_address_from_felt252};
-use super::v1::{PedersenStoragePathHash, StorageNode, StorageNodeMut};
+use super::v1::{PedersenPath, PedersenStoragePathHash, StorageNode, StorageNodeMut};
 // Indexing and iteration look up impls in the module defining the path types.
 use super::vec::{MutableVecIndexView, MutableVecIntoIterRange, VecIndexView, VecIntoIterRange};
 use super::{Mutable, MutableTrait, StorageAsPointer, StoragePointer0Offset, v1};
@@ -138,6 +138,12 @@ impl PendingStoragePathDeref<
     fn deref(self: PendingStoragePath<T, H>) -> Self::Target {
         resolve_pending(@self)
     }
+}
+
+/// Lets pointer and map access forward through the public `StorageAsPath` of either version.
+pub(crate) trait PathOf<T> {
+    type Path;
+    fn path(self: @T) -> Self::Path;
 }
 
 /// The initial state of a path before it absorbs any keys.
