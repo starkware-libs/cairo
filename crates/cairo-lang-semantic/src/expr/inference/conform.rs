@@ -21,7 +21,7 @@ use crate::items::imp::{
     NegativeImplLongId,
 };
 use crate::items::trt::{ConcreteTraitImplId, TraitSemantic};
-use crate::substitution::SemanticRewriter;
+use crate::substitution::{GenericSubstitution, SemanticRewriter};
 use crate::types::{ClosureTypeLongId, ImplTypeId, peel_snapshots};
 use crate::{
     ConcreteFunction, ConcreteImplLongId, ConcreteTraitId, ConcreteTraitLongId, ConcreteTypeId,
@@ -756,8 +756,16 @@ impl<'db> Inference<'db, '_> {
             concrete_trait_impl.trait_impl(self.db),
             |m| &mut m.impls,
             |inference, stable_ptr| {
+                let concrete_trait =
+                    inference.db.concrete_trait_impl_concrete_trait(concrete_trait_impl).unwrap();
+                // The trait impl's concrete trait may refer to `Self` (e.g. `Self::IntoIter`),
+                // which must be bound to the impl var itself rather than left as a `SelfImpl`.
+                let concrete_trait =
+                    GenericSubstitution::from_impl(ImplLongId::ImplVar(id).intern(inference.db))
+                        .substitute(inference.db, concrete_trait)
+                        .unwrap();
                 inference.new_impl_var(
-                    inference.db.concrete_trait_impl_concrete_trait(concrete_trait_impl).unwrap(),
+                    concrete_trait,
                     stable_ptr,
                     ImplLookupContext::new_from_crate(trait_crate).intern(self.db),
                 )
