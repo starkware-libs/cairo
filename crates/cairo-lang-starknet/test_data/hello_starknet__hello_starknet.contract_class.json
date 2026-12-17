@@ -27,13 +27,13 @@
     "0x53746f726167654261736541646472657373",
     "0x800000000000000700000000000000000000000000000000",
     "0x800000000000000700000000000000000000000000000002",
-    "0x313ea8a65e326a59f2a80b8eaa3797360e36aacc8c472405b45c1956d31a4c7",
+    "0x20335f8e58fc0f16cd2719581167660b0ccb2ecf649f55ee2f0066a0b6914c3",
     "0x6",
     "0x496e70757420746f6f206c6f6e6720666f7220617267756d656e7473",
     "0x16a4c8d7c05909052238a862d8cc3e7975bf05a07b3a69c6b28951083a6d672",
     "0x17",
     "0x53746f7261676541646472657373",
-    "0x1fc809ca0b1c685b35311401784f1fd1560d604774b1cdf30c3f472beb16179",
+    "0x1028a4cdb5dc1a132fc3783731c2342984f2c419942af8dd5e250f546c0678e",
     "0x4172726179",
     "0x800000000000000300000000000000000000000000000001",
     "0x536e617073686f74",
@@ -277,7 +277,7 @@
       ],
       [
         7,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u32>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u32>>"
       ],
       [
         8,
@@ -297,7 +297,7 @@
       ],
       [
         12,
-        "core::starknet::storage::StoragePointer0Offset::<core::integer::u32>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u32>"
       ],
       [
         13,
@@ -503,19 +503,19 @@
       ],
       [
         36,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::integer::u32>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u32>>"
       ],
       [
         37,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::integer::u32>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u32>>"
       ],
       [
         38,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::integer::u32>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u32>>"
       ],
       [
         39,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::integer::u32>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u32>>"
       ],
       [
         40,
@@ -567,19 +567,19 @@
       ],
       [
         52,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u32>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u32>>>"
       ],
       [
         53,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u32>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u32>>>"
       ],
       [
         54,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u32>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u32>>>"
       ],
       [
         55,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u32>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u32>>>"
       ],
       [
         56,

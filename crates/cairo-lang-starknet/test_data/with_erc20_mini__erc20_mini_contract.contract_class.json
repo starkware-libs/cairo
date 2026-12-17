@@ -32,7 +32,7 @@
     "0x537472756374",
     "0x800000000000000700000000000000000000000000000002",
     "0x0",
-    "0x20c573050f4f72ab687d1e30ab9e3112f066656a1db232d4e8d586e1bc52772",
+    "0x1f867babc91711994063ec9f24c25e889ff3d1a05d390f0de9428ab793ffdf4",
     "0xbf4c436d6f8521e5c6189511c75075de702ad597ce22c1786275e8e5167ec7",
     "0x4661696c656420746f20646573657269616c697a6520706172616d202333",
     "0x13",
@@ -64,7 +64,7 @@
     "0x1e",
     "0x21",
     "0x22",
-    "0x11956ef5427d8b17839ef1ab259882b25c0eabf6d6a15c034942faee6617e37",
+    "0x10d5ab9e5bba2058e3bb2e4f24dd94a6315982d0ce0de84b2c04b7e25466cea",
     "0x25b1ef8ee6544359221f3cf316f768360e83448109193bdcef77f52a79d95c4",
     "0x4e6f6e5a65726f",
     "0x800000000000000700000000000000000000000000000001",
@@ -119,12 +119,12 @@
     "0x2ce4352eafa6073ab4ecf9445ae96214f99c2c33a29c01fcae68ba501d10e2c",
     "0x43",
     "0x53746f726167654261736541646472657373",
-    "0x350d9416f58c95be8ef9cdc9ecb299df23021512fdc0110a670111a3553ab86",
+    "0x122406e62f38e7c6b46dca879ea6906c82cbae7c9b38fdcc78248ca698f3b56",
     "0x45",
     "0x7538",
-    "0x30df86604b54525ae11ba1b715c090c35576488a1286b0453186a976e6c9a32",
+    "0x11d5289a6cde8e32e411bcfa4a535f4f95a65df0a47c2b4be9a333f2c74cf21",
     "0x53746f7261676541646472657373",
-    "0x145cc613954179acf89d43c94ed0e091828cbddcca83f5b408785785036d36d",
+    "0x126d638a34d146b2705924d6dd45d72fbcc583ee1baa6bdc9944c6f797da1c6",
     "0x53797374656d",
     "0x9931c641b913035ae674b400b61a51476d506bbe8bba2ff8a6272790aba9e6",
     "0x49",
@@ -1721,7 +1721,7 @@
       ],
       [
         10,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
+        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>"
       ],
       [
         11,
@@ -1729,7 +1729,7 @@
       ],
       [
         12,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
+        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>"
       ],
       [
         13,
@@ -1809,11 +1809,11 @@
       ],
       [
         32,
-        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
+        "Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>"
       ],
       [
         33,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
+        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>"
       ],
       [
         34,
@@ -1961,7 +1961,7 @@
       ],
       [
         70,
-        "core::starknet::storage::StoragePointer0Offset::<core::integer::u256>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>"
       ],
       [
         71,
@@ -1969,7 +1969,7 @@
       ],
       [
         72,
-        "core::starknet::storage::StoragePointer0Offset::<core::integer::u8>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u8>"
       ],
       [
         73,
@@ -1985,7 +1985,7 @@
       ],
       [
         76,
-        "core::starknet::storage::StoragePointer0Offset::<core::felt252>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>"
       ],
       [
         77,
@@ -2063,19 +2063,19 @@
       ],
       [
         14,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         15,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         16,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         17,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         18,
@@ -2163,19 +2163,19 @@
       ],
       [
         39,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::integer::u8>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u8>>"
       ],
       [
         40,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::integer::u8>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u8>>"
       ],
       [
         41,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::integer::u8>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u8>>"
       ],
       [
         42,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::integer::u8>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u8>>"
       ],
       [
         43,
@@ -2195,23 +2195,23 @@
       ],
       [
         47,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::integer::u256>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>>"
       ],
       [
         48,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::integer::u256>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>>"
       ],
       [
         49,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::integer::u256>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>>"
       ],
       [
         50,
-        "store_temp<core::starknet::storage::StoragePointer0Offset::<core::integer::u256>>"
+        "store_temp<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>>"
       ],
       [
         51,
-        "function_call<user@core::starknet::storage::StorableStoragePointer0OffsetReadAccess::<core::integer::u256, core::starknet::storage_access::StoreUsingPacking::<core::integer::u256, (core::integer::u128, core::integer::u128), core::starknet::storage_access::StorePackingU256, core::starknet::storage_access::TupleNextStore::<(core::integer::u128, core::integer::u128), core::tuple::TupleSplitTupleSize2::<core::integer::u128, core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>, core::starknet::storage_access::StoreUsingPacking::<(core::integer::u128,), core::integer::u128, core::starknet::storage_access::StorePackingTuple1::<core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>>, core::integer::u128Drop, core::tuple::TupleNextDrop::<(core::integer::u128,), core::tuple::TupleSplitTupleSize1::<core::integer::u128>, core::tuple::IsTupleTupleSize1::<core::integer::u128>, core::integer::u128Drop, core::tuple::TupleSize0Drop>, core::tuple::TupleSplitTupleSize1::<core::integer::u128>>>>::read>"
+        "function_call<user@core::starknet::storage::pointer::StorableStoragePointer0OffsetReadAccess::<core::integer::u256, core::starknet::storage_access::StoreUsingPacking::<core::integer::u256, (core::integer::u128, core::integer::u128), core::starknet::storage_access::StorePackingU256, core::starknet::storage_access::TupleNextStore::<(core::integer::u128, core::integer::u128), core::tuple::TupleSplitTupleSize2::<core::integer::u128, core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>, core::starknet::storage_access::StoreUsingPacking::<(core::integer::u128,), core::integer::u128, core::starknet::storage_access::StorePackingTuple1::<core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>>, core::integer::u128Drop, core::tuple::TupleNextDrop::<(core::integer::u128,), core::tuple::TupleSplitTupleSize1::<core::integer::u128>, core::tuple::IsTupleTupleSize1::<core::integer::u128>, core::integer::u128Drop, core::tuple::TupleSize0Drop>, core::tuple::TupleSplitTupleSize1::<core::integer::u128>>>>::read>"
       ],
       [
         52,
@@ -2459,7 +2459,7 @@
       ],
       [
         113,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::integer::u256>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u256>>"
       ],
       [
         114,
@@ -2547,7 +2547,7 @@
       ],
       [
         135,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
+        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>, Const<felt252, 1065622543624526936256554561967983185612257046533136611876836524258158810564>>>"
       ],
       [
         136,
@@ -2587,7 +2587,7 @@
       ],
       [
         145,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
       ],
       [
         146,
@@ -2607,11 +2607,11 @@
       ],
       [
         150,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
       ],
       [
         151,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
+        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<core::starknet::contract_address::ContractAddress, core::integer::u256>>>>"
       ],
       [
         152,
@@ -2739,19 +2739,19 @@
       ],
       [
         183,
-        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
+        "const_as_immediate<Const<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>, Const<felt252, 337994139936370667767799129369552596157394447336989834104582481799883947719>>>"
       ],
       [
         184,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
       ],
       [
         185,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
       ],
       [
         186,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
+        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::starknet::storage::map::Map::<(core::starknet::contract_address::ContractAddress, core::starknet::contract_address::ContractAddress), core::integer::u256>>>>"
       ],
       [
         187,
@@ -2877,7 +2877,7 @@
       ],
       [
         15,
-        "core::starknet::storage::StorableStoragePointer0OffsetReadAccess::<core::integer::u256, core::starknet::storage_access::StoreUsingPacking::<core::integer::u256, (core::integer::u128, core::integer::u128), core::starknet::storage_access::StorePackingU256, core::starknet::storage_access::TupleNextStore::<(core::integer::u128, core::integer::u128), core::tuple::TupleSplitTupleSize2::<core::integer::u128, core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>, core::starknet::storage_access::StoreUsingPacking::<(core::integer::u128,), core::integer::u128, core::starknet::storage_access::StorePackingTuple1::<core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>>, core::integer::u128Drop, core::tuple::TupleNextDrop::<(core::integer::u128,), core::tuple::TupleSplitTupleSize1::<core::integer::u128>, core::tuple::IsTupleTupleSize1::<core::integer::u128>, core::integer::u128Drop, core::tuple::TupleSize0Drop>, core::tuple::TupleSplitTupleSize1::<core::integer::u128>>>>::read"
+        "core::starknet::storage::pointer::StorableStoragePointer0OffsetReadAccess::<core::integer::u256, core::starknet::storage_access::StoreUsingPacking::<core::integer::u256, (core::integer::u128, core::integer::u128), core::starknet::storage_access::StorePackingU256, core::starknet::storage_access::TupleNextStore::<(core::integer::u128, core::integer::u128), core::tuple::TupleSplitTupleSize2::<core::integer::u128, core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>, core::starknet::storage_access::StoreUsingPacking::<(core::integer::u128,), core::integer::u128, core::starknet::storage_access::StorePackingTuple1::<core::integer::u128>, core::starknet::storage_access::StoreUsingPacking::<core::integer::u128, core::felt252, core::starknet::storage_access::StorePackingU128, core::starknet::storage_access::StoreFelt252>>, core::integer::u128Drop, core::tuple::TupleNextDrop::<(core::integer::u128,), core::tuple::TupleSplitTupleSize1::<core::integer::u128>, core::tuple::IsTupleTupleSize1::<core::integer::u128>, core::integer::u128Drop, core::tuple::TupleSize0Drop>, core::tuple::TupleSplitTupleSize1::<core::integer::u128>>>>::read"
       ],
       [
         16,

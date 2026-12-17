@@ -68,7 +68,7 @@
     "0x3288d594b9a45d15bb2fcb7903f06cdb06b27f0ba88186ec4cfaa98307cb972",
     "0x2f",
     "0x53746f726167654261736541646472657373",
-    "0x145cc613954179acf89d43c94ed0e091828cbddcca83f5b408785785036d36d",
+    "0x126d638a34d146b2705924d6dd45d72fbcc583ee1baa6bdc9944c6f797da1c6",
     "0x21",
     "0x496e70757420746f6f206c6f6e6720666f7220617267756d656e7473",
     "0x53746f7261676541646472657373",
@@ -964,7 +964,7 @@
       ],
       [
         34,
-        "core::starknet::storage::StoragePointer0Offset::<core::felt252>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>"
       ],
       [
         35,
@@ -1538,19 +1538,19 @@
       ],
       [
         103,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         104,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         105,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         106,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::felt252>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::felt252>>"
       ],
       [
         107,
