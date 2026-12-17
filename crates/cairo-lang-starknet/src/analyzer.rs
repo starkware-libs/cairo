@@ -10,6 +10,7 @@ use cairo_lang_semantic::items::imp::{ImplLookupContext, ImplSemantic};
 use cairo_lang_semantic::items::module::ModuleSemantic;
 use cairo_lang_semantic::items::structure::{Member, StructSemantic};
 use cairo_lang_semantic::plugin::AnalyzerPlugin;
+use cairo_lang_semantic::resolve::ResolvedGenericItem;
 use cairo_lang_semantic::types::get_impl_at_context;
 use cairo_lang_semantic::{
     ConcreteTraitId, ConcreteTraitLongId, ConcreteTypeId, GenericArgumentId, TypeId, TypeLongId,
@@ -432,8 +433,11 @@ fn concrete_valid_storage_trait<'db>(
 ) -> ConcreteTraitId<'db> {
     let module_id = ModuleHelper::core(db).submodule("starknet").submodule("storage").id;
     let name = "ValidStorageTypeTrait";
-    let Ok(Some(ModuleItemId::Trait(trait_id))) =
-        db.module_item_by_name(module_id, SmolStrId::from(db, name))
+    let Some(ResolvedGenericItem::Trait(trait_id)) = db
+        .module_item_by_name(module_id, SmolStrId::from(db, name))
+        .ok()
+        .flatten()
+        .and_then(|item| ResolvedGenericItem::from_module_item(db, item).ok())
     else {
         panic!("`{name}` not found in `{}`.", module_id.full_path(db));
     };
