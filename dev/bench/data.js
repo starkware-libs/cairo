@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797553962691,
+  "lastUpdate": 1797554058117,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -57191,6 +57191,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/4d60eb716ec8873265597f4899acb38ad9bf6798"
         },
         "date": 1797468710618,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2713,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1910,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3234,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3214,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "woniush",
+            "username": "woniush",
+            "email": "woniushan@yeah.net"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "1c1b8ece44c208e81ae190a3fac7ad1801bed08d",
+          "message": "docs: correct Event key and cost documentation (#10488)\n\nSigned-off-by: woniush <woniushan@yeah.net>",
+          "timestamp": "2026-12-17T13:15:12Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/1c1b8ece44c208e81ae190a3fac7ad1801bed08d"
+        },
+        "date": 1797554057827,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
