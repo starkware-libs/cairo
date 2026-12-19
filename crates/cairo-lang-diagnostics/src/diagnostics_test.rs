@@ -66,3 +66,35 @@ fn test_diagnostics() {
         " }
     );
 }
+
+
+#[test]
+fn test_get_diagnostics_without_duplicates_different_files_same_span() {
+    let db_val = FilesDatabaseForTesting::default();
+    let file_a = FileLongId::Virtual(VirtualFile {
+        parent: None,
+        name: SmolStrId::from(&db_val, "file_a.sierra"),
+        content: SmolStrId::from(&db_val, "abcd\nefg.\n"),
+        code_mappings: [].into(),
+        kind: FileKind::Module,
+        original_item_removed: false,
+    })
+    .intern(&db_val);
+    let file_b = FileLongId::Virtual(VirtualFile {
+        parent: None,
+        name: SmolStrId::from(&db_val, "file_b.sierra"),
+        content: SmolStrId::from(&db_val, "abcd\nefg.\n"),
+        code_mappings: [].into(),
+        kind: FileKind::Module,
+        original_item_removed: false,
+    })
+    .intern(&db_val);
+
+    let mut diagnostics: DiagnosticsBuilder<'_, SimpleDiag<'_>> = DiagnosticsBuilder::default();
+    diagnostics.add(SimpleDiag { file_id: file_a });
+    diagnostics.add(SimpleDiag { file_id: file_a });
+    diagnostics.add(SimpleDiag { file_id: file_b });
+
+    let deduped = diagnostics.build().get_diagnostics_without_duplicates(&db_val);
+    assert_eq!(deduped, vec![SimpleDiag { file_id: file_a }, SimpleDiag { file_id: file_b }]);
+}
