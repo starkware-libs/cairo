@@ -267,6 +267,9 @@ impl StorageSlot<'_> {
 /// The maximal number of nested flattened structs followed by the storage analyzer.
 const MAX_FLATTENING_DEPTH: usize = 16;
 
+/// The maximal number of flattened structs followed by the storage analyzer for a single struct.
+const MAX_FLATTENED_STRUCTS: usize = 256;
+
 /// A slot used by a member of an analyzed storage struct.
 struct UsedSlot<'db> {
     slot: StorageSlot<'db>,
@@ -286,6 +289,10 @@ struct StorageStructMembers<'db> {
     flattened: Vec<ConcreteStructId<'db>>,
     /// The path in actual user code to the current member.
     path: Vec<SmolStrId<'db>>,
+    /// The number of structs flattened so far.
+    flattened_count: usize,
+    /// Whether some flattened struct was not followed, as a limit was reached.
+    truncated: bool,
 }
 
 impl<'db> StorageStructMembers<'db> {
@@ -301,9 +308,11 @@ impl<'db> StorageStructMembers<'db> {
         // An allow covers only the collisions within the flattened struct declaring it.
         let checked = &self.slots[..allow_scope.unwrap_or(self.slots.len())];
         let mut candidates = checked.iter().filter(|other| other.allow_scope.is_none());
+        // Equal entries may still have different keys, so only other slots have exact matches.
+        let has_exact_match = !matches!(slot, StorageSlot::Entries { .. });
         if let Some(existing) = candidates
             .clone()
-            .find(|other| other.slot == slot)
+            .find(|other| has_exact_match && other.slot == slot)
             .or_else(|| candidates.find(|other| slot.collides_with(&other.slot)))
         {
             diagnostics.push(PluginDiagnostic::warning(
@@ -382,6 +391,11 @@ fn member_analyze<'db>(
         paths_data.path.pop();
         return;
     }
+    // Skipping members with unresolved types, as these would have been reported previously.
+    if member.ty.is_missing(db) {
+        paths_data.path.pop();
+        return;
+    }
     let member_struct = match member.ty.long(db) {
         TypeLongId::Concrete(ConcreteTypeId::Struct(member_struct)) => Some(*member_struct),
         _ => None,
@@ -409,13 +423,35 @@ fn member_analyze<'db>(
         paths_data.path.pop();
         return;
     };
-    // Stopping on a struct flattened into itself, and on unbounded nesting of generic structs.
-    if paths_data.flattened.contains(&member_struct)
-        || paths_data.flattened.len() >= MAX_FLATTENING_DEPTH
-    {
+    // Stopping on a struct flattened into itself.
+    if paths_data.flattened.contains(&member_struct) {
         paths_data.path.pop();
         return;
     }
+    // Bounding the work on nested generic structs.
+    if paths_data.flattened.len() >= MAX_FLATTENING_DEPTH
+        || paths_data.flattened_count >= MAX_FLATTENED_STRUCTS
+    {
+        if !paths_data.truncated {
+            paths_data.truncated = true;
+            diagnostics.push(PluginDiagnostic::warning(
+                pointer_to_code,
+                format!(
+                    "The storage layout is too large to be fully checked for colliding paths, \
+                     stopped at `{}`.",
+                    paths_data.path.join(db, ".")
+                ),
+            ));
+        }
+        paths_data.path.pop();
+        return;
+    }
+    // An error here would have been reported previously.
+    let Ok(inner_members) = db.concrete_struct_members(member_struct) else {
+        paths_data.path.pop();
+        return;
+    };
+    paths_data.flattened_count += 1;
     let scope_start = paths_data.slots.len();
     let struct_allow_scope = allow_scope.or_else(|| {
         (member_struct.struct_id(db).has_attr_with_arg(db, ALLOW_ATTR, ALLOW_COLLIDING_PATHS_ATTR)
@@ -423,9 +459,7 @@ fn member_analyze<'db>(
         .then_some(scope_start)
     });
     paths_data.flattened.push(member_struct);
-    for (inner_member_name, inner_member) in
-        db.concrete_struct_members(member_struct).unwrap().iter()
-    {
+    for (inner_member_name, inner_member) in inner_members.iter() {
         let inner_allow_scope = struct_allow_scope.or_else(|| {
             inner_member
                 .id
