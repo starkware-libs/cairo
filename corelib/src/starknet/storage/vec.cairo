@@ -81,11 +81,11 @@
 //! }
 //! ```
 use core::ops::Range;
+use super::path::PathOf;
 use super::v1::{ReadVec, WriteVec};
 use super::{
-    Mutable, MutableVecTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathTrait,
-    StoragePathUpdateTrait, StoragePointer0Offset, StoragePointerReadAccess,
-    StoragePointerWriteAccess, VecTrait,
+    Mutable, StorageAsPointer, StoragePath, StoragePathTrait, StoragePathUpdateTrait,
+    StoragePointer0Offset, StoragePointerReadAccess, StoragePointerWriteAccess,
 };
 
 /// Trait for turning collection of values into an iterator over a specific range.
@@ -219,47 +219,22 @@ pub(crate) impl VecIntoIterRange<
     }
 }
 
-/// Implement `IntoIterRange` for any type that implements StorageAsPath into a storage path
-/// that implements VecTrait.
 impl PathableVecIntoIterRange<
     T,
     +Destruct<T>,
-    impl PathImpl: StorageAsPath<T>,
-    impl VecTraitImpl: VecTrait<StoragePath<PathImpl::Value>>,
+    impl PathImpl: PathOf<T>,
+    +Copy<PathImpl::Path>,
+    +Drop<PathImpl::Path>,
+    impl VecTraitImpl: VecAccess<PathImpl::Path>,
 > of IntoIterRange<T> {
-    type IntoIter =
-        VecIter<StoragePath<PathImpl::Value>, ReadVec<StoragePath<PathImpl::Value>, VecTraitImpl>>;
+    type IntoIter = VecIter<PathImpl::Path, VecTraitImpl>;
     #[inline]
     fn into_iter_range(self: T, range: Range<u64>) -> Self::IntoIter {
-        VecIter { current_index: range.into_iter(), vec: self.as_path() }
+        VecIter { current_index: range.into_iter(), vec: self.path() }
     }
     #[inline]
     fn into_iter_full_range(self: T) -> Self::IntoIter {
-        let vec = self.as_path();
-        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec }
-    }
-}
-
-/// Implement `IntoIterRange` for any type that implements StorageAsPath into a storage path
-/// that implements MutableVecTrait.
-impl PathableMutableVecIntoIterRange<
-    T,
-    +Destruct<T>,
-    impl PathImpl: StorageAsPath<T>,
-    impl MutVecTraitImpl: MutableVecTrait<StoragePath<PathImpl::Value>>,
-> of IntoIterRange<T> {
-    type IntoIter =
-        VecIter<
-            StoragePath<PathImpl::Value>, WriteVec<StoragePath<PathImpl::Value>, MutVecTraitImpl>,
-        >;
-    #[inline]
-    fn into_iter_range(self: T, range: Range<u64>) -> Self::IntoIter {
-        VecIter { current_index: range.into_iter(), vec: self.as_path() }
-    }
-    #[inline]
-    fn into_iter_full_range(self: T) -> Self::IntoIter {
-        let vec = self.as_path();
-        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec }
+        self.into_iter_range(0..core::num::traits::Bounded::MAX)
     }
 }
 
