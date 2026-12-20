@@ -445,8 +445,9 @@ fn member_analyze<'db>(
         );
     }
     paths_data.flattened.pop();
-    for used in &mut paths_data.slots[scope_start..] {
-        if used.allow_scope == Some(scope_start) {
+    // An inherited scope is still in effect for the rest of the struct declaring it.
+    if allow_scope.is_none() {
+        for used in &mut paths_data.slots[scope_start..] {
             used.allow_scope = None;
         }
     }

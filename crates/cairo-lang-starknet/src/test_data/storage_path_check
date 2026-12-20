@@ -1375,3 +1375,32 @@ warning[E2200]: Plugin diagnostic: The path `x` collides with existing path `m`.
  --> lib.cairo:9:9
     pub x: u64,
         ^
+
+//! > ==========================================================================
+
+//! > Test member colliding with an earlier allowed flat node of the same flattened node.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+#[starknet::storage_node]
+struct Inner {
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct Node {
+    #[allow(starknet::colliding_storage_paths)]
+    #[flat]
+    pub inner: Inner,
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct Outer {
+    #[flat]
+    pub node: Node,
+}
+
+//! > diagnostics
