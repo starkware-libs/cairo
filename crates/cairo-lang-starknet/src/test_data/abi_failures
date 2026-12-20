@@ -327,3 +327,141 @@ warning[E2200]: Plugin diagnostic: Failed to generate ABI: A contract constructo
  _____^
 |     fn constructor(self: @ContractState) {}
 |___________________________________________^
+
+//! > ==========================================================================
+
+//! > Test self recursive flat event.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::contract]
+mod C {
+    #[storage]
+    struct Storage {}
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    enum Event {
+        #[flat]
+        SelfEvt: Event,
+    }
+}
+
+//! > expected_error
+Event `test::C::Event` is recursive.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::Event` is recursive.
+ --> lib.cairo:9:9-10:22
+          #[flat]
+ _________^
+|         SelfEvt: Event,
+|______________________^
+
+error[E2052]: Recursive type "Event" has infinite size.
+ --> lib.cairo:9:9-10:22
+          #[flat]
+ _________^
+|         SelfEvt: Event,
+|______________________^
+
+//! > ==========================================================================
+
+//! > Test mutually recursive flat events.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::contract]
+mod C {
+    #[storage]
+    struct Storage {}
+
+    #[derive(Drop, starknet::Event)]
+    enum E1 {
+        #[flat]
+        B: E2,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    enum E2 {
+        #[flat]
+        A: E1,
+    }
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    enum Event {
+        #[flat]
+        First: E1,
+    }
+}
+
+//! > expected_error
+Event `test::C::E1` is recursive.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::E1` is recursive.
+ --> lib.cairo:14:9-15:13
+          #[flat]
+ _________^
+|         A: E1,
+|_____________^
+
+error[E2052]: Recursive type "E2" has infinite size.
+ --> lib.cairo:8:9-9:13
+          #[flat]
+ _________^
+|         B: E2,
+|_____________^
+
+error[E2052]: Recursive type "E1" has infinite size.
+ --> lib.cairo:14:9-15:13
+          #[flat]
+ _________^
+|         A: E1,
+|_____________^
+
+error[E2052]: Recursive type "E1" has infinite size.
+ --> lib.cairo:21:9-22:17
+          #[flat]
+ _________^
+|         First: E1,
+|_________________^
+
+//! > ==========================================================================
+
+//! > Test self recursive nested event.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::contract]
+mod C {
+    #[storage]
+    struct Storage {}
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    enum Event {
+        SelfEvt: Event,
+    }
+}
+
+//! > expected_error
+Event `test::C::Event` is recursive.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::Event` is recursive.
+ --> lib.cairo:9:9
+        SelfEvt: Event,
+        ^^^^^^^^^^^^^^
+
+error[E2052]: Recursive type "Event" has infinite size.
+ --> lib.cairo:9:9
+        SelfEvt: Event,
+        ^^^^^^^^^^^^^^
