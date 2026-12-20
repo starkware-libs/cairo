@@ -54,7 +54,7 @@
     "0x753332",
     "0x53746f7261676541646472657373",
     "0x53746f726167654261736541646472657373",
-    "0x31448060506164e4d1df7635613bacfbea8af9c3dc85ea9a55935292a4acddc",
+    "0x2ee74993171c9dc7a9c0af7d5f90eab0620a2af5b6ac2c5e7dba18f588aaaed",
     "0x1c",
     "0x53797374656d",
     "0x800000000000000300000000000000000000000000000003",
@@ -610,7 +610,7 @@
       ],
       [
         29,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::felt252>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::felt252>>"
       ],
       [
         30,
@@ -696,19 +696,19 @@
       ],
       [
         15,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::felt252>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::felt252>>>"
       ],
       [
         16,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::felt252>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::felt252>>>"
       ],
       [
         17,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::felt252>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::felt252>>>"
       ],
       [
         18,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::felt252>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::felt252>>>"
       ],
       [
         19,

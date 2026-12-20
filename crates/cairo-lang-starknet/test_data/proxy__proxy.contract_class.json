@@ -52,7 +52,7 @@
     "0x753332",
     "0x53746f7261676541646472657373",
     "0x53746f726167654261736541646472657373",
-    "0x38505b17f7c4bccab5e4fd6e901372801e71d30073ce54ce64fa68c6b7f0d39",
+    "0x3eccd1672332812668b3e9b6d9081afbf1a9c7b3d7aa411e8651a2613da5ae7",
     "0x16",
     "0x4761734275696c74696e",
     "0x39",
@@ -341,7 +341,7 @@
       ],
       [
         23,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>"
       ],
       [
         24,
@@ -363,19 +363,19 @@
       ],
       [
         3,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
       ],
       [
         4,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
       ],
       [
         5,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
       ],
       [
         6,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::class_hash::ClassHash>>"
       ],
       [
         7,
