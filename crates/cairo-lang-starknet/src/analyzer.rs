@@ -225,7 +225,7 @@ fn analyze_storage_struct<'db>(
             member,
             *member_name,
             paths_data,
-            &mut vec![],
+            None,
             member_ast.name(db).stable_ptr(db).untyped(),
             diagnostics,
         );
@@ -264,13 +264,28 @@ impl StorageSlot<'_> {
     }
 }
 
+/// The maximal number of nested flattened structs followed by the storage analyzer.
+const MAX_FLATTENING_DEPTH: usize = 16;
+
+/// A slot used by a member of an analyzed storage struct.
+struct UsedSlot<'db> {
+    slot: StorageSlot<'db>,
+    /// The path to the member in actual user code.
+    path: Vec<SmolStrId<'db>>,
+    /// The index of the first slot of the flattened struct allowing the collisions of this slot,
+    /// while that struct is still being flattened.
+    allow_scope: Option<usize>,
+}
+
 /// Helper for the storage analyzer.
 #[derive(Default)]
 struct StorageStructMembers<'db> {
-    /// The slots in actual storage, with their paths in actual user code.
-    slots: Vec<(StorageSlot<'db>, Vec<SmolStrId<'db>>)>,
+    /// The slots in actual storage.
+    slots: Vec<UsedSlot<'db>>,
     /// The structs being flattened on the path to the current member.
     flattened: Vec<ConcreteStructId<'db>>,
+    /// The path in actual user code to the current member.
+    path: Vec<SmolStrId<'db>>,
 }
 
 impl<'db> StorageStructMembers<'db> {
@@ -279,11 +294,17 @@ impl<'db> StorageStructMembers<'db> {
         db: &'db dyn Database,
         slot: StorageSlot<'db>,
         path_to_member: Vec<SmolStrId<'db>>,
+        allow_scope: Option<usize>,
         pointer_to_code: SyntaxStablePtrId<'db>,
         diagnostics: &mut Vec<PluginDiagnostic<'db>>,
     ) {
-        if let Some((_, existing_path)) =
-            self.slots.iter().find(|(other, _)| slot.collides_with(other))
+        // An allow covers only the collisions within the flattened struct declaring it.
+        let checked = &self.slots[..allow_scope.unwrap_or(self.slots.len())];
+        let mut candidates = checked.iter().filter(|other| other.allow_scope.is_none());
+        if let Some(existing) = candidates
+            .clone()
+            .find(|other| other.slot == slot)
+            .or_else(|| candidates.find(|other| slot.collides_with(&other.slot)))
         {
             diagnostics.push(PluginDiagnostic::warning(
                 pointer_to_code,
@@ -291,11 +312,11 @@ impl<'db> StorageStructMembers<'db> {
                     "The path `{}` collides with existing path `{}`. Fix or add \
                      `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` if intentional.",
                     path_to_member.join(db, "."),
-                    existing_path.join(db, ".")
+                    existing.path.join(db, ".")
                 ),
             ));
         }
-        self.slots.push((slot, path_to_member));
+        self.slots.push(UsedSlot { slot, path: path_to_member, allow_scope });
     }
 }
 
@@ -308,6 +329,9 @@ fn flat_collection_slot<'db>(
     if collection.struct_id(db) == storage.submodule("vec").struct_id("Vec") {
         // A `u64` index is never the hash of a member name.
         return StorageSlot::Entries { may_hit_names: false, uses_base: true };
+    }
+    if collection.struct_id(db) != storage.submodule("map").struct_id("Map") {
+        return StorageSlot::Entries { may_hit_names: true, uses_base: true };
     }
     let info = db.core_info();
     // Keys hashed as small felts are never the hash of a member name.
@@ -324,7 +348,8 @@ fn flat_collection_slot<'db>(
 /// This function is called recursively to analyze all the members of a struct.
 /// A member with no storage attribute is added to the `StorageStructMembers` struct by its name.
 /// A `flat` or `substorage` member of a storage struct type is recursively analyzed, with all the
-/// members of the struct that the member points to, skipping the ones allowing collisions.
+/// members of the struct that the member points to. Collisions allowed by that struct or by its
+/// members are ignored only among its own members, as given by `allow_scope`.
 /// Any other `flat` member is added as the slot it occupies in the analyzed struct itself.
 /// For example, if the path is:
 /// member1.member2.member3
@@ -336,11 +361,11 @@ fn member_analyze<'db>(
     member: &Member<'db>,
     member_name: SmolStrId<'db>,
     paths_data: &mut StorageStructMembers<'db>,
-    user_data_path: &mut Vec<SmolStrId<'db>>,
+    allow_scope: Option<usize>,
     pointer_to_code: SyntaxStablePtrId<'db>,
     diagnostics: &mut Vec<PluginDiagnostic<'db>>,
 ) {
-    user_data_path.push(member_name);
+    paths_data.path.push(member_name);
     let member_ast = member.id.stable_ptr(db).lookup(db);
     // Ignoring diagnostics as these would have been reported previously.
     let config = get_member_storage_config(db, &member_ast, &mut vec![]);
@@ -349,11 +374,12 @@ fn member_analyze<'db>(
         paths_data.handle(
             db,
             StorageSlot::Named(name),
-            user_data_path.clone(),
+            paths_data.path.clone(),
+            allow_scope,
             pointer_to_code,
             diagnostics,
         );
-        user_data_path.pop();
+        paths_data.path.pop();
         return;
     }
     let member_struct = match member.ty.long(db) {
@@ -372,41 +398,59 @@ fn member_analyze<'db>(
         } else {
             StorageSlot::Base
         };
-        paths_data.handle(db, slot, user_data_path.clone(), pointer_to_code, diagnostics);
-        user_data_path.pop();
+        paths_data.handle(
+            db,
+            slot,
+            paths_data.path.clone(),
+            allow_scope,
+            pointer_to_code,
+            diagnostics,
+        );
+        paths_data.path.pop();
         return;
     };
-    // Stopping on a struct flattened into itself, and on a struct allowing its collisions.
+    // Stopping on a struct flattened into itself, and on unbounded nesting of generic structs.
     if paths_data.flattened.contains(&member_struct)
-        || member_struct.struct_id(db).has_attr_with_arg(db, ALLOW_ATTR, ALLOW_COLLIDING_PATHS_ATTR)
-            == Ok(true)
+        || paths_data.flattened.len() >= MAX_FLATTENING_DEPTH
     {
-        user_data_path.pop();
+        paths_data.path.pop();
         return;
     }
+    let scope_start = paths_data.slots.len();
+    let struct_allow_scope = allow_scope.or_else(|| {
+        (member_struct.struct_id(db).has_attr_with_arg(db, ALLOW_ATTR, ALLOW_COLLIDING_PATHS_ATTR)
+            == Ok(true))
+        .then_some(scope_start)
+    });
     paths_data.flattened.push(member_struct);
     for (inner_member_name, inner_member) in
         db.concrete_struct_members(member_struct).unwrap().iter()
     {
-        if inner_member.id.stable_ptr(db).lookup(db).has_attr_with_arg(
-            db,
-            ALLOW_ATTR,
-            ALLOW_COLLIDING_PATHS_ATTR,
-        ) {
-            continue;
-        }
+        let inner_allow_scope = struct_allow_scope.or_else(|| {
+            inner_member
+                .id
+                .stable_ptr(db)
+                .lookup(db)
+                .has_attr_with_arg(db, ALLOW_ATTR, ALLOW_COLLIDING_PATHS_ATTR)
+                .then_some(scope_start)
+        });
         member_analyze(
             db,
             inner_member,
             *inner_member_name,
             paths_data,
-            user_data_path,
+            inner_allow_scope,
             pointer_to_code,
             diagnostics,
         );
     }
     paths_data.flattened.pop();
-    user_data_path.pop();
+    for used in &mut paths_data.slots[scope_start..] {
+        if used.allow_scope == Some(scope_start) {
+            used.allow_scope = None;
+        }
+    }
+    paths_data.path.pop();
 }
 
 /// Adds diagnostics for an enum deriving `starknet::Store`.

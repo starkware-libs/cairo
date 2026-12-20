@@ -1075,3 +1075,303 @@ mod contract {
 }
 
 //! > diagnostics
+
+//! > ==========================================================================
+
+//! > Test flattened node allowing its collisions colliding with a parent member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::storage_node]
+#[allow(starknet::colliding_storage_paths)]
+struct Lib {
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct User {
+    pub a: felt252,
+    #[flat]
+    pub lib: Lib,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `lib.a` collides with existing path `a`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub lib: Lib,
+        ^^^
+
+//! > ==========================================================================
+
+//! > Test allowed member of a flattened node colliding with a parent member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::storage_node]
+struct Lib {
+    #[allow(starknet::colliding_storage_paths)]
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct User {
+    pub a: felt252,
+    #[flat]
+    pub lib: Lib,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `lib.a` collides with existing path `a`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub lib: Lib,
+        ^^^
+
+//! > ==========================================================================
+
+//! > Test parent member colliding with an allowed member of a flattened node.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::storage_node]
+struct Lib {
+    #[allow(starknet::colliding_storage_paths)]
+    pub a: felt252,
+}
+
+#[starknet::storage_node]
+struct User {
+    #[flat]
+    pub lib: Lib,
+    pub a: felt252,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `a` collides with existing path `lib.a`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub a: felt252,
+        ^
+
+//! > ==========================================================================
+
+//! > Test generic storage node flattened into a growing instance of itself.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::storage_node]
+struct Wrapper<T, impl Valid: starknet::storage::ValidStorageTypeTrait<T>> {
+    #[flat]
+    pub inner: T,
+}
+
+#[starknet::storage_node]
+struct Node<T> {
+    pub x: felt252,
+    #[flat]
+    pub next: Wrapper<Node<(T,)>>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Wrapper<Node<(T,)>>,
+        ^^^^
+
+//! > ==========================================================================
+
+//! > Test generic storage node flattened into a growing wrapped instance of itself.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::storage_node]
+struct Wrapper<T, impl Valid: starknet::storage::ValidStorageTypeTrait<T>> {
+    #[flat]
+    pub inner: T,
+}
+
+#[starknet::storage_node]
+struct Grow<T, impl Valid: starknet::storage::ValidStorageTypeTrait<T>> {
+    pub x: felt252,
+    #[flat]
+    pub next: Grow<Wrapper<T>>,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.x` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:11:9
+    pub next: Grow<Wrapper<T>>,
+        ^^^^
+
+//! > ==========================================================================
+
+//! > Test renamed member reported against the member of the same name.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+use starknet::storage::Map;
+
+#[starknet::storage_node]
+struct Node {
+    #[flat]
+    pub m: Map<(felt252, felt252), felt252>,
+    pub x: felt252,
+    #[rename("x")]
+    pub y: felt252,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `x` collides with existing path `m`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:7:9
+    pub x: felt252,
+        ^
+
+warning[E2200]: Plugin diagnostic: The path `y` collides with existing path `x`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:9:9
+    pub y: felt252,
+        ^
+
+//! > ==========================================================================
+
+//! > Test flat custom phantom collection next to a named member.
+
+//! > test_runner_name
+test_plugin_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[phantom]
+struct Custom<V> {}
+
+#[starknet::storage_node]
+struct Node {
+    #[allow(starknet::invalid_storage_member_types)]
+    #[flat]
+    pub m: Custom<u64>,
+    pub x: u64,
+}
+
+//! > diagnostics
+warning[E2200]: Plugin diagnostic: The path `x` collides with existing path `m`. Fix or add `#[allow(starknet::colliding_storage_paths)]` if intentional.
+ --> lib.cairo:9:9
+    pub x: u64,
+        ^
