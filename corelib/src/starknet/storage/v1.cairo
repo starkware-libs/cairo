@@ -11,7 +11,8 @@ pub use storage_node::{StorageNode, StorageNodeMut};
 pub use super::path::{StorageNodeDeref, StorageNodeMutDeref};
 
 mod vec;
-pub use vec::{MutableVecTrait, VecTrait};
+pub use vec::{MutableVecTrait, VecIter, VecTrait};
+pub(crate) use vec::{ReadVec, WriteVec};
 
 /// The hash state of a storage path.
 pub(crate) type StoragePathHashState = core::pedersen::HashState;
