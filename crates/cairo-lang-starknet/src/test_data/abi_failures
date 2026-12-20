@@ -350,16 +350,9 @@ mod C {
 }
 
 //! > expected_error
-Event `test::C::Event` is recursive.
+Semantic error
 
 //! > expected_diagnostics
-warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::Event` is recursive.
- --> lib.cairo:9:9-10:22
-          #[flat]
- _________^
-|         SelfEvt: Event,
-|______________________^
-
 error[E2052]: Recursive type "Event" has infinite size.
  --> lib.cairo:9:9-10:22
           #[flat]
@@ -401,16 +394,9 @@ mod C {
 }
 
 //! > expected_error
-Event `test::C::E1` is recursive.
+Semantic error
 
 //! > expected_diagnostics
-warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::E1` is recursive.
- --> lib.cairo:14:9-15:13
-          #[flat]
- _________^
-|         A: E1,
-|_____________^
-
 error[E2052]: Recursive type "E2" has infinite size.
  --> lib.cairo:8:9-9:13
           #[flat]
@@ -453,14 +439,9 @@ mod C {
 }
 
 //! > expected_error
-Event `test::C::Event` is recursive.
+Semantic error
 
 //! > expected_diagnostics
-warning[E2200]: Plugin diagnostic: Failed to generate ABI: Event `test::C::Event` is recursive.
- --> lib.cairo:9:9
-        SelfEvt: Event,
-        ^^^^^^^^^^^^^^
-
 error[E2052]: Recursive type "Event" has infinite size.
  --> lib.cairo:9:9
         SelfEvt: Event,
