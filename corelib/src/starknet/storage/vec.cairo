@@ -81,6 +81,7 @@
 //! }
 //! ```
 use core::ops::Range;
+use super::v1::{ReadVec, WriteVec};
 use super::{
     Mutable, MutableVecTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathTrait,
     StoragePathUpdateTrait, StoragePointer0Offset, StoragePointerReadAccess,
@@ -174,35 +175,33 @@ pub(crate) fn pop<T, +Drop<T>, +starknet::Store<T>>(
     Some(last_element)
 }
 
-pub impl VecIndexView<
-    VecT, impl VecImpl: VecTrait<VecT>, +Copy<VecT>,
-> of core::ops::IndexView<VecT, u64> {
-    type Target = StoragePath<VecImpl::ElementType>;
-    fn index(self: @VecT, index: u64) -> Self::Target {
-        (*self).at(index)
-    }
+/// Indexing and iteration call the public vector traits so custom implementations work too.
+pub(crate) trait VecAccess<T> {
+    type Item;
+    fn get(vec: T, index: u64) -> Option<Self::Item>;
+    fn at(vec: T, index: u64) -> Self::Item;
 }
 
-pub impl MutableVecIndexView<
-    VecT, impl VecImpl: MutableVecTrait<VecT>, +Copy<VecT>,
+pub(crate) impl VecIndexView<
+    VecT, impl VecImpl: VecAccess<VecT>, +Copy<VecT>,
 > of core::ops::IndexView<VecT, u64> {
-    type Target = StoragePath<Mutable<VecImpl::ElementType>>;
+    type Target = VecImpl::Item;
     fn index(self: @VecT, index: u64) -> Self::Target {
-        (*self).at(index)
+        VecImpl::at(*self, index)
     }
 }
 
 /// An iterator struct over a `Vec` in storage.
 #[derive(Drop)]
-pub struct VecIter<T, impl VecTraitImpl: VecTrait<T>> {
+pub struct VecIter<T, impl VecTraitImpl: VecAccess<T>> {
     vec: T,
     current_index: IntoIterator::<crate::ops::Range<u64>>::IntoIter,
 }
 
-impl VecIterator<T, impl VecTraitImpl: VecTrait<T>, +Drop<T>, +Copy<T>> of Iterator<VecIter<T>> {
-    type Item = StoragePath<VecTraitImpl::ElementType>;
+impl VecIterator<T, impl VecTraitImpl: VecAccess<T>, +Drop<T>, +Copy<T>> of Iterator<VecIter<T>> {
+    type Item = VecTraitImpl::Item;
     fn next(ref self: VecIter<T>) -> Option<Self::Item> {
-        self.vec.get(self.current_index.next()?)
+        VecTraitImpl::get(self.vec, self.current_index.next()?)
     }
 }
 
@@ -210,7 +209,7 @@ impl VecIterator<T, impl VecTraitImpl: VecTrait<T>, +Drop<T>, +Copy<T>> of Itera
 pub impl VecIntoIterRange<
     T, impl VecTraitImpl: VecTrait<StoragePath<Vec<T>>>,
 > of IntoIterRange<StoragePath<Vec<T>>> {
-    type IntoIter = VecIter<StoragePath<Vec<T>>, VecTraitImpl>;
+    type IntoIter = VecIter<StoragePath<Vec<T>>, ReadVec<StoragePath<Vec<T>>, VecTraitImpl>>;
     #[inline]
     fn into_iter_range(self: StoragePath<Vec<T>>, range: Range<u64>) -> Self::IntoIter {
         VecIter { current_index: range.into_iter(), vec: self }
@@ -229,7 +228,8 @@ impl PathableVecIntoIterRange<
     impl PathImpl: StorageAsPath<T>,
     impl VecTraitImpl: VecTrait<StoragePath<PathImpl::Value>>,
 > of IntoIterRange<T> {
-    type IntoIter = VecIter<StoragePath<PathImpl::Value>, VecTraitImpl>;
+    type IntoIter =
+        VecIter<StoragePath<PathImpl::Value>, ReadVec<StoragePath<PathImpl::Value>, VecTraitImpl>>;
     #[inline]
     fn into_iter_range(self: T, range: Range<u64>) -> Self::IntoIter {
         VecIter { current_index: range.into_iter(), vec: self.as_path() }
@@ -241,36 +241,21 @@ impl PathableVecIntoIterRange<
     }
 }
 
-/// An iterator struct over a `Mutable<Vec>` in storage.
-#[derive(Drop)]
-struct MutableVecIter<T, impl MutVecTraitImpl: MutableVecTrait<T>> {
-    vec: T,
-    current_index: IntoIterator::<crate::ops::Range<u64>>::IntoIter,
-}
-
-impl MutableVecIterator<
-    T, +Drop<T>, +Copy<T>, impl MutVecTraitImpl: MutableVecTrait<T>,
-> of Iterator<MutableVecIter<T>> {
-    type Item = StoragePath<Mutable<MutVecTraitImpl::ElementType>>;
-    fn next(ref self: MutableVecIter<T>) -> Option<Self::Item> {
-        self.vec.get(self.current_index.next()?)
-    }
-}
-
 // Implement `IntoIterRange` for `StoragePath<Mutable<Vec<T>>>`
 pub impl MutableVecIntoIterRange<
     T, impl MutVecTraitImpl: MutableVecTrait<StoragePath<Mutable<Vec<T>>>>,
 > of IntoIterRange<StoragePath<Mutable<Vec<T>>>> {
-    type IntoIter = MutableVecIter<StoragePath<Mutable<Vec<T>>>, MutVecTraitImpl>;
+    type IntoIter =
+        VecIter<
+            StoragePath<Mutable<Vec<T>>>, WriteVec<StoragePath<Mutable<Vec<T>>>, MutVecTraitImpl>,
+        >;
     #[inline]
     fn into_iter_range(self: StoragePath<Mutable<Vec<T>>>, range: Range<u64>) -> Self::IntoIter {
-        MutableVecIter { current_index: range.into_iter(), vec: self }
+        VecIter { current_index: range.into_iter(), vec: self }
     }
     #[inline]
     fn into_iter_full_range(self: StoragePath<Mutable<Vec<T>>>) -> Self::IntoIter {
-        MutableVecIter {
-            current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec: self,
-        }
+        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec: self }
     }
 }
 
@@ -282,15 +267,18 @@ impl PathableMutableVecIntoIterRange<
     impl PathImpl: StorageAsPath<T>,
     impl MutVecTraitImpl: MutableVecTrait<StoragePath<PathImpl::Value>>,
 > of IntoIterRange<T> {
-    type IntoIter = MutableVecIter<StoragePath<PathImpl::Value>, MutVecTraitImpl>;
+    type IntoIter =
+        VecIter<
+            StoragePath<PathImpl::Value>, WriteVec<StoragePath<PathImpl::Value>, MutVecTraitImpl>,
+        >;
     #[inline]
     fn into_iter_range(self: T, range: Range<u64>) -> Self::IntoIter {
-        MutableVecIter { current_index: range.into_iter(), vec: self.as_path() }
+        VecIter { current_index: range.into_iter(), vec: self.as_path() }
     }
     #[inline]
     fn into_iter_full_range(self: T) -> Self::IntoIter {
         let vec = self.as_path();
-        MutableVecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec }
+        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec }
     }
 }
 
