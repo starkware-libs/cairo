@@ -387,3 +387,27 @@ impl PathableMutableVecImpl<
         self.as_path().pop()
     }
 }
+
+
+/// An iterator over a `Vec` in storage.
+pub type VecIter<T, impl VecTraitImpl: VecTrait<T>> = vec::VecIter<T, ReadVec<T, VecTraitImpl>>;
+
+pub(crate) impl ReadVec<T, impl V: VecTrait<T>> of vec::VecAccess<T> {
+    type Item = StoragePath<V::ElementType>;
+    fn get(vec: T, index: u64) -> Option<Self::Item> {
+        V::get(vec, index)
+    }
+    fn at(vec: T, index: u64) -> Self::Item {
+        V::at(vec, index)
+    }
+}
+
+pub(crate) impl WriteVec<T, impl V: MutableVecTrait<T>> of vec::VecAccess<T> {
+    type Item = StoragePath<Mutable<V::ElementType>>;
+    fn get(vec: T, index: u64) -> Option<Self::Item> {
+        V::get(vec, index)
+    }
+    fn at(vec: T, index: u64) -> Self::Item {
+        V::at(vec, index)
+    }
+}

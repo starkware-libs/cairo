@@ -163,8 +163,9 @@ mod v1;
 pub use v1::{
     FlattenedStorage, MutableVecTrait, PendingStoragePath, PendingStoragePathTrait, StorageAsPath,
     StorageBase, StorageNode, StorageNodeDeref, StorageNodeMut, StorageNodeMutDeref, StoragePath,
-    StoragePathEntry, StoragePathMutableConversion, StorageTrait, StorageTraitMut, VecTrait,
+    StoragePathEntry, StoragePathMutableConversion, StorageTrait, StorageTraitMut, VecIter,
+    VecTrait,
 };
 
 mod vec;
-pub use vec::{IntoIterRange, Vec, VecIter};
+pub use vec::{IntoIterRange, Vec};
