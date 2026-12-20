@@ -84,7 +84,7 @@ use core::ops::Range;
 use super::{
     Mutable, MutableVecTrait, StorageAsPath, StorageAsPointer, StoragePath,
     StoragePathMutableConversion, StoragePathTrait, StoragePathUpdateTrait, StoragePointer0Offset,
-    StoragePointerReadAccess, StoragePointerWriteAccess, VecTrait,
+    StoragePointerReadAccess, StoragePointerWriteAccess, VecTrait, vec,
 };
 
 /// Trait for turning collection of values into an iterator over a specific range.
@@ -124,22 +124,66 @@ impl MutableVecAsPointer<T> of StorageAsPointer<StoragePath<Mutable<Vec<T>>>> {
     }
 }
 
+/// The path of an element inherits the vector's mutability.
+pub(crate) trait VecInfo<T> {
+    type Element;
+}
+
+impl VecInfoImpl<T> of VecInfo<Vec<T>> {
+    type Element = T;
+}
+
+impl MutableVecInfoImpl<T> of VecInfo<Mutable<Vec<T>>> {
+    type Element = Mutable<T>;
+}
+
+pub(crate) fn get<T, impl V: VecInfo<T>, +StoragePointerReadAccess<StoragePath<T>>[Value: u64]>(
+    vec: StoragePath<T>, index: u64,
+) -> Option<StoragePath<V::Element>> {
+    let vec_len: u64 = vec.read();
+    if index < vec_len {
+        Some(vec.update(index))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn at<T, impl V: VecInfo<T>, +StoragePointerReadAccess<StoragePath<T>>[Value: u64]>(
+    vec: StoragePath<T>, index: u64,
+) -> StoragePath<V::Element> {
+    assert!(index < vec.read(), "Index out of bounds");
+    vec.update(index)
+}
+
+pub(crate) fn pop<T, +Drop<T>, +starknet::Store<T>>(
+    vec: StoragePath<Mutable<Vec<T>>>,
+) -> Option<T> {
+    let len_ptr = vec.as_ptr();
+    let vec_len: u64 = len_ptr.read();
+    if vec_len == 0 {
+        return None;
+    }
+    let entry: StoragePath<Mutable<T>> = vec.update(vec_len - 1);
+    let last_element = entry.read();
+    // Remove the element's data from the storage.
+    let entry_ptr = entry.as_ptr();
+    starknet::SyscallResultTrait::unwrap_syscall(
+        starknet::Store::<T>::scrub(0, entry_ptr.__storage_pointer_address__, 0),
+    );
+    len_ptr.write(vec_len - 1);
+    Some(last_element)
+}
+
 /// Implement `VecTrait` for `StoragePath<Vec<T>>`.
 pub(crate) impl VecImpl<T> of VecTrait<StoragePath<Vec<T>>> {
     type ElementType = T;
 
     fn get(self: StoragePath<Vec<T>>, index: u64) -> Option<StoragePath<T>> {
-        let vec_len = self.len();
-        if index < vec_len {
-            Some(self.update(index))
-        } else {
-            None
-        }
+        vec::get(self, index)
     }
 
     fn at(self: StoragePath<Vec<T>>, index: u64) -> StoragePath<T> {
-        assert!(index < self.len(), "Index out of bounds");
-        self.update(index)
+        vec::at(self, index)
     }
 
     fn len(self: StoragePath<Vec<T>>) -> u64 {
@@ -152,17 +196,11 @@ pub(crate) impl MutableVecImpl<T> of MutableVecTrait<StoragePath<Mutable<Vec<T>>
     type ElementType = T;
 
     fn get(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> Option<StoragePath<Mutable<T>>> {
-        let vec_len = self.len();
-        if index < vec_len {
-            Some(self.update(index))
-        } else {
-            None
-        }
+        vec::get(self, index)
     }
 
     fn at(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> StoragePath<Mutable<T>> {
-        assert!(index < self.len(), "Index out of bounds");
-        self.update(index)
+        vec::at(self, index)
     }
 
     fn len(self: StoragePath<Mutable<Vec<T>>>) -> u64 {
@@ -184,22 +222,7 @@ pub(crate) impl MutableVecImpl<T> of MutableVecTrait<StoragePath<Mutable<Vec<T>>
     fn pop<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
         self: StoragePath<Mutable<Vec<T>>>,
     ) -> Option<Self::ElementType> {
-        let len_ptr = self.as_ptr();
-        let vec_len: u64 = len_ptr.read();
-        if vec_len == 0 {
-            return None;
-        }
-        let entry: StoragePath<Mutable<T>> = self.update(vec_len - 1);
-        let last_element = entry.read();
-        // Remove the element's data from the storage.
-        let entry_ptr = entry.as_ptr();
-        starknet::SyscallResultTrait::unwrap_syscall(
-            starknet::Store::<
-                Self::ElementType,
-            >::scrub(0, entry_ptr.__storage_pointer_address__, 0),
-        );
-        len_ptr.write(vec_len - 1);
-        Some(last_element)
+        vec::pop(self)
     }
 }
 
