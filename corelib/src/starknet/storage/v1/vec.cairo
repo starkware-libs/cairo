@@ -1,5 +1,9 @@
-use starknet::storage::vec::{MutableVecImpl, VecImpl};
-use super::{Mutable, StorageAsPath, StoragePath};
+use starknet::storage::path::StoragePathUpdateTrait;
+use starknet::storage::vec::{MutableVecAsPointer, VecAsPointer};
+use starknet::storage::{
+    StorageAsPointer, StoragePointerReadAccess, StoragePointerWriteAccess, Vec, vec,
+};
+use super::{Mutable, StorageAsPath, StoragePath, StoragePathMutableConversion};
 
 /// Provides read-only access to elements in a storage [`starknet::storage::Vec`].
 ///
@@ -68,6 +72,23 @@ pub trait VecTrait<T> {
     /// }
     /// ```
     fn len(self: T) -> u64;
+}
+
+/// Implement `VecTrait` for `StoragePath<Vec<T>>`.
+impl VecImpl<T> of VecTrait<StoragePath<Vec<T>>> {
+    type ElementType = T;
+
+    fn get(self: StoragePath<Vec<T>>, index: u64) -> Option<StoragePath<T>> {
+        vec::get(self, index)
+    }
+
+    fn at(self: StoragePath<Vec<T>>, index: u64) -> StoragePath<T> {
+        vec::at(self, index)
+    }
+
+    fn len(self: StoragePath<Vec<T>>) -> u64 {
+        self.as_ptr().read()
+    }
 }
 
 /// Implement `VecTrait` for any type that implements `StorageAsPath` into a storage path
@@ -291,6 +312,41 @@ pub trait MutableVecTrait<T> {
     fn pop<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
         self: T,
     ) -> Option<Self::ElementType>;
+}
+
+/// Implement `MutableVecTrait` for `StoragePath<Mutable<Vec<T>>>`.
+impl MutableVecImpl<T> of MutableVecTrait<StoragePath<Mutable<Vec<T>>>> {
+    type ElementType = T;
+
+    fn get(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> Option<StoragePath<Mutable<T>>> {
+        vec::get(self, index)
+    }
+
+    fn at(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> StoragePath<Mutable<T>> {
+        vec::at(self, index)
+    }
+
+    fn len(self: StoragePath<Mutable<Vec<T>>>) -> u64 {
+        self.as_non_mut().len()
+    }
+
+    fn allocate(self: StoragePath<Mutable<Vec<T>>>) -> StoragePath<Mutable<T>> {
+        let vec_len = self.len();
+        self.as_ptr().write(vec_len + 1);
+        self.update(vec_len)
+    }
+
+    fn push<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
+        self: StoragePath<Mutable<Vec<T>>>, value: Self::ElementType,
+    ) {
+        self.allocate().write(value);
+    }
+
+    fn pop<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
+        self: StoragePath<Mutable<Vec<T>>>,
+    ) -> Option<Self::ElementType> {
+        vec::pop(self)
+    }
 }
 
 /// Implement `MutableVecTrait` for any type that implements StorageAsPath into a storage
