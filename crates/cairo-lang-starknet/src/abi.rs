@@ -14,7 +14,10 @@ use cairo_lang_semantic::items::module::ModuleSemantic;
 use cairo_lang_semantic::items::structure::StructSemantic;
 use cairo_lang_semantic::items::trt::TraitSemantic;
 use cairo_lang_semantic::keyword::SELF_PARAM_KW;
-use cairo_lang_semantic::types::{ConcreteEnumLongId, ConcreteStructLongId, get_impl_at_context};
+use cairo_lang_semantic::types::{
+    ConcreteEnumLongId, ConcreteStructLongId, TypeSizeInformation, TypesSemantic,
+    get_impl_at_context,
+};
 use cairo_lang_semantic::{
     ConcreteTraitLongId, ConcreteTypeId, GenericArgumentId, GenericParam, Mutability, Signature,
     TypeId, TypeLongId,
@@ -89,10 +92,6 @@ pub struct AbiBuilder<'db> {
     /// Used to avoid redundancy, as well as preventing enum events from repeating selectors.
     event_info: UnorderedHashMap<TypeId<'db>, EventInfo>,
 
-    /// The events that are currently being added to the abi.
-    /// Used to detect recursive events, which would otherwise be expanded endlessly.
-    events_in_progress: UnorderedHashSet<TypeId<'db>>,
-
     /// List of entry point names that were included in the abi.
     /// Used to avoid duplication.
     entry_points: UnorderedHashMap<String, EntryPointInfo<'db>>,
@@ -116,7 +115,6 @@ impl<'db> AbiBuilder<'db> {
             abi_items: Default::default(),
             types: Default::default(),
             event_info: Default::default(),
-            events_in_progress: Default::default(),
             entry_points: Default::default(),
             ctor: None,
             errors: Vec::new(),
@@ -574,24 +572,12 @@ impl<'db> AbiBuilder<'db> {
             // The event was handled previously.
             return Ok(());
         }
-        if !self.events_in_progress.insert(type_id) {
-            return Err(ABIError::RecursiveEvent {
-                event: type_id.format(self.db),
-                source_ptr: source,
-            });
+        // Event fields are contained directly, so a recursive event always has an infinite size.
+        // This is already reported as a semantic error, and expanding the event would never end.
+        if self.db.type_size_info(type_id) == Ok(TypeSizeInformation::Infinite) {
+            return Err(ABIError::SemanticError);
         }
-        let result = self.add_new_event(type_id, source);
-        self.events_in_progress.remove(&type_id);
-        result
-    }
 
-    /// Adds an event that was not handled previously to the ABI.
-    /// Should only be called through [Self::add_event], which guards against recursive events.
-    fn add_new_event(
-        &mut self,
-        type_id: TypeId<'db>,
-        source: Source<'db>,
-    ) -> Result<(), ABIError<'db>> {
         let concrete = try_extract_matches!(type_id.long(self.db), TypeLongId::Concrete)
             .ok_or(ABIError::UnexpectedType)?;
         let (event_kind, source) = match fetch_event_data(self.db, type_id)
@@ -911,8 +897,6 @@ pub enum ABIError<'db> {
     EventNotDerived(Source<'db>),
     #[error("Event `{event}` has duplicate selector `{selector}`.")]
     EventSelectorDuplication { event: String, selector: String, source_ptr: Source<'db> },
-    #[error("Event `{event}` is recursive.")]
-    RecursiveEvent { event: String, source_ptr: Source<'db> },
     #[error("Interfaces must have exactly one generic parameter.")]
     ExpectedOneGenericParam(Source<'db>),
     #[error("Contracts must have only one constructor.")]
@@ -967,7 +951,6 @@ impl<'db> ABIError<'db> {
             ABIError::EntrypointMustHaveSelf => None,
             ABIError::EventNotDerived(source)
             | ABIError::EventSelectorDuplication { source_ptr: source, .. }
-            | ABIError::RecursiveEvent { source_ptr: source, .. }
             | ABIError::EventMustBeEnum(source)
             | ABIError::EventWithGenericParams(source)
             | ABIError::ExpectedOneGenericParam(source)
