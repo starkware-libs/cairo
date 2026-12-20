@@ -247,3 +247,93 @@ Statements:
   (v11: core::RangeCheck, v12: core::gas::GasBuiltin, v13: core::panics::PanicResult::<(core::felt252,)>) <- test::a::ping(v0, v8, v10)
 End:
   Return(v11, v12, v13)
+
+//! > ==========================================================================
+
+//! > Test nopanic mutually recursive default trait methods.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+trait A<T> {
+    fn f(x: felt252) -> felt252 nopanic {
+        Self::g(x)
+    }
+
+    fn g(x: felt252) -> felt252 nopanic {
+        Self::f(x)
+    }
+}
+
+impl AFelt of A<felt252> {}
+
+#[target_function]
+fn main() -> felt252 {
+    A::<felt252>::f(1_felt252)
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:2:5-4:5
+      fn f(x: felt252) -> felt252 nopanic {
+ _____^
+|         Self::g(x)
+|     }
+|_____^
+
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:6:5-8:5
+      fn g(x: felt252) -> felt252 nopanic {
+ _____^
+|         Self::f(x)
+|     }
+|_____^
+
+//! > lowering_flat
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > ==========================================================================
+
+//! > Test nopanic recursive default trait method with withdraw gas.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+trait A<T> {
+    fn f(
+        x: felt252, costs: core::gas::BuiltinCosts,
+    ) -> felt252 nopanic {
+        match core::gas::withdraw_gas_all(costs) {
+            Some(_) => Self::g(x, costs),
+            None => 0,
+        }
+    }
+
+    fn g(x: felt252, costs: core::gas::BuiltinCosts) -> felt252 nopanic {
+        Self::f(x, costs)
+    }
+}
+
+impl AFelt of A<felt252> {}
+
+#[target_function]
+fn main(costs: core::gas::BuiltinCosts) -> felt252 {
+    A::<felt252>::f(1_felt252, costs)
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::gas::BuiltinCosts
+blk0 (root):
+Statements:
+  (v3: core::felt252) <- 1
+  (v4: core::RangeCheck, v5: core::gas::GasBuiltin, v6: core::felt252) <- test::AFelt::f(v0, v1, v3, v2)
+End:
+  Return(v4, v5, v6)
