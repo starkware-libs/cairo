@@ -67,16 +67,16 @@ pub fn test_abi(
         .iter()
         .find(|submodule| submodule.has_attr(db, CONTRACT_ATTR).unwrap())
         .expect("No starknet::contract found in input code.");
-    let abi = AbiBuilder::from_submodule(db, *contract_submodule, BuilderConfig::default())
+    let abi = AbiBuilder::from_submodule(db, *contract_submodule, Default::default())
         .expect("No basic errors")
         .finalize()
-        .expect("No ABI errors");
+        .expect("ABI generation failed");
 
     let test_error = verify_diagnostics_expectation(args, &diagnostics);
 
     TestRunnerResult {
         outputs: OrderedHashMap::from([
-            ("abi".into(), serde_json::to_string_pretty(&abi).unwrap()),
+            ("expected_abi".into(), abi.json()),
             ("expected_diagnostics".into(), diagnostics),
         ]),
         error: test_error,

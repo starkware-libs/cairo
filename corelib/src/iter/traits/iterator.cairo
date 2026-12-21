@@ -1,7 +1,7 @@
 use crate::iter::adapters::zip::zipped_iterator;
 use crate::iter::adapters::{
-    Chain, Enumerate, Filter, Map, Peekable, Take, Zip, chained_iterator, enumerated_iterator,
-    filter_iterator, mapped_iterator, peekable_iterator, take_iterator,
+    Chain, Copied, Enumerate, Filter, Map, Peekable, Take, Zip, chained_iterator, copied_iterator,
+    enumerated_iterator, filter_iterator, mapped_iterator, peekable_iterator, take_iterator,
 };
 use crate::iter::traits::{Product, Sum};
 use crate::metaprogramming::TypeEqual;
@@ -55,18 +55,12 @@ pub trait Iterator<T> {
     ///
     /// [`next`]: Iterator::next
     ///
-    /// # Overflow Behavior
-    ///
-    /// The method does no guarding against overflows, so counting elements of
-    /// an iterator with more than [`Bounded::<usize>::MAX`] elements either produces the
-    /// wrong result or panics.
-    ///
-    /// [`Bounded::<usize>::MAX`]: core::num::traits::Bounded
-    ///
     /// # Panics
     ///
-    /// This function might panic if the iterator has more than [`Bounded::<usize>::MAX`]
-    /// elements.
+    /// The default implementation panics if the number of elements exceeds
+    /// [`Bounded::<usize>::MAX`].
+    ///
+    /// [`Bounded::<usize>::MAX`]: core::num::traits::Bounded
     ///
     /// # Examples
     ///
@@ -262,16 +256,9 @@ pub trait Iterator<T> {
     ///
     /// `enumerate()` keeps its count as a [`usize`].
     ///
-    /// # Overflow Behavior
-    ///
-    /// The method does no guarding against overflows, so enumerating more than
-    /// `Bounded::<usize>::MAX` elements will always panic.
-    ///
-    /// [`Bounded`]: core::num::traits::Bounded
-    ///
     /// # Panics
     ///
-    /// The returned iterator will panic if the to-be-returned index overflows a `usize`.
+    /// Panics if more than `Bounded::<usize>::MAX` elements are enumerated.
     ///
     /// # Examples
     ///
@@ -841,5 +828,29 @@ pub trait Iterator<T> {
         self: T, other: U,
     ) -> Chain<T, IntoIterU::IntoIter> {
         chained_iterator(self, other.into_iter())
+    }
+
+    /// Creates an iterator which copies all of its elements.
+    ///
+    /// This is useful when you have an iterator over `@T`, but you need an
+    /// iterator over `T`, where `T` implements [`Copy`].
+    ///
+    /// # Examples
+    ///
+    /// Basic usage:
+    ///
+    /// ```
+    /// let a = array![1, 2, 3];
+    ///
+    /// let v: Array<felt252> = a.span().into_iter().copied().collect();
+    ///
+    /// assert_eq!(v, array![1, 2, 3]);
+    /// ```
+    #[inline]
+    #[must_use]
+    fn copied<U, +TypeEqual<Self::Item, @U>, +Copy<U>>(
+        self: T,
+    ) -> Copied<T> {
+        copied_iterator(self)
     }
 }

@@ -87,7 +87,7 @@ mod keyword_fn {}
 ///
 /// ### Example
 /// ```cairo
-/// fn sign(x: felt252) -> felt252 {
+/// fn sign(x: i32) -> i32 {
 ///     if x == 0 {
 ///        0
 ///     } else {

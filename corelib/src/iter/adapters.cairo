@@ -30,3 +30,8 @@ mod chain;
 pub use chain::Chain;
 #[allow(unused_imports)]
 pub(crate) use chain::chained_iterator;
+
+mod copied;
+pub use copied::Copied;
+#[allow(unused_imports)]
+pub(crate) use copied::copied_iterator;

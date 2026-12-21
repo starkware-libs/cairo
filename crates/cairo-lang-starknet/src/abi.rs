@@ -548,13 +548,19 @@ impl<'db> AbiBuilder<'db> {
         &mut self,
         signature: &cairo_lang_semantic::Signature<'db>,
     ) -> Result<Vec<Output>, ABIError<'db>> {
-        // TODO(spapini): output refs?
-        Ok(if signature.return_type.is_unit(self.db) {
-            vec![]
-        } else {
+        let mut outputs = vec![];
+        // The entry point wrapper serializes the non-self `ref` parameters before the return value.
+        for param in signature.params.iter().skip(1) {
+            if param.mutability == Mutability::Reference {
+                self.add_type(param.ty)?;
+                outputs.push(Output { ty: param.ty.format(self.db) });
+            }
+        }
+        if !signature.return_type.is_unit(self.db) {
             self.add_type(signature.return_type)?;
-            vec![Output { ty: signature.return_type.format(self.db) }]
-        })
+            outputs.push(Output { ty: signature.return_type.format(self.db) });
+        }
+        Ok(outputs)
     }
 
     /// Converts a TraitFunctionId to an ABI::Function.
