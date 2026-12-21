@@ -7,6 +7,7 @@ use cairo_lang_filesystem::db::get_originating_location;
 use cairo_lang_filesystem::ids::{FileId, SpanInFile};
 use cairo_lang_proc_macros::HeapSize;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
+use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use itertools::Itertools;
 use salsa::Database;
 
@@ -362,25 +363,19 @@ impl<'db, TEntry: DiagnosticEntry<'db> + salsa::SalsaValue> Diagnostics<'db, TEn
             return diagnostic_with_dup;
         }
         let files_db: &'db dyn Database = db;
-        let mut indexed_dup_diagnostic =
-            diagnostic_with_dup.iter().enumerate().sorted_by_cached_key(|(idx, diag)| {
-                (diag.location(db).user_location(files_db).span, diag.format(db), *idx)
-            });
-        let mut prev_diagnostic_indexed = indexed_dup_diagnostic.next().unwrap();
-        let mut diagnostic_without_dup = vec![prev_diagnostic_indexed];
+        let mut seen: UnorderedHashMap<SpanInFile<'db>, Vec<&TEntry>> = Default::default();
+        let mut diagnostic_without_dup = Vec::with_capacity(diagnostic_with_dup.len());
 
-        for diag in indexed_dup_diagnostic {
-            if prev_diagnostic_indexed.1.is_same_kind(diag.1)
-                && prev_diagnostic_indexed.1.location(db).user_location(files_db).span
-                    == diag.1.location(db).user_location(files_db).span
-            {
+        for diag in &diagnostic_with_dup {
+            let user_loc = diag.location(db).user_location(files_db);
+            let entries = seen.entry(user_loc).or_default();
+            if entries.iter().any(|prev| prev.is_same_kind(diag)) {
                 continue;
             }
-            diagnostic_without_dup.push(diag);
-            prev_diagnostic_indexed = diag;
+            entries.push(diag);
+            diagnostic_without_dup.push(diag.clone());
         }
-        diagnostic_without_dup.sort_by_key(|(idx, _)| *idx);
-        diagnostic_without_dup.into_iter().map(|(_, diag)| diag.clone()).collect()
+        diagnostic_without_dup
     }
 
     /// Merges two sets of diagnostics.
