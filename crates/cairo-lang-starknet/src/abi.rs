@@ -7,6 +7,7 @@ use cairo_lang_filesystem::ids::SmolStrId;
 use cairo_lang_semantic::corelib::core_submodule;
 use cairo_lang_semantic::diagnostic::SemanticDiagnostics;
 use cairo_lang_semantic::expr::inference::InferenceId;
+use cairo_lang_semantic::expr::inference::canonic::ResultNoErrEx;
 use cairo_lang_semantic::items::attribute::SemanticQueryAttrs;
 use cairo_lang_semantic::items::enm::{EnumSemantic, SemanticEnumEx};
 use cairo_lang_semantic::items::function_with_body::FunctionWithBodySemantic;
@@ -19,6 +20,7 @@ use cairo_lang_semantic::items::structure::StructSemantic;
 use cairo_lang_semantic::items::trt::TraitSemantic;
 use cairo_lang_semantic::keyword::SELF_PARAM_KW;
 use cairo_lang_semantic::resolve::Resolver;
+use cairo_lang_semantic::substitution::SemanticRewriter;
 use cairo_lang_semantic::types::{
     ConcreteEnumLongId, ConcreteStructLongId, TypeSizeInformation, TypesSemantic,
     get_impl_at_context, resolve_type,
@@ -808,16 +810,18 @@ impl<'db> AbiBuilder<'db> {
             let AttributeArgVariant::Named { name, value } = &arg.variant else {
                 return Err(ABIError::InvalidSerializedAs(Source::Impl(impl_def_id)));
             };
-            let ty = substitution
-                .substitute(db, resolve_type(db, &mut diagnostics, &mut resolver, value))?;
+            let ty = resolve_type(db, &mut diagnostics, &mut resolver, value);
             fields.push((name.text.to_string(db), ty));
         }
+        let inference = &mut resolver.inference();
+        inference.finalize(&mut diagnostics, attr.stable_ptr.untyped());
         if diagnostics.build().check_error_free().is_err() {
             return Err(ABIError::InvalidSerializedAs(Source::Impl(impl_def_id)));
         }
         let fields = fields
             .into_iter()
             .map(|(name, ty)| {
+                let ty = substitution.substitute(db, inference.rewrite(ty).no_err())?;
                 self.add_type(ty)?;
                 Ok((name, ty.format(db)))
             })
