@@ -179,7 +179,7 @@ fn analyze_storage_struct<'db>(
         db,
     )
     .intern(db);
-    let paths_data = &mut StorageStructMembers { name_to_paths: OrderedHashMap::default() };
+    let paths_data = &mut StorageStructMembers::default();
 
     for (member_name, member) in members.iter() {
         let member_ast = member.id.stable_ptr(db).lookup(db);
@@ -225,10 +225,21 @@ fn analyze_storage_struct<'db>(
     }
 }
 
+/// The maximal number of nested flattened structs followed by the storage analyzer.
+const MAX_FLATTENING_DEPTH: usize = 16;
+
+/// The maximal number of flattened structs followed by the storage analyzer for a single struct.
+const MAX_FLATTENED_STRUCTS: usize = 256;
+
 /// Helper for the storage analyzer.
+#[derive(Default)]
 struct StorageStructMembers<'db> {
     /// Maps the name in actual storage to the path in actual user code.
     name_to_paths: OrderedHashMap<SmolStrId<'db>, Vec<SmolStrId<'db>>>,
+    /// The number of structs flattened so far.
+    flattened_count: usize,
+    /// Whether some flattened struct was not followed, as a limit was reached.
+    truncated: bool,
 }
 
 impl<'db> StorageStructMembers<'db> {
@@ -289,6 +300,26 @@ fn member_analyze<'db>(
         user_data_path.pop();
         return;
     };
+    // Bounding the work on recursive and widely nested structs.
+    if user_data_path.len() > MAX_FLATTENING_DEPTH
+        || paths_data.flattened_count >= MAX_FLATTENED_STRUCTS
+    {
+        if !paths_data.truncated {
+            paths_data.truncated = true;
+            diagnostics.push(PluginDiagnostic::warning(
+                pointer_to_code,
+                format!(
+                    "The storage layout is too large to be fully checked for colliding paths, \
+                     stopped at `{}`. Fix or add `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` to skip \
+                     the check.",
+                    user_data_path.join(db, ".")
+                ),
+            ));
+        }
+        user_data_path.pop();
+        return;
+    }
+    paths_data.flattened_count += 1;
     for (inner_member_name, inner_member) in
         db.struct_members(member_struct.long(db).struct_id).unwrap().iter()
     {
