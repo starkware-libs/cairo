@@ -2054,7 +2054,8 @@
           "name": "snapshot",
           "type": "@core::array::Array::<core::felt252>"
         }
-      ]
+      ],
+      "serde_impl": "core::array::SpanFelt252Serde"
     },
     {
       "type": "struct",

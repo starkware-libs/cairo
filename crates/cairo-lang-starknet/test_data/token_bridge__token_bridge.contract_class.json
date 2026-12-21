@@ -2232,7 +2232,8 @@
           "name": "address",
           "type": "core::felt252"
         }
-      ]
+      ],
+      "serde_impl": "core::starknet::eth_address::EthAddressSerde"
     },
     {
       "type": "function",
