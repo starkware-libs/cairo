@@ -20,3 +20,37 @@ error[E2200]: Plugin diagnostic: Components must define a 'Storage' struct.
  _^
 | mod test_component {}
 |_____________________^
+
+//! > ==========================================================================
+
+//! > Storage struct inactive under cfg only.
+
+//! > test_runner_name
+ExpandContractTestRunner(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::component]
+mod test_component {
+    #[cfg(not_in_the_cfg_set)]
+    #[storage]
+    struct Storage {}
+}
+
+//! > generated_cairo_code
+lib.cairo:
+
+#[starknet::component]
+mod test_component {
+    #[cfg(not_in_the_cfg_set)]
+    #[storage]
+    struct Storage {}
+}
+
+//! > expected_diagnostics
+error[E2200]: Plugin diagnostic: Components must define a 'Storage' struct.
+ --> lib.cairo:1:1-6:1
+  #[starknet::component]
+ _^
+| ...
+| }
+|_^

@@ -1,3 +1,155 @@
+//! > Test ABI outputs of entry points with `ref` parameters.
+
+//! > test_runner_name
+test_abi(expect_diagnostics: false)
+
+//! > cairo_code
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Storage {}
+
+    #[external(v0)]
+    fn free_function(ref self: ContractState, ref amount: u128, ref flag: bool) -> felt252 {
+        amount += 1;
+        7
+    }
+
+    #[external(v0)]
+    fn no_return(self: @ContractState, ref amount: u128, value: felt252) {}
+
+    #[abi(per_item)]
+    #[generate_trait]
+    impl Impl of Trait {
+        #[external(v0)]
+        fn per_item_function(ref self: ContractState, value: felt252, ref amount: u128) -> u128 {
+            amount += 1;
+            7
+        }
+    }
+
+    #[l1_handler]
+    fn handler(ref self: ContractState, from_address: felt252, ref amount: u128) {}
+}
+
+//! > expected_abi
+[
+  {
+    "type": "function",
+    "name": "per_item_function",
+    "inputs": [
+      {
+        "name": "value",
+        "type": "core::felt252"
+      },
+      {
+        "name": "amount",
+        "type": "core::integer::u128"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::integer::u128"
+      },
+      {
+        "type": "core::integer::u128"
+      }
+    ],
+    "state_mutability": "external"
+  },
+  {
+    "type": "enum",
+    "name": "core::bool",
+    "variants": [
+      {
+        "name": "False",
+        "type": "()"
+      },
+      {
+        "name": "True",
+        "type": "()"
+      }
+    ],
+    "serde_impl": "core::BoolSerde"
+  },
+  {
+    "type": "function",
+    "name": "free_function",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "flag",
+        "type": "core::bool"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::integer::u128"
+      },
+      {
+        "type": "core::bool"
+      },
+      {
+        "type": "core::felt252"
+      }
+    ],
+    "state_mutability": "external"
+  },
+  {
+    "type": "function",
+    "name": "no_return",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "value",
+        "type": "core::felt252"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::integer::u128"
+      }
+    ],
+    "state_mutability": "view"
+  },
+  {
+    "type": "l1_handler",
+    "name": "handler",
+    "inputs": [
+      {
+        "name": "from_address",
+        "type": "core::felt252"
+      },
+      {
+        "name": "amount",
+        "type": "core::integer::u128"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::integer::u128"
+      }
+    ],
+    "state_mutability": "external"
+  },
+  {
+    "type": "event",
+    "name": "test::test_contract::Event",
+    "kind": "enum",
+    "variants": []
+  }
+]
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
 //! > Test types with a non-derived Serde implementation.
 
 //! > test_runner_name
@@ -66,7 +218,7 @@ mod test_contract {
     }
 }
 
-//! > abi
+//! > expected_abi
 [
   {
     "type": "struct",
