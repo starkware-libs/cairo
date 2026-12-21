@@ -572,8 +572,7 @@ impl<'db> AbiBuilder<'db> {
             // The event was handled previously.
             return Ok(());
         }
-        // Event fields are contained directly, so a recursive event always has an infinite size.
-        // This is already reported as a semantic error, and expanding the event would never end.
+        // A recursive event has infinite size, which is already reported as a semantic error.
         if self.db.type_size_info(type_id) == Ok(TypeSizeInformation::Infinite) {
             return Err(ABIError::SemanticError);
         }
