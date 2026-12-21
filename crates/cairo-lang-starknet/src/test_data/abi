@@ -69,8 +69,7 @@ mod test_contract {
         "name": "True",
         "type": "()"
       }
-    ],
-    "serde_impl": "core::BoolSerde"
+    ]
   },
   {
     "type": "function",
