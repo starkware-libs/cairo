@@ -1219,7 +1219,7 @@ warning[E2200]: Plugin diagnostic: The path `next.inner.next.inner.next.inner.ne
     pub next: Wrapper<Node<(T,)>>,
         ^^^^
 
-warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next`.
+warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next.inner.next`. Fix or add `#[allow(starknet::colliding_storage_paths)]` to skip the check.
  --> lib.cairo:11:9
     pub next: Wrapper<Node<(T,)>>,
         ^^^^
@@ -1326,7 +1326,7 @@ warning[E2200]: Plugin diagnostic: The path `next.next.next.next.next.next.next.
     pub next: Grow<Wrapper<T>>,
         ^^^^
 
-warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`.
+warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`. Fix or add `#[allow(starknet::colliding_storage_paths)]` to skip the check.
  --> lib.cairo:11:9
     pub next: Grow<Wrapper<T>>,
         ^^^^
@@ -1464,7 +1464,7 @@ mod contract {
 }
 
 //! > diagnostics
-warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `w.m0.m0.m0.m0.m0.m0.m0.m0.m2.m3.m2.m1`.
+warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `w.m0.m0.m0.m0.m0.m0.m0.m0.m2.m3.m2.m1`. Fix or add `#[allow(starknet::colliding_storage_paths)]` to skip the check.
  --> lib.cairo:37:13
         pub w: super::T12,
             ^
@@ -1592,12 +1592,12 @@ struct Node {
 }
 
 //! > diagnostics
-warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`.
+warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`. Fix or add `#[allow(starknet::colliding_storage_paths)]` to skip the check.
  --> lib.cairo:9:9
     pub next: C2,
         ^^^^
 
-warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `chain.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`.
+warning[E2200]: Plugin diagnostic: The storage layout is too large to be fully checked for colliding paths, stopped at `chain.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next.next`. Fix or add `#[allow(starknet::colliding_storage_paths)]` to skip the check.
  --> lib.cairo:112:9
     pub chain: C1,
         ^^^^^

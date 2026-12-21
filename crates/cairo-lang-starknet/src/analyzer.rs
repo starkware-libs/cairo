@@ -157,8 +157,8 @@ fn is_storage_struct<'db>(db: &'db dyn Database, struct_id: StructId<'db>) -> bo
     struct_id.has_attr(db, STORAGE_NODE_ATTR) == Ok(true)
         || struct_id.has_attr(db, STORAGE_ATTR) == Ok(true)
         || (struct_id.name(db).long(db) == STORAGE_STRUCT_NAME
-            && (module_id.has_attr(db, CONTRACT_ATTR).unwrap_or_default()
-                || module_id.has_attr(db, COMPONENT_ATTR).unwrap_or_default()))
+            && (module_id.has_attr(db, CONTRACT_ATTR) == Ok(true)
+                || module_id.has_attr(db, COMPONENT_ATTR) == Ok(true)))
 }
 
 /// Analyzes a storage struct:
@@ -186,7 +186,7 @@ fn analyze_storage_struct<'db>(
         db,
     )
     .intern(db);
-    let paths_data = &mut StorageStructMembers::default();
+    let paths_data = &mut StorageStructMembers::new(db);
 
     for (member_name, member) in members.iter() {
         let member_ast = member.id.stable_ptr(db).lookup(db);
@@ -275,14 +275,18 @@ struct UsedSlot<'db> {
     slot: StorageSlot<'db>,
     /// The path to the member in actual user code.
     path: Vec<SmolStrId<'db>>,
-    /// The index of the first slot of the flattened struct allowing the collisions of this slot,
-    /// while that struct is still being flattened.
+    /// The index of the first slot of the flattened struct allowing the collisions of this slot.
+    /// Set when the slot is added, and cleared by `member_analyze` once it is done flattening
+    /// that struct, so the slot is ignored only by the members of that struct.
     allow_scope: Option<usize>,
 }
 
 /// Helper for the storage analyzer.
-#[derive(Default)]
 struct StorageStructMembers<'db> {
+    /// The `Vec` storage collection.
+    vec_id: StructId<'db>,
+    /// The `Map` storage collection.
+    map_id: StructId<'db>,
     /// The slots in actual storage.
     slots: Vec<UsedSlot<'db>>,
     /// The structs being flattened on the path to the current member.
@@ -296,11 +300,24 @@ struct StorageStructMembers<'db> {
 }
 
 impl<'db> StorageStructMembers<'db> {
+    fn new(db: &'db dyn Database) -> Self {
+        let storage = ModuleHelper::core(db).submodule("starknet").submodule("storage");
+        Self {
+            vec_id: storage.submodule("vec").struct_id("Vec"),
+            map_id: storage.submodule("map").struct_id("Map"),
+            slots: vec![],
+            flattened: vec![],
+            path: vec![],
+            flattened_count: 0,
+            truncated: false,
+        }
+    }
+
+    /// Adds the slot of the current member, reporting a collision with a previous slot.
     fn handle(
         &mut self,
         db: &'db dyn Database,
         slot: StorageSlot<'db>,
-        path_to_member: Vec<SmolStrId<'db>>,
         allow_scope: Option<usize>,
         pointer_to_code: SyntaxStablePtrId<'db>,
         diagnostics: &mut Vec<PluginDiagnostic<'db>>,
@@ -309,49 +326,52 @@ impl<'db> StorageStructMembers<'db> {
         let checked = &self.slots[..allow_scope.unwrap_or(self.slots.len())];
         let mut candidates = checked.iter().filter(|other| other.allow_scope.is_none());
         // Equal entries may still have different keys, so only other slots have exact matches.
-        let has_exact_match = !matches!(slot, StorageSlot::Entries { .. });
-        if let Some(existing) = candidates
-            .clone()
-            .find(|other| has_exact_match && other.slot == slot)
-            .or_else(|| candidates.find(|other| slot.collides_with(&other.slot)))
+        let exact = if matches!(slot, StorageSlot::Entries { .. }) {
+            None
+        } else {
+            candidates.clone().find(|other| other.slot == slot)
+        };
+        if let Some(existing) =
+            exact.or_else(|| candidates.find(|other| slot.collides_with(&other.slot)))
         {
             diagnostics.push(PluginDiagnostic::warning(
                 pointer_to_code,
                 format!(
                     "The path `{}` collides with existing path `{}`. Fix or add \
                      `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` if intentional.",
-                    path_to_member.join(db, "."),
+                    self.path.join(db, "."),
                     existing.path.join(db, ".")
                 ),
             ));
         }
-        self.slots.push(UsedSlot { slot, path: path_to_member, allow_scope });
+        self.slots.push(UsedSlot { slot, path: self.path.clone(), allow_scope });
     }
-}
 
-/// Returns the slot of a flat member of a collection type, such as `Map` or `Vec`.
-fn flat_collection_slot<'db>(
-    db: &'db dyn Database,
-    collection: ConcreteStructId<'db>,
-) -> StorageSlot<'db> {
-    let storage = ModuleHelper::core(db).submodule("starknet").submodule("storage");
-    if collection.struct_id(db) == storage.submodule("vec").struct_id("Vec") {
-        // A `u64` index is never the hash of a member name.
-        return StorageSlot::Entries { may_hit_names: false, uses_base: true };
+    /// Returns the slot of a flat member of a collection type, such as `Map` or `Vec`.
+    fn flat_collection_slot(
+        &self,
+        db: &'db dyn Database,
+        collection: ConcreteStructId<'db>,
+    ) -> StorageSlot<'db> {
+        let struct_id = collection.struct_id(db);
+        if struct_id == self.vec_id {
+            // A `u64` index is never the hash of a member name.
+            return StorageSlot::Entries { may_hit_names: false, uses_base: true };
+        }
+        if struct_id != self.map_id {
+            return StorageSlot::Entries { may_hit_names: true, uses_base: true };
+        }
+        let info = db.core_info();
+        // Keys hashed as small felts are never the hash of a member name.
+        let may_hit_names = !matches!(
+            collection.long(db).generic_args.first(),
+            Some(GenericArgumentId::Type(key)) if [
+                info.u8, info.u16, info.u32, info.u64, info.u128, info.u256, core_bool_ty(db),
+            ]
+            .contains(key)
+        );
+        StorageSlot::Entries { may_hit_names, uses_base: false }
     }
-    if collection.struct_id(db) != storage.submodule("map").struct_id("Map") {
-        return StorageSlot::Entries { may_hit_names: true, uses_base: true };
-    }
-    let info = db.core_info();
-    // Keys hashed as small felts are never the hash of a member name.
-    let may_hit_names = !matches!(
-        collection.long(db).generic_args.first(),
-        Some(GenericArgumentId::Type(key)) if [
-            info.u8, info.u16, info.u32, info.u64, info.u128, info.u256, core_bool_ty(db),
-        ]
-        .contains(key)
-    );
-    StorageSlot::Entries { may_hit_names, uses_base: false }
 }
 
 /// This function is called recursively to analyze all the members of a struct.
@@ -375,25 +395,38 @@ fn member_analyze<'db>(
     diagnostics: &mut Vec<PluginDiagnostic<'db>>,
 ) {
     paths_data.path.push(member_name);
+    member_analyze_at_path(
+        db,
+        member,
+        member_name,
+        paths_data,
+        allow_scope,
+        pointer_to_code,
+        diagnostics,
+    );
+    paths_data.path.pop();
+}
+
+/// Analyzes a member, as `member_analyze`, when it is already the last element of the current path.
+fn member_analyze_at_path<'db>(
+    db: &'db dyn Database,
+    member: &Member<'db>,
+    member_name: SmolStrId<'db>,
+    paths_data: &mut StorageStructMembers<'db>,
+    allow_scope: Option<usize>,
+    pointer_to_code: SyntaxStablePtrId<'db>,
+    diagnostics: &mut Vec<PluginDiagnostic<'db>>,
+) {
     let member_ast = member.id.stable_ptr(db).lookup(db);
     // Ignoring diagnostics as these would have been reported previously.
     let config = get_member_storage_config(db, &member_ast, &mut vec![]);
     if config.kind == StorageMemberKind::Basic {
         let name = config.rename.map(|rename| SmolStrId::from(db, rename)).unwrap_or(member_name);
-        paths_data.handle(
-            db,
-            StorageSlot::Named(name),
-            paths_data.path.clone(),
-            allow_scope,
-            pointer_to_code,
-            diagnostics,
-        );
-        paths_data.path.pop();
+        paths_data.handle(db, StorageSlot::Named(name), allow_scope, pointer_to_code, diagnostics);
         return;
     }
     // Skipping members with unresolved types, as these would have been reported previously.
     if member.ty.is_missing(db) {
-        paths_data.path.pop();
         return;
     }
     let member_struct = match member.ty.long(db) {
@@ -408,24 +441,15 @@ fn member_analyze<'db>(
         } else if let Some(member_struct) = member_struct
             && member_struct.struct_id(db).has_attr(db, PHANTOM_ATTR) == Ok(true)
         {
-            flat_collection_slot(db, member_struct)
+            paths_data.flat_collection_slot(db, member_struct)
         } else {
             StorageSlot::Base
         };
-        paths_data.handle(
-            db,
-            slot,
-            paths_data.path.clone(),
-            allow_scope,
-            pointer_to_code,
-            diagnostics,
-        );
-        paths_data.path.pop();
+        paths_data.handle(db, slot, allow_scope, pointer_to_code, diagnostics);
         return;
     };
     // Stopping on a struct flattened into itself.
     if paths_data.flattened.contains(&member_struct) {
-        paths_data.path.pop();
         return;
     }
     // Bounding the work on nested generic structs.
@@ -438,17 +462,16 @@ fn member_analyze<'db>(
                 pointer_to_code,
                 format!(
                     "The storage layout is too large to be fully checked for colliding paths, \
-                     stopped at `{}`.",
+                     stopped at `{}`. Fix or add `#[allow({ALLOW_COLLIDING_PATHS_ATTR})]` to skip \
+                     the check.",
                     paths_data.path.join(db, ".")
                 ),
             ));
         }
-        paths_data.path.pop();
         return;
     }
     // An error here would have been reported previously.
     let Ok(inner_members) = db.concrete_struct_members(member_struct) else {
-        paths_data.path.pop();
         return;
     };
     paths_data.flattened_count += 1;
@@ -485,7 +508,6 @@ fn member_analyze<'db>(
             used.allow_scope = None;
         }
     }
-    paths_data.path.pop();
 }
 
 /// Adds diagnostics for an enum deriving `starknet::Store`.
