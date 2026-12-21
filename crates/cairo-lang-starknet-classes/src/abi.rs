@@ -202,6 +202,10 @@ pub struct Output {
 pub struct Struct {
     pub name: String,
     pub members: Vec<StructMember>,
+    /// The path of the `Serde` implementation of the type, if it is not the derived one. In this
+    /// case the serialization may not match the members of the type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serde_impl: Option<String>,
 }
 
 /// Struct member.
@@ -217,6 +221,10 @@ pub struct StructMember {
 pub struct Enum {
     pub name: String,
     pub variants: Vec<EnumVariant>,
+    /// The path of the `Serde` implementation of the type, if it is not the derived one. In this
+    /// case the serialization may not match the variants of the type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serde_impl: Option<String>,
 }
 
 /// Enum variant.

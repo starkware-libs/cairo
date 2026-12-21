@@ -1134,6 +1134,9 @@
       "outputs": [
         {
           "type": "core::felt252"
+        },
+        {
+          "type": "core::felt252"
         }
       ],
       "state_mutability": "external"

@@ -24,10 +24,10 @@ use core::traits::Add;
 /// The `start..end` syntax is a `Range`:
 ///
 /// ```
-/// assert!((3..5) == core::ops::Range { start: 3, end: 5 });
+/// assert!((3_u8..5_u8) == core::ops::Range { start: 3, end: 5 });
 ///
-/// let mut sum = 0;
-/// for i in 3..6 {
+/// let mut sum = 0_u8;
+/// for i in 3_u8..6_u8 {
 ///     sum += i;
 /// }
 /// assert!(sum == 3 + 4 + 5);
@@ -47,13 +47,15 @@ pub impl RangeImpl<T, +Destruct<T>, +PartialOrd<@T>> of RangeTrait<T> {
     /// # Examples
     ///
     /// ```
-    /// assert!(!(3..5).contains(@2));
-    /// assert!( (3..5).contains(@3));
-    /// assert!( (3..5).contains(@4));
-    /// assert!(!(3..5).contains(@5));
+    /// use core::ops::RangeTrait;
     ///
-    /// assert!(!(3..3).contains(@3));
-    /// assert!(!(3..2).contains(@3));
+    /// assert!(!(3_u8..5_u8).contains(@2));
+    /// assert!( (3_u8..5_u8).contains(@3));
+    /// assert!( (3_u8..5_u8).contains(@4));
+    /// assert!(!(3_u8..5_u8).contains(@5));
+    ///
+    /// assert!(!(3_u8..3_u8).contains(@3));
+    /// assert!(!(3_u8..2_u8).contains(@3));
     /// ```
     fn contains(self: @Range<T>, item: @T) -> bool {
         @self.start <= item && item < @self.end
@@ -64,6 +66,8 @@ pub impl RangeImpl<T, +Destruct<T>, +PartialOrd<@T>> of RangeTrait<T> {
     /// # Examples
     ///
     /// ```
+    /// use core::ops::RangeTrait;
+    ///
     /// assert!(!(3_u8..5_u8).is_empty());
     /// assert!( (3_u8..3_u8).is_empty());
     /// assert!( (3_u8..2_u8).is_empty());
@@ -185,14 +189,16 @@ pub impl RangeInclusiveImpl<T, +Destruct<T>, +PartialOrd<@T>> of RangeInclusiveT
     /// # Examples
     ///
     /// ```
-    /// assert!(!(3..=5).contains(@2));
-    /// assert!( (3..=5).contains(@3));
-    /// assert!( (3..=5).contains(@4));
-    /// assert!( (3..=5).contains(@5));
-    /// assert!(!(3..=5).contains(@6));
+    /// use core::ops::RangeInclusiveTrait;
     ///
-    /// assert!( (3..=3).contains(@3));
-    /// assert!(!(3..=2).contains(@3));
+    /// assert!(!(3_u8..=5_u8).contains(@2));
+    /// assert!( (3_u8..=5_u8).contains(@3));
+    /// assert!( (3_u8..=5_u8).contains(@4));
+    /// assert!( (3_u8..=5_u8).contains(@5));
+    /// assert!(!(3_u8..=5_u8).contains(@6));
+    ///
+    /// assert!( (3_u8..=3_u8).contains(@3));
+    /// assert!(!(3_u8..=2_u8).contains(@3));
     /// ```
     fn contains(self: @RangeInclusive<T>, item: @T) -> bool {
         @self.start <= item && item <= @self.end
@@ -203,6 +209,8 @@ pub impl RangeInclusiveImpl<T, +Destruct<T>, +PartialOrd<@T>> of RangeInclusiveT
     /// # Examples
     ///
     /// ```
+    /// use core::ops::RangeInclusiveTrait;
+    ///
     /// assert!(!(3_u8..=5_u8).is_empty());
     /// assert!(!(3_u8..=3_u8).is_empty());
     /// assert!( (3_u8..=2_u8).is_empty());

@@ -3,10 +3,11 @@ use cairo_lang_defs::plugin::{
     DynGeneratedFileAuxData, MacroPluginMetadata, PluginDiagnostic, PluginGeneratedFile,
     PluginResult,
 };
+use cairo_lang_filesystem::cfg::CfgSet;
 use cairo_lang_filesystem::db::Edition;
 use cairo_lang_plugins::plugins::HasItemsInCfgEx;
 use cairo_lang_syntax::node::ast::MaybeModuleBody;
-use cairo_lang_syntax::node::helpers::{BodyItems, QueryAttrs};
+use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::{SyntaxNode, Terminal, TypedSyntaxNode, ast};
 use cairo_lang_utils::extract_matches;
 use salsa::Database;
@@ -100,6 +101,7 @@ impl StarknetModuleKind {
 pub(super) fn handle_module<'db>(
     db: &'db dyn Database,
     module_ast: ast::ItemModule<'db>,
+    metadata: &MacroPluginMetadata<'_>,
 ) -> PluginResult<'db> {
     if module_ast.has_attr(db, DEPRECATED_CONTRACT_ATTR) {
         return PluginResult {
@@ -115,17 +117,20 @@ pub(super) fn handle_module<'db>(
         };
     }
     if let Some((kind, _)) = StarknetModuleKind::from_module(db, &module_ast) {
-        return validate_module(db, module_ast, kind.to_str_capital());
+        return validate_module(db, module_ast, kind.to_str_capital(), metadata.cfg_set);
     }
 
     PluginResult::default()
 }
 
 /// Validates the contract/component module (has body with storage named 'Storage').
+///
+/// Only the items active under the cfg set are checked, as only they are generated.
 fn validate_module<'db>(
     db: &'db dyn Database,
     module_ast: ast::ItemModule<'db>,
     module_kind_str: &str,
+    cfg_set: &CfgSet,
 ) -> PluginResult<'db> {
     let MaybeModuleBody::Some(body) = module_ast.body(db) else {
         return PluginResult {
@@ -137,7 +142,7 @@ fn validate_module<'db>(
             remove_original_item: false,
         };
     };
-    let Some(storage_struct_ast) = body.iter_items(db).find(|item| {
+    let Some(storage_struct_ast) = body.iter_items_in_cfg(db, cfg_set).find(|item| {
         matches!(item, ast::ModuleItem::Struct(struct_ast) if struct_ast.name(db).text(db).long(db) == STORAGE_STRUCT_NAME)
     }) else {
         return PluginResult {

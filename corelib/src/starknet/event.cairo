@@ -15,10 +15,10 @@
 ///
 /// # Performance
 ///
-/// Serialization and deserialization have O(n) complexity for structs, where n is the number of
-/// fields.
-/// For enums, deserialization has O(m) complexity, where m is the number of variants, as it may
-/// need to check multiple variants before finding a match.
+/// Serialization and deserialization of structs are O(n), where n is the total number of
+/// serialized felts in the keys and data arrays.
+/// During enum deserialization, variant lookup is O(m), where m is the number of variants.
+/// It tries `#[flat]` variants first, then compares selectors for the remaining variants in order.
 ///
 /// # Examples
 ///
@@ -35,9 +35,12 @@
 pub trait Event<T> {
     /// Serializes the keys and data for event emission.
     ///
-    /// The keys array will contain:
-    /// - The event name selector as the first key
-    /// - Any fields marked with #[key] as subsequent keys
+    /// The keys array will contain, in order:
+    /// - For enum events, variant name selectors from outermost to innermost, omitting `#[flat]`
+    ///   variants
+    /// - Any fields marked with `#[key]`
+    ///
+    /// Struct events do not add a selector of their own.
     ///
     /// The data array will contain all non-key fields.
     fn append_keys_and_data(self: @T, ref keys: Array<felt252>, ref data: Array<felt252>);

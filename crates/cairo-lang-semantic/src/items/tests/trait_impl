@@ -1195,7 +1195,7 @@ error[E2311]: Trait has no implementation in context: core::metaprogramming::Typ
 //! > Trait default implementation with recursive types.
 
 //! > test_runner_name
-test_function_diagnostics(expect_diagnostics: true)
+test_function_diagnostics(expect_diagnostics: false)
 
 //! > cairo_code
 trait Outer<T> {
@@ -1232,12 +1232,58 @@ impl InnerImpl of Inner<u64> {
     type InnerMost = u128;
 }
 fn foo() {
-    // TODO(orizi): Remove this diagnostic.
     extra_into_inner(Outer::into_inner(1_u32));
 }
 
 //! > expected_diagnostics
-error[E2308]: `Outer::<u64>::Impl::InnerMost` type mismatch: `u128` and `Outer::<u64>::Impl::InnerMost`.
- --> lib.cairo:36:5
+
+//! > ==========================================================================
+
+//! > Trait default implementation with recursive types, mismatching inner type.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+trait Outer<T> {
+    type Inner;
+    impl Impl: Inner<Self::Inner>;
+    fn into_inner(self: T) -> Self::Inner;
+}
+
+trait Inner<T> {
+    type InnerMost;
+}
+
+fn extra_into_inner<
+    T, impl OuterT: Outer<T>, +core::metaprogramming::TypeEqual<u64, OuterT::Impl::InnerMost>,
+>(
+    t: T,
+) {}
+
+impl OuterU32 of Outer<u32> {
+    type Inner = u64;
+    fn into_inner(self: u32) -> u64 {
+        0
+    }
+}
+
+impl OuterU64 of Outer<u64> {
+    type Inner = u64;
+    fn into_inner(self: u64) -> u64 {
+        self
+    }
+}
+
+impl InnerImpl of Inner<u64> {
+    type InnerMost = u128;
+}
+fn foo() {
+    extra_into_inner(Outer::into_inner(1_u32));
+}
+
+//! > expected_diagnostics
+error[E2308]: `InnerImpl::InnerMost` type mismatch: `u64` and `u128`.
+ --> lib.cairo:35:5
     extra_into_inner(Outer::into_inner(1_u32));
     ^^^^^^^^^^^^^^^^

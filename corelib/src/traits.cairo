@@ -324,7 +324,7 @@ pub trait Div<T> {
     /// # Examples
     ///
     /// ```
-    /// assert!(12 / 2 == 6);
+    /// assert!(12_u8 / 2 == 6);
     /// ```
     fn div(lhs: T, rhs: T) -> T;
 }
@@ -643,9 +643,9 @@ pub trait PartialOrd<T> {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(1 < 1, false);
-    /// assert_eq!(1 < 2, true);
-    /// assert_eq!(2 < 1, false);
+    /// assert_eq!(1_u8 < 1, false);
+    /// assert_eq!(1_u8 < 2, true);
+    /// assert_eq!(2_u8 < 1, false);
     /// ```
     fn lt(lhs: T, rhs: T) -> bool;
 
@@ -655,9 +655,9 @@ pub trait PartialOrd<T> {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(1 >= 1, true);
-    /// assert_eq!(1 >= 2, false);
-    /// assert_eq!(2 >= 1, true);
+    /// assert_eq!(1_u8 >= 1, true);
+    /// assert_eq!(1_u8 >= 2, false);
+    /// assert_eq!(2_u8 >= 1, true);
     /// ```
     fn ge(lhs: T, rhs: T) -> bool {
         !Self::lt(lhs, rhs)
@@ -669,9 +669,9 @@ pub trait PartialOrd<T> {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(1 > 1, false);
-    /// assert_eq!(1 > 2, false);
-    /// assert_eq!(2 > 1, true);
+    /// assert_eq!(1_u8 > 1, false);
+    /// assert_eq!(1_u8 > 2, false);
+    /// assert_eq!(2_u8 > 1, true);
     /// ```
     fn gt(lhs: T, rhs: T) -> bool {
         Self::lt(rhs, lhs)
@@ -683,9 +683,9 @@ pub trait PartialOrd<T> {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(1 <= 1, true);
-    /// assert_eq!(1 <= 2, true);
-    /// assert_eq!(2 <= 1, false);
+    /// assert_eq!(1_u8 <= 1, true);
+    /// assert_eq!(1_u8 <= 2, true);
+    /// assert_eq!(2_u8 <= 1, false);
     /// ```
     fn le(lhs: T, rhs: T) -> bool {
         Self::ge(rhs, lhs)

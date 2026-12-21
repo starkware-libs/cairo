@@ -91,6 +91,10 @@ impl ByteArrayDefault of Default<ByteArray> {
         ByteArray { data: Default::default(), pending_word: 0, pending_word_len: 0 }
     }
 }
+#[allow_attr(starknet::abi::serialized_as)]
+#[starknet::abi::serialized_as(
+    data: Array::<bytes31>, pending_word: felt252, pending_word_len: Bytes31Index,
+)]
 impl ByteArraySerde of Serde<ByteArray> {
     fn serialize(self: @ByteArray, ref output: Array<felt252>) {
         Serde::serialize(@self.data, ref output);
@@ -853,9 +857,10 @@ impl ByteSpanPartialEq of PartialEq<ByteSpan> {
 impl ByteSpanGetRange of crate::ops::Get<ByteSpan, crate::ops::Range<usize>> {
     type Output = ByteSpan;
 
-    /// Returns a slice for the given range `[start, end)`.
-    /// If span is consumed by the slice: returns the default object.
-    /// If out of bounds: returns `None`.
+    /// Returns the sub-span of bytes in the half-open range `[start, end)`.
+    ///
+    /// An empty in-bounds range (`start == end`) yields an empty span.
+    /// Returns `None` if `start > end` or `end > self.len()`.
     fn get(self: @ByteSpan, index: crate::ops::Range<usize>) -> Option<ByteSpan> {
         let range = index;
         if range.start == range.end {
@@ -904,9 +909,9 @@ impl ByteSpanGetRange of crate::ops::Get<ByteSpan, crate::ops::Range<usize>> {
 impl ByteSpanGetRangeInclusive of crate::ops::Get<ByteSpan, crate::ops::RangeInclusive<usize>> {
     type Output = ByteSpan;
 
-    /// Returns a slice for the given range `[start, end]`.
-    /// If span is consumed by the slice: returns the default object.
-    /// If out of bounds: returns `None`.
+    /// Returns the sub-span of bytes in the inclusive range `[start, end]`.
+    ///
+    /// Returns `None` if `start > end + 1` or `end >= self.len()`.
     fn get(self: @ByteSpan, index: crate::ops::RangeInclusive<usize>) -> Option<ByteSpan> {
         let end_exclusive = crate::num::traits::CheckedAdd::checked_add(index.end, 1)?;
         ByteSpanTrait::get(self, index.start..end_exclusive)

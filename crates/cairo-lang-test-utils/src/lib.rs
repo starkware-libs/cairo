@@ -102,8 +102,8 @@ enum ExpectDiagnostics {
     None,
 }
 
-/// Translates a string test input to bool ("false" -> false, "true" -> true). Panics if invalid.
-/// Ignores case.
+/// Translates a string test input to `ExpectDiagnostics` ("false" -> `None`, "true" -> `Any`,
+/// "warnings_only" -> `Warnings`). Panics if invalid. Ignores case.
 fn expect_diagnostics_input(input: &str) -> ExpectDiagnostics {
     let input = input.to_lowercase();
     match input.as_str() {

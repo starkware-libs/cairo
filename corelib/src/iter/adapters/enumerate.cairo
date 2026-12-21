@@ -21,16 +21,9 @@ impl EnumerateIterator<
 > of Iterator<Enumerate<I>> {
     type Item = (usize, T);
 
-    /// # Overflow Behavior
-    ///
-    /// The method does no guarding against overflows, so enumerating more than
-    /// `Bounded::<usize>::MAX` elements will always panic.
-    ///
-    /// [`Bounded`]: core::num::traits::Bounded
-    ///
     /// # Panics
     ///
-    /// Will panic if the index of the element overflows a `usize`.
+    /// Panics if more than `Bounded::<usize>::MAX` elements are enumerated.
     #[inline]
     fn next(ref self: Enumerate<I>) -> Option<Self::Item> {
         let a = self.iter.next()?;

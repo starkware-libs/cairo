@@ -39,7 +39,7 @@ impl MacroPlugin for StarknetPlugin {
         metadata: &MacroPluginMetadata<'_>,
     ) -> PluginResult<'db> {
         match item_ast {
-            ast::ModuleItem::Module(module_ast) => handle_module(db, module_ast),
+            ast::ModuleItem::Module(module_ast) => handle_module(db, module_ast, metadata),
             ast::ModuleItem::Trait(trait_ast) => handle_trait(db, trait_ast),
             ast::ModuleItem::Impl(impl_ast) => {
                 let Some(attr) = impl_ast.find_attr(db, EMBEDDABLE_ATTR) else {
@@ -89,6 +89,7 @@ impl MacroPlugin for StarknetPlugin {
             SmolStrId::from(db, L1_HANDLER_ATTR),
             SmolStrId::from(db, NESTED_ATTR),
             SmolStrId::from(db, RAW_OUTPUT_ATTR),
+            SmolStrId::from(db, SERIALIZED_AS_ATTR),
             SmolStrId::from(db, STORAGE_ATTR),
             SmolStrId::from(db, SUBSTORAGE_ATTR),
         ]

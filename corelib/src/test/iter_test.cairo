@@ -257,6 +257,21 @@ fn test_iterator_chain_different_types() {
 }
 
 #[test]
+fn test_iterator_chain_iterator_args() {
+    let mut iter = array![1_u8, 2].into_iter().chain(array![3_u8].into_iter());
+    assert_eq!(iter.next(), Some(1));
+    assert_eq!(iter.next(), Some(2));
+    assert_eq!(iter.next(), Some(3));
+    assert_eq!(iter.next(), None);
+
+    let mut iter = array![1_u8].into_iter().chain((2..4_u8).into_iter());
+    assert_eq!(iter.next(), Some(1));
+    assert_eq!(iter.next(), Some(2));
+    assert_eq!(iter.next(), Some(3));
+    assert_eq!(iter.next(), None);
+}
+
+#[test]
 fn test_iterator_chain_same_types() {
     let mut iter = array![1, 2, 3].into_iter().chain(array![4, 5, 6]);
 
@@ -267,4 +282,13 @@ fn test_iterator_chain_same_types() {
     assert_eq!(iter.next(), Option::Some(5));
     assert_eq!(iter.next(), Option::Some(6));
     assert_eq!(iter.next(), Option::None);
+}
+
+#[test]
+fn test_iter_adapter_copied() {
+    let mut iter = array![1_u8, 2, 3].span().into_iter().copied();
+    assert_eq!(iter.next(), Some(1));
+    assert_eq!(iter.next(), Some(2));
+    assert_eq!(iter.next(), Some(3));
+    assert_eq!(iter.next(), None);
 }
