@@ -446,3 +446,132 @@ error[E2052]: Recursive type "Event" has infinite size.
  --> lib.cairo:9:9
         SelfEvt: Event,
         ^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test a `serialized_as` attribute with an unnamed argument.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: warnings_only)
+
+//! > cairo_code
+#[derive(Drop)]
+struct A {
+    a: felt252,
+}
+#[starknet::abi::serialized_as(felt252)]
+impl ASerde of Serde<A> {
+    fn serialize(self: @A, ref output: Array<felt252>) {
+        output.append(*self.a);
+    }
+    fn deserialize(ref serialized: Span<felt252>) -> Option<A> {
+        Some(A { a: *serialized.pop_front()? })
+    }
+}
+
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Storage {}
+
+    #[external(v0)]
+    fn foo(ref self: ContractState, a: super::A) {}
+}
+
+//! > expected_error
+`#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: `#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+ --> lib.cairo:5:1-13:1
+  #[starknet::abi::serialized_as(felt252)]
+ _^
+| ...
+| }
+|_^
+
+//! > ==========================================================================
+
+//! > Test a `serialized_as` attribute with an unknown type.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: warnings_only)
+
+//! > cairo_code
+#[derive(Drop)]
+struct A {
+    a: felt252,
+}
+#[starknet::abi::serialized_as(a: Missing)]
+impl ASerde of Serde<A> {
+    fn serialize(self: @A, ref output: Array<felt252>) {
+        output.append(*self.a);
+    }
+    fn deserialize(ref serialized: Span<felt252>) -> Option<A> {
+        Some(A { a: *serialized.pop_front()? })
+    }
+}
+
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Storage {}
+
+    #[external(v0)]
+    fn foo(ref self: ContractState, a: super::A) {}
+}
+
+//! > expected_error
+`#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: `#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+ --> lib.cairo:5:1-13:1
+  #[starknet::abi::serialized_as(a: Missing)]
+ _^
+| ...
+| }
+|_^
+
+//! > ==========================================================================
+
+//! > Test a `serialized_as` attribute with a non-inferred type.
+
+//! > test_runner_name
+test_abi_failure(expect_diagnostics: warnings_only)
+
+//! > cairo_code
+#[derive(Drop)]
+struct A {
+    a: felt252,
+}
+#[starknet::abi::serialized_as(a: Array::<_>)]
+impl ASerde of Serde<A> {
+    fn serialize(self: @A, ref output: Array<felt252>) {
+        output.append(*self.a);
+    }
+    fn deserialize(ref serialized: Span<felt252>) -> Option<A> {
+        Some(A { a: *serialized.pop_front()? })
+    }
+}
+
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Storage {}
+
+    #[external(v0)]
+    fn foo(ref self: ContractState, a: super::A) {}
+}
+
+//! > expected_error
+`#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+
+//! > expected_diagnostics
+warning[E2200]: Plugin diagnostic: Failed to generate ABI: `#[starknet::abi::serialized_as]` arguments must be of the form `name: Type`, with resolvable types.
+ --> lib.cairo:5:1-13:1
+  #[starknet::abi::serialized_as(a: Array::<_>)]
+ _^
+| ...
+| }
+|_^
