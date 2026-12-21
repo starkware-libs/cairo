@@ -9,7 +9,7 @@ use cairo_lang_defs::ids::{
 };
 use cairo_lang_diagnostics::{Diagnostics, Maybe, MaybeAsRef, skip_diagnostic};
 use cairo_lang_filesystem::db::FilesGroup;
-use cairo_lang_filesystem::ids::Tracked;
+use cairo_lang_filesystem::ids::{SmolStrId, Tracked};
 use cairo_lang_proc_macros::{DebugWithDb, HeapSize, SemanticObject};
 use cairo_lang_syntax as syntax;
 use cairo_lang_syntax::node::ast::{AssociatedItemConstraints, OptionAssociatedItemConstraints};
@@ -519,25 +519,36 @@ fn generic_param_data<'db>(
         ast::OptionWrappedGenericParamList::WrappedGenericParamList
     );
 
-    let mut opt_generic_param_syntax = None;
-    let mut preceding_params = vec![];
-    for param_syntax in generic_params_syntax.generic_params(db).elements(db) {
-        let cur_generic_param_id =
-            GenericParamLongId(module_id, param_syntax.stable_ptr(db)).intern(db);
-        resolver.add_generic_param(cur_generic_param_id);
-
-        if cur_generic_param_id == generic_param_id {
-            opt_generic_param_syntax = Some(param_syntax);
-        } else if opt_generic_param_syntax.is_none() && is_type_equal_param(db, &param_syntax) {
-            preceding_params.push(cur_generic_param_id);
-        }
-    }
-    let generic_param_syntax =
-        opt_generic_param_syntax.expect("Query called on a non existing generic param.");
+    let all_params: Vec<_> = generic_params_syntax
+        .generic_params(db)
+        .elements(db)
+        .map(|param_syntax| {
+            let id = GenericParamLongId(module_id, param_syntax.stable_ptr(db)).intern(db);
+            resolver.add_generic_param(id);
+            (id, param_syntax)
+        })
+        .collect();
+    let index = all_params
+        .iter()
+        .position(|(id, _)| *id == generic_param_id)
+        .expect("Query called on a non existing generic param.");
+    let generic_param_syntax = all_params[index].1.clone();
     // The `TypeEqual` constraints of the preceding generic params (e.g.
     // `+TypeEqual<I::ty, felt252>`) must hold while resolving this one, so that impls depending on
-    // them can be inferred. Only `TypeEqual` params are considered, so that unrelated params are
-    // not resolved here, which could create cycles.
+    // them can be inferred. Only `TypeEqual` params that do not mention this or a later param are
+    // considered, as resolving any other param here could create cycles.
+    let current_and_later_names: Vec<_> =
+        all_params[index..].iter().filter_map(|(_, param)| generic_param_name(db, param)).collect();
+    let preceding_params: Vec<_> = all_params[..index]
+        .iter()
+        .filter(|(_, param)| {
+            is_type_equal_param(db, param)
+                && !param.as_syntax_node().tokens(db).any(|token| {
+                    current_and_later_names.contains(&token.get_text_without_trivia(db))
+                })
+        })
+        .map(|(id, _)| *id)
+        .collect();
     if !preceding_params.is_empty() {
         let constraints = db.generic_params_type_constraints(preceding_params);
         resolver.inference().conform_generic_params_type_constraints(constraints);
@@ -660,6 +671,19 @@ pub fn semantic_generic_params_ex<'db>(
                 generic_param.ok()
             })
             .collect(),
+    }
+}
+
+/// Returns the name of a generic param, if it has one.
+fn generic_param_name<'db>(
+    db: &'db dyn Database,
+    param: &ast::GenericParam<'db>,
+) -> Option<SmolStrId<'db>> {
+    match param {
+        ast::GenericParam::Type(syntax) => Some(syntax.name(db).text(db)),
+        ast::GenericParam::Const(syntax) => Some(syntax.name(db).text(db)),
+        ast::GenericParam::ImplNamed(syntax) => Some(syntax.name(db).text(db)),
+        _ => None,
     }
 }
 

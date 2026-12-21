@@ -2685,3 +2685,18 @@ error[E2308]: `M::InputType` type mismatch: `felt252` and `u32`.
  --> lib.cairo:13:5
     S { x: 3_felt252 }
     ^
+
+//! > ==========================================================================
+
+//! > TypeEqual bound referring to a later generic param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+fn bar<impl I1: MyTrait, +core::metaprogramming::TypeEqual<I1::ty, I2::ty>, impl I2: MyTrait>() {}
+
+//! > expected_diagnostics
