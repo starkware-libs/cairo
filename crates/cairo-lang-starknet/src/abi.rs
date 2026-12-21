@@ -14,7 +14,10 @@ use cairo_lang_semantic::items::module::ModuleSemantic;
 use cairo_lang_semantic::items::structure::StructSemantic;
 use cairo_lang_semantic::items::trt::TraitSemantic;
 use cairo_lang_semantic::keyword::SELF_PARAM_KW;
-use cairo_lang_semantic::types::{ConcreteEnumLongId, ConcreteStructLongId, get_impl_at_context};
+use cairo_lang_semantic::types::{
+    ConcreteEnumLongId, ConcreteStructLongId, TypeSizeInformation, TypesSemantic,
+    get_impl_at_context,
+};
 use cairo_lang_semantic::{
     ConcreteTraitLongId, ConcreteTypeId, GenericArgumentId, GenericParam, Mutability, Signature,
     TypeId, TypeLongId,
@@ -583,6 +586,10 @@ impl<'db> AbiBuilder<'db> {
         if self.event_info.contains_key(&type_id) {
             // The event was handled previously.
             return Ok(());
+        }
+        // A recursive event has infinite size, which is already reported as a semantic error.
+        if self.db.type_size_info(type_id) == Ok(TypeSizeInformation::Infinite) {
+            return Err(ABIError::SemanticError);
         }
 
         let concrete = try_extract_matches!(type_id.long(self.db), TypeLongId::Concrete)
