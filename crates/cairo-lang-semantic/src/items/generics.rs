@@ -13,6 +13,7 @@ use cairo_lang_filesystem::ids::Tracked;
 use cairo_lang_proc_macros::{DebugWithDb, HeapSize, SemanticObject};
 use cairo_lang_syntax as syntax;
 use cairo_lang_syntax::node::ast::{AssociatedItemConstraints, OptionAssociatedItemConstraints};
+use cairo_lang_syntax::node::helpers::GetIdentifier;
 use cairo_lang_syntax::node::{Terminal, TypedSyntaxNode, ast};
 use cairo_lang_utils::ordered_hash_map::{Entry, OrderedHashMap};
 use cairo_lang_utils::ordered_hash_set::OrderedHashSet;
@@ -519,6 +520,7 @@ fn generic_param_data<'db>(
     );
 
     let mut opt_generic_param_syntax = None;
+    let mut preceding_params = vec![];
     for param_syntax in generic_params_syntax.generic_params(db).elements(db) {
         let cur_generic_param_id =
             GenericParamLongId(module_id, param_syntax.stable_ptr(db)).intern(db);
@@ -526,10 +528,20 @@ fn generic_param_data<'db>(
 
         if cur_generic_param_id == generic_param_id {
             opt_generic_param_syntax = Some(param_syntax);
+        } else if opt_generic_param_syntax.is_none() && is_type_equal_param(db, &param_syntax) {
+            preceding_params.push(cur_generic_param_id);
         }
     }
     let generic_param_syntax =
         opt_generic_param_syntax.expect("Query called on a non existing generic param.");
+    // The `TypeEqual` constraints of the preceding generic params (e.g.
+    // `+TypeEqual<I::ty, felt252>`) must hold while resolving this one, so that impls depending on
+    // them can be inferred. Only `TypeEqual` params are considered, so that unrelated params are
+    // not resolved here, which could create cycles.
+    if !preceding_params.is_empty() {
+        let constraints = db.generic_params_type_constraints(preceding_params);
+        resolver.inference().conform_generic_params_type_constraints(constraints);
+    }
     let param_semantic = semantic_from_generic_param_ast(
         db,
         &mut resolver,
@@ -649,6 +661,16 @@ pub fn semantic_generic_params_ex<'db>(
             })
             .collect(),
     }
+}
+
+/// Returns true if the generic param is syntactically an impl of `TypeEqual`.
+fn is_type_equal_param<'db>(db: &'db dyn Database, param: &ast::GenericParam<'db>) -> bool {
+    let trait_path = match param {
+        ast::GenericParam::ImplNamed(syntax) => syntax.trait_path(db),
+        ast::GenericParam::ImplAnonymous(syntax) => syntax.trait_path(db),
+        _ => return false,
+    };
+    trait_path.identifier(db).long(db) == "TypeEqual"
 }
 
 /// Returns true if negative impls are enabled in the module.

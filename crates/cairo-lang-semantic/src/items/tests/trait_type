@@ -2021,7 +2021,7 @@ error[E2302]: Type mismatch: `felt252` and `u32`.
 //! > Associated type bounds with TypeEqual inference based on bounds.
 
 //! > test_runner_name
-test_function_diagnostics(expect_diagnostics: true)
+test_function_diagnostics(expect_diagnostics: false)
 
 //! > cairo_code
 trait MyTrait {
@@ -2038,7 +2038,6 @@ impl OtherImpl of OtherTrait<felt252> {
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-///TODO(TomerStarkware): remove diagnostic and make it compile without errors.
 fn bar<
     +MyTrait,
     +core::metaprogramming::TypeEqual<MyTrait::ty, felt252>,
@@ -2050,15 +2049,6 @@ fn bar<
 }
 
 //! > expected_diagnostics
-error[E2311]: Trait has no implementation in context: OtherTrait::<+MyTrait::ty>.
- --> lib.cairo:19:6
-    +TraitWithInferredParams<MyTrait::ty>,
-     ^^^^^^^^^^^^^^^^^^^^^^^
-
-error[E2311]: Trait has no implementation in context: TraitWithInferredParams::<felt252, OtherImpl>.
- --> lib.cairo:23:50
-    _y + TraitWithInferredParams::<MyTrait::ty>::foo()
-                                                 ^^^
 
 //! > ==========================================================================
 
