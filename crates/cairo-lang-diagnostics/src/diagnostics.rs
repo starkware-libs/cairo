@@ -7,6 +7,7 @@ use cairo_lang_filesystem::db::get_originating_location;
 use cairo_lang_filesystem::ids::{FileId, SpanInFile};
 use cairo_lang_proc_macros::HeapSize;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
+use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use itertools::Itertools;
 use salsa::Database;
 
@@ -362,7 +363,7 @@ impl<'db, TEntry: DiagnosticEntry<'db> + salsa::SalsaValue> Diagnostics<'db, TEn
             return diagnostic_with_dup;
         }
         let files_db: &'db dyn Database = db;
-        let mut seen: OrderedHashMap<SpanInFile<'db>, Vec<&TEntry>> = Default::default();
+        let mut seen: UnorderedHashMap<SpanInFile<'db>, Vec<&TEntry>> = Default::default();
         let mut diagnostic_without_dup = Vec::with_capacity(diagnostic_with_dup.len());
 
         for diag in &diagnostic_with_dup {

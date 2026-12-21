@@ -67,7 +67,6 @@ fn test_diagnostics() {
     );
 }
 
-
 #[test]
 fn test_get_diagnostics_without_duplicates_different_files_same_span() {
     let db_val = FilesDatabaseForTesting::default();
