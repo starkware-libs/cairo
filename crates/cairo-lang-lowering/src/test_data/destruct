@@ -410,3 +410,160 @@ Statements:
   (v16: core::panics::PanicResult::<((),)>) <- PanicResult::Err(v11)
 End:
   Return(v12, v13, v14, v16)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with Destruct-only type.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+struct D {}
+
+impl DDestruct of Destruct<D> {
+    #[inline(never)]
+    fn destruct(self: D) nopanic {
+        let D { } = self;
+        core::pedersen::pedersen(0, 0);
+    }
+}
+
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<D>::f(D {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::D) <- struct_construct()
+  (v4: core::RangeCheck, v5: core::gas::GasBuiltin, v6: core::pedersen::Pedersen, v7: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<test::D>::f(v0, v1, v2, v3)
+End:
+  Return(v4, v5, v6, v7)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with PanicDestruct-only type.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+struct P {}
+
+impl PPanicDestruct of PanicDestruct<P> {
+    #[inline(never)]
+    fn panic_destruct(self: P, ref panic: Panic) nopanic {
+        let P { } = self;
+        core::pedersen::pedersen(0, 0);
+    }
+}
+
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<P>::f(P {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::P) <- struct_construct()
+  (v4: core::RangeCheck, v5: core::gas::GasBuiltin, v6: core::pedersen::Pedersen, v7: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<test::P>::f(v0, v1, v2, v3)
+End:
+  Return(v4, v5, v6, v7)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with local Destruct impl in impl module for foreign type.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+mod types {
+    pub struct D {}
+}
+
+mod trt {
+    pub trait A<T> {
+        fn f(x: T) -> felt252 {
+            Self::g(x)
+        }
+
+        fn g(x: T) -> felt252;
+    }
+}
+
+use types::D;
+
+impl DDestruct of Destruct<D> {
+    #[inline(never)]
+    fn destruct(self: D) nopanic {
+        let D { } = self;
+        core::pedersen::pedersen(0, 0);
+    }
+}
+
+impl AGen<T> of trt::A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<Option<D>>::f(Some(D {}))
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::types::D) <- struct_construct()
+  (v4: core::option::Option::<test::types::D>) <- Option::Some(v3)
+  (v5: core::RangeCheck, v6: core::gas::GasBuiltin, v7: core::pedersen::Pedersen, v8: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::option::Option::<test::types::D>>::f(v0, v1, v2, v4)
+End:
+  Return(v5, v6, v7, v8)

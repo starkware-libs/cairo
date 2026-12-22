@@ -99,7 +99,7 @@ End:
 
 //! > ==========================================================================
 
-//! > Test inlining diagnostics for mutually recursive default trait methods.
+//! > Test inlining mutually recursive default trait methods.
 
 //! > test_runner_name
 test_function_inlining
@@ -126,64 +126,73 @@ fn main() -> felt252 {
 
 //! > semantic_diagnostics
 
-//! > lowering_diagnostics
-error[E3002]: Variable not dropped.
- --> lib.cairo:3:10
-    fn f(x: T) -> felt252 {
-         ^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:2:5-5:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<T>.
-note: Trait has no implementation in context: Destruct::<T>.
-note: Trait has no implementation in context: PanicDestruct::<T>.
-
-error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:2:5-5:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-
-error[E3002]: Variable not dropped.
- --> lib.cairo:8:10
-    fn g(x: T) -> felt252 {
-         ^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:7:5-10:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<T>.
-note: Trait has no implementation in context: Destruct::<T>.
-note: Trait has no implementation in context: PanicDestruct::<T>.
-
-error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:7:5-10:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-
 //! > before
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AFelt::f(v0)
+End:
+  Match(match_enum(v2) {
+    PanicResult::Ok(v3) => blk2,
+    PanicResult::Err(v5) => blk3,
+  })
+
+blk1:
+Statements:
+  (v6: (core::felt252,)) <- struct_construct(v1)
+  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
+End:
+  Return(v7)
+
+blk2:
+Statements:
+  (v4: core::felt252) <- struct_destructure(v3)
+End:
+  Goto(blk1, {v4 -> v1})
+
+blk3:
+Statements:
+  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
+End:
+  Return(v8)
 
 //! > after
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AFelt::f(v0)
+End:
+  Match(match_enum(v2) {
+    PanicResult::Ok(v3) => blk2,
+    PanicResult::Err(v5) => blk3,
+  })
+
+blk1:
+Statements:
+  (v6: (core::felt252,)) <- struct_construct(v1)
+  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
+End:
+  Return(v7)
+
+blk2:
+Statements:
+  (v4: core::felt252) <- struct_destructure(v3)
+End:
+  Goto(blk1, {v4 -> v1})
+
+blk3:
+Statements:
+  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
+End:
+  Return(v8)
+
+//! > lowering_diagnostics
 
 //! > ==========================================================================
 
-//! > Test inlining diagnostics for self-recursive default trait method.
+//! > Test inlining default trait method cycle created by impl override.
 
 //! > test_runner_name
 test_function_inlining
@@ -191,38 +200,94 @@ test_function_inlining
 //! > cairo_code
 trait A<T> {
     #[inline(always)]
-    fn f(x: felt252) -> felt252 {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    #[inline(always)]
+    fn g(x: T) -> felt252 {
         Self::f(x)
     }
 }
 
-impl AFelt of A<felt252> {}
-
 #[target_function]
 fn main() -> felt252 {
-    A::<felt252>::f(1_felt252)
+    AGen::<felt252>::f(1)
 }
 
 //! > semantic_diagnostics
 
-//! > lowering_diagnostics
-error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:2:5-5:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-
 //! > before
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0)
+End:
+  Match(match_enum(v2) {
+    PanicResult::Ok(v3) => blk2,
+    PanicResult::Err(v5) => blk3,
+  })
+
+blk1:
+Statements:
+  (v6: (core::felt252,)) <- struct_construct(v1)
+  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
+End:
+  Return(v7)
+
+blk2:
+Statements:
+  (v4: core::felt252) <- struct_destructure(v3)
+End:
+  Goto(blk1, {v4 -> v1})
+
+blk3:
+Statements:
+  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
+End:
+  Return(v8)
 
 //! > after
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0)
+End:
+  Match(match_enum(v2) {
+    PanicResult::Ok(v3) => blk2,
+    PanicResult::Err(v5) => blk3,
+  })
+
+blk1:
+Statements:
+  (v6: (core::felt252,)) <- struct_construct(v1)
+  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
+End:
+  Return(v7)
+
+blk2:
+Statements:
+  (v4: core::felt252) <- struct_destructure(v3)
+End:
+  Goto(blk1, {v4 -> v1})
+
+blk3:
+Statements:
+  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
+End:
+  Return(v8)
+
+//! > lowering_diagnostics
 
 //! > ==========================================================================
 
-//! > Test inlining diagnostics for default trait method calling itself via closure.
+//! > Test inlining mutually recursive default trait methods with impl override.
 
 //! > test_runner_name
 test_function_inlining
@@ -230,54 +295,18 @@ test_function_inlining
 //! > cairo_code
 trait A<T> {
     #[inline(always)]
-    fn f(x: felt252) -> felt252 {
-        let c = || Self::f(x);
-        c()
-    }
-}
-
-impl AFelt of A<felt252> {}
-
-#[target_function]
-fn main() -> felt252 {
-    A::<felt252>::f(1_felt252)
-}
-
-//! > semantic_diagnostics
-
-//! > lowering_diagnostics
-error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:2:5-6:5
-      #[inline(always)]
- _____^
-| ...
-|     }
-|_____^
-
-//! > before
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
-
-//! > after
-<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
-
-//! > ==========================================================================
-
-//! > Test inlining non-cyclic default trait method calling abstract method.
-
-//! > test_runner_name
-test_function_inlining
-
-//! > cairo_code
-trait A<T> {
-    #[inline(always)]
-    fn f(x: felt252) -> felt252 {
+    fn f(x: T) -> felt252 {
         Self::g(x)
     }
 
-    fn g(x: felt252) -> felt252;
+    #[inline(always)]
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
 }
 
 impl AFelt of A<felt252> {
+    #[inline(always)]
     fn g(x: felt252) -> felt252 {
         x
     }
@@ -285,12 +314,10 @@ impl AFelt of A<felt252> {
 
 #[target_function]
 fn main() -> felt252 {
-    A::<felt252>::f(1_felt252)
+    A::f(1_felt252)
 }
 
 //! > semantic_diagnostics
-
-//! > lowering_diagnostics
 
 //! > before
 Parameters:
@@ -318,3 +345,5 @@ blk2:
 Statements:
 End:
   Return(v1)
+
+//! > lowering_diagnostics

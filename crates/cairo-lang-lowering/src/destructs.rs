@@ -4,16 +4,19 @@
 //! This is similar to the borrow checking algorithm, except we handle "undroppable drops" by adding
 //! destructor calls.
 
-use cairo_lang_defs::ids::LanguageElementId;
+use cairo_lang_defs::ids::{LanguageElementId, ModuleId};
 use cairo_lang_filesystem::ids::SmolStrId;
 use cairo_lang_semantic as semantic;
 use cairo_lang_semantic::ConcreteFunction;
 use cairo_lang_semantic::corelib::{
-    CorelibSemantic, core_array_felt252_ty, core_module, get_ty_by_name, unit_ty,
+    CorelibSemantic, concrete_destruct_trait, concrete_panic_destruct_trait, core_array_felt252_ty,
+    core_module, get_ty_by_name, unit_ty,
 };
-use cairo_lang_semantic::items::functions::{GenericFunctionId, ImplGenericFunctionId};
-use cairo_lang_semantic::items::imp::ImplId;
-use cairo_lang_semantic::types::TypesSemantic;
+use cairo_lang_semantic::items::functions::{
+    GenericFunctionId, GenericFunctionWithBodyId, ImplGenericFunctionId,
+};
+use cairo_lang_semantic::items::imp::{ImplId, ImplLookupContext};
+use cairo_lang_semantic::types::{TypesSemantic, get_impl_at_context};
 use cairo_lang_utils::Intern;
 use itertools::{Itertools, chain, zip_eq};
 use salsa::Database;
@@ -54,6 +57,7 @@ pub struct DestructAdder<'db, 'a> {
     /// The actual return type of a never function after adding panics.
     never_fn_actual_return_ty: TypeId<'db>,
     is_panic_destruct_fn: bool,
+    function_module: ModuleId<'db>,
 }
 
 /// A destructor call that needs to be added.
@@ -163,6 +167,47 @@ impl<'db> DemandReporter<VariableId, PanicState> for DestructAdder<'db, '_> {
                 }));
             }
             return;
+        }
+
+        // A concrete cost cycle missed by the generic graph can inject a `withdraw_gas` panic
+        // requiring a drop of a variable whose generic type had no drop/destruct impl.
+        // Guard with `panic_destruct_impl.is_err()` and `EndsWithPanic` so non-panic drops and
+        // generic `PanicDestruct` vars still trip the borrow-checker invariant below.
+        if var.info.panic_destruct_impl.is_err()
+            && let PanicState::EndsWithPanic(panic_locations) = panic_state
+        {
+            if self.db.droppable(var.ty).is_ok() {
+                return;
+            }
+            let type_ctx = ImplLookupContext::new_from_type(var.ty, self.db).intern(self.db);
+            let mut fn_ctx = None;
+            let mut resolve_concrete = |concrete_trait| {
+                get_impl_at_context(self.db, type_ctx, concrete_trait, None).or_else(|_| {
+                    let ctx = *fn_ctx.get_or_insert_with(|| {
+                        ImplLookupContext::new(self.function_module, vec![], self.db)
+                            .intern(self.db)
+                    });
+                    get_impl_at_context(self.db, ctx, concrete_trait, None)
+                })
+            };
+            if let Ok(impl_id) = resolve_concrete(concrete_destruct_trait(self.db, var.ty)) {
+                self.destructions.push(DestructionEntry::Plain(PlainDestructionEntry {
+                    position,
+                    var_id,
+                    impl_id,
+                }));
+                return;
+            }
+            if let Ok(impl_id) = resolve_concrete(concrete_panic_destruct_trait(self.db, var.ty)) {
+                for panic_location in panic_locations {
+                    self.destructions.push(DestructionEntry::Panic(PanicDeconstructionEntry {
+                        panic_location,
+                        var_id,
+                        impl_id,
+                    }));
+                }
+                return;
+            }
         }
 
         panic!("Borrow checker should have caught this.")
@@ -301,6 +346,13 @@ pub fn add_destructs<'db>(
         return;
     };
 
+    let function_module = match function_id.base_semantic_function(db).generic_function(db) {
+        GenericFunctionWithBodyId::Free(id) => id.parent_module(db),
+        GenericFunctionWithBodyId::Impl(id) => {
+            id.concrete_impl_id.long(db).impl_def_id.parent_module(db)
+        }
+        GenericFunctionWithBodyId::Trait(id) => id.trait_function(db).parent_module(db),
+    };
     let panic_ty = panic_ty(db);
     let felt_arr_ty = core_array_felt252_ty(db);
     let never_fn_actual_return_ty = TypeLongId::Tuple(vec![panic_ty, felt_arr_ty]).intern(db);
@@ -311,6 +363,7 @@ pub fn add_destructs<'db>(
         panic_ty,
         never_fn_actual_return_ty,
         is_panic_destruct_fn,
+        function_module,
     };
     let mut analysis = BackAnalysis::new(lowered, checker);
     let mut root_demand = analysis.get_root_info();
