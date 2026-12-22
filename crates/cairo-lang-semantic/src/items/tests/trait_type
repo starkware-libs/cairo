@@ -2702,9 +2702,6 @@ impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
-}
 fn bar<
     +MyTrait,
     +TraitWithInferredParams<MyTrait::ty>,
@@ -2729,9 +2726,6 @@ impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
-}
 use core::metaprogramming::TypeEqual as TE;
 fn bar<+MyTrait, +TE<MyTrait::ty, felt252>, +TraitWithInferredParams<MyTrait::ty>>() {}
 
@@ -2753,9 +2747,6 @@ impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
-}
 fn bar<+MyTrait[ty: felt252], +TraitWithInferredParams<MyTrait::ty>>() {}
 
 //! > expected_diagnostics
@@ -2775,9 +2766,6 @@ trait OtherTrait<T> {}
 impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
-}
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
 }
 fn bar<
     impl A: MyTrait[ty: B::ty], impl B: MyTrait[ty: felt252], +TraitWithInferredParams<A::ty>,
@@ -2801,9 +2789,6 @@ impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
-}
 trait Outer<impl I: MyTrait, +core::metaprogramming::TypeEqual<I::ty, felt252>> {
     fn f<+TraitWithInferredParams<I::ty>>();
 }
@@ -2812,7 +2797,7 @@ trait Outer<impl I: MyTrait, +core::metaprogramming::TypeEqual<I::ty, felt252>> 
 
 //! > ==========================================================================
 
-//! > TypeEqual bound referring to a later generic param.
+//! > TypeEqual bound referring to a later generic param compiles without applying the constraints.
 
 //! > test_runner_name
 test_function_diagnostics(expect_diagnostics: false)
@@ -2820,14 +2805,6 @@ test_function_diagnostics(expect_diagnostics: false)
 //! > cairo_code
 trait MyTrait {
     type ty;
-}
-trait OtherTrait<T> {}
-impl OtherImpl of OtherTrait<felt252> {}
-trait TraitWithInferredParams<T, +OtherTrait<T>> {
-    fn foo() -> T;
-}
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
 }
 fn bar<impl I1: MyTrait, +core::metaprogramming::TypeEqual<I1::ty, I2::ty>, impl I2: MyTrait>() {}
 
@@ -2835,7 +2812,7 @@ fn bar<impl I1: MyTrait, +core::metaprogramming::TypeEqual<I1::ty, I2::ty>, impl
 
 //! > ==========================================================================
 
-//! > Indirect forward reference through an associated item constraint.
+//! > Indirect forward reference through an associated item constraint compiles without applying the constraints.
 
 //! > test_runner_name
 test_function_diagnostics(expect_diagnostics: false)
@@ -2843,14 +2820,6 @@ test_function_diagnostics(expect_diagnostics: false)
 //! > cairo_code
 trait MyTrait {
     type ty;
-}
-trait OtherTrait<T> {}
-impl OtherImpl of OtherTrait<felt252> {}
-trait TraitWithInferredParams<T, +OtherTrait<T>> {
-    fn foo() -> T;
-}
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
 }
 fn bar<
     impl A: MyTrait[ty: Y::ty], +core::metaprogramming::TypeEqual<A::ty, felt252>, impl Y: MyTrait,
@@ -2901,9 +2870,6 @@ impl OtherImpl of OtherTrait<felt252> {}
 trait TraitWithInferredParams<T, +OtherTrait<T>> {
     fn foo() -> T;
 }
-trait Twip2<T, +OtherTrait<T>> {
-    type Out;
-}
 impl TwipImpl of TraitWithInferredParams<felt252> {
     fn foo() -> felt252 {
         0
@@ -2927,7 +2893,7 @@ fn caller() {
 
 //! > expected_diagnostics
 error[E2311]: Trait has no implementation in context: core::metaprogramming::TypeEqual::<u32, felt252>.
- --> lib.cairo:30:5
+ --> lib.cairo:27:5
     bar::<U32Ty>();
     ^^^
 
