@@ -1,5 +1,6 @@
 use std::any::Any;
 use std::collections::VecDeque;
+use std::hash::Hash;
 use std::sync::Arc;
 
 use cairo_lang_casm::hints::{ExternalHint, Hint, StarknetHint};
@@ -92,7 +93,10 @@ type L2ToL1Message = (Felt252, Vec<Felt252>);
 #[derive(Clone, Default)]
 pub struct StarknetState {
     /// The values of addresses in the simulated storage per contract.
-    storage: SimulatedStorage,
+    storage: SimulatedStorage<Felt252>,
+    /// The values of addresses in the simulated V2 storage per contract.
+    /// Disjoint from `storage`: the same address may hold different values in each.
+    storage_v2: SimulatedStorage<[u32; 8]>,
     /// A mapping from contract address to class hash.
     deployed_contracts: UnorderedHashMap<Felt252, Felt252>,
     /// A mapping from contract address to logs.
@@ -189,18 +193,18 @@ macro_rules! fail_syscall {
 
 /// The simulated storage of contracts.
 #[derive(Clone, Default)]
-struct SimulatedStorage {
+struct SimulatedStorage<Address> {
     /// The values of the addresses, per contract.
-    contracts: UnorderedHashMap<Felt252, UnorderedHashMap<Felt252, Felt252>>,
+    contracts: UnorderedHashMap<Felt252, UnorderedHashMap<Address, Felt252>>,
 }
 
-impl SimulatedStorage {
+impl<Address: Hash + Eq> SimulatedStorage<Address> {
     /// Writes `value` to an address of the storage of `contract`.
     fn write(
         &mut self,
         contract: Felt252,
         addr_domain: Felt252,
-        addr: Felt252,
+        addr: Address,
         value: Felt252,
     ) -> Result<SyscallResult, HintError> {
         if !addr_domain.is_zero() {
@@ -216,7 +220,7 @@ impl SimulatedStorage {
         &self,
         contract: Felt252,
         addr_domain: Felt252,
-        addr: Felt252,
+        addr: Address,
     ) -> Result<SyscallResult, HintError> {
         if !addr_domain.is_zero() {
             // Only address_domain 0 is currently supported.
@@ -272,6 +276,10 @@ mod gas_costs {
     pub const SEND_MESSAGE_TO_L1: usize = 50 * STEP;
     pub const STORAGE_READ: usize = 50 * STEP;
     pub const STORAGE_WRITE: usize = 50 * STEP;
+    // Provisionally the same costs as V1. They do not count the reduction of the address words,
+    // which the syscall does instead of the contract.
+    pub const STORAGE_READ_V2: usize = STORAGE_READ;
+    pub const STORAGE_WRITE_V2: usize = STORAGE_WRITE;
 }
 
 /// Deducts gas from the given gas counter or fails the syscall if there is not enough gas.
@@ -429,6 +437,21 @@ impl CairoHintProcessor<'_> {
                     gas_counter,
                     system_buffer.next_felt252()?.into_owned(),
                     system_buffer.next_felt252()?.into_owned(),
+                )
+            }),
+            "StorageWriteV2" => execute_handle_helper(&mut |system_buffer, gas_counter| {
+                self.storage_write_v2(
+                    gas_counter,
+                    system_buffer.next_felt252()?.into_owned(),
+                    next_storage_v2_address(system_buffer)?,
+                    system_buffer.next_felt252()?.into_owned(),
+                )
+            }),
+            "StorageReadV2" => execute_handle_helper(&mut |system_buffer, gas_counter| {
+                self.storage_read_v2(
+                    gas_counter,
+                    system_buffer.next_felt252()?.into_owned(),
+                    next_storage_v2_address(system_buffer)?,
                 )
             }),
             "GetBlockHash" => execute_handle_helper(&mut |system_buffer, gas_counter| {
@@ -602,6 +625,31 @@ impl CairoHintProcessor<'_> {
         deduct_gas!(gas_counter, STORAGE_READ);
         let contract = self.starknet_state.exec_info.call_info.contract_address;
         self.starknet_state.storage.read(contract, addr_domain, addr)
+    }
+
+    /// Executes the `storage_write_v2_syscall` syscall.
+    fn storage_write_v2(
+        &mut self,
+        gas_counter: &mut usize,
+        addr_domain: Felt252,
+        addr: [u32; 8],
+        value: Felt252,
+    ) -> Result<SyscallResult, HintError> {
+        deduct_gas!(gas_counter, STORAGE_WRITE_V2);
+        let contract = self.starknet_state.exec_info.call_info.contract_address;
+        self.starknet_state.storage_v2.write(contract, addr_domain, addr, value)
+    }
+
+    /// Executes the `storage_read_v2_syscall` syscall.
+    fn storage_read_v2(
+        &mut self,
+        gas_counter: &mut usize,
+        addr_domain: Felt252,
+        addr: [u32; 8],
+    ) -> Result<SyscallResult, HintError> {
+        deduct_gas!(gas_counter, STORAGE_READ_V2);
+        let contract = self.starknet_state.exec_info.call_info.contract_address;
+        self.starknet_state.storage_v2.read(contract, addr_domain, addr)
     }
 
     /// Executes the `get_block_hash_syscall` syscall.
@@ -1192,6 +1240,28 @@ fn sha_256_process_block(
     let mut buff: MemBuffer<'_> = MemBuffer::new(vm, next_state_ptr);
     buff.write_data(state_as_words.into_iter().map(Felt252::from))?;
     Ok(SyscallResult::Success(vec![next_state_ptr.into()]))
+}
+
+/// Reads the base address and the offset of a V2 storage syscall from the buffer, and returns the
+/// address.
+fn next_storage_v2_address(system_buffer: &mut MemBuffer<'_>) -> Result<[u32; 8], HintError> {
+    let base = system_buffer.next_fixed_size_arr_pointer(8)?;
+    let base = base.iter().map(|word| word.to_u32().unwrap()).collect_array().unwrap();
+    let offset = system_buffer.next_felt252()?.to_u8().unwrap();
+    Ok(storage_v2_address(base, offset))
+}
+
+/// Takes the low 250 bits of `base`, and adds `offset` to them. The base and the result are 256-bit
+/// numbers, given as eight words with the least significant first.
+fn storage_v2_address(mut base: [u32; 8], offset: u8) -> [u32; 8] {
+    base[7] &= 0x03ffffff;
+    let mut carry = offset.into();
+    for word in &mut base {
+        let (sum, overflow) = word.overflowing_add(carry);
+        *word = sum;
+        carry = overflow.into();
+    }
+    base
 }
 
 /// Executes the `sha512_process_block` syscall.
