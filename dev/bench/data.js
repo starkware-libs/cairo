@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797900076599,
+  "lastUpdate": 1797900195287,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -58091,6 +58091,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/6a571b9b220e93972b7ededf6ae1e744d6d5ac08"
         },
         "date": 1797813431029,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Ridlo Abelian",
+            "username": "ridloabelian",
+            "email": "4745505+ridloabelian@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "12b10367a33355f6557a83abc4ac8a139a666201",
+          "message": "fix(diagnostics): include file_id when deduplicating diagnostics (#10537)\n\nSigned-off-by: Ridlo Abelian <4745505+ridloabelian@users.noreply.github.com>\nCo-authored-by: Ori Ziv <oriz@starkware.co>\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T14:58:10Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/12b10367a33355f6557a83abc4ac8a139a666201"
+        },
+        "date": 1797900194953,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
