@@ -9,11 +9,10 @@ use cairo_lang_defs::ids::{
 };
 use cairo_lang_diagnostics::{Diagnostics, Maybe, MaybeAsRef, skip_diagnostic};
 use cairo_lang_filesystem::db::FilesGroup;
-use cairo_lang_filesystem::ids::{SmolStrId, Tracked};
+use cairo_lang_filesystem::ids::Tracked;
 use cairo_lang_proc_macros::{DebugWithDb, HeapSize, SemanticObject};
 use cairo_lang_syntax as syntax;
 use cairo_lang_syntax::node::ast::{AssociatedItemConstraints, OptionAssociatedItemConstraints};
-use cairo_lang_syntax::node::helpers::GetIdentifier;
 use cairo_lang_syntax::node::{Terminal, TypedSyntaxNode, ast};
 use cairo_lang_utils::ordered_hash_map::{Entry, OrderedHashMap};
 use cairo_lang_utils::ordered_hash_set::OrderedHashSet;
@@ -502,6 +501,37 @@ fn generic_param_data<'db>(
             )),
         });
     }
+    let data = resolve_generic_param(db, generic_param_id, &[])?;
+    if !data.diagnostics.has_errors() {
+        return Ok(data);
+    }
+    // Resolving other generic params may create cycles, so the type constraints of the params in
+    // scope (e.g. `+TypeEqual<I::ty, felt252>` or `impl I: Tr[ty: felt252]`) are only applied
+    // when resolving without them fails. The first result is kept if they do not help.
+    let constraining_params: Vec<_> = data
+        .resolver_data
+        .generic_params
+        .iter()
+        .copied()
+        .filter(|param| *param != generic_param_id && is_constraining_param(db, *param))
+        .collect();
+    let constraints = type_constraints(db, &constraining_params);
+    if constraints.is_empty() {
+        return Ok(data);
+    }
+    match resolve_generic_param(db, generic_param_id, &constraints) {
+        Ok(retry) if !retry.diagnostics.has_errors() => Ok(retry),
+        _ => Ok(data),
+    }
+}
+
+/// Resolves a generic param, with the given type constraints holding in its inference.
+fn resolve_generic_param<'db>(
+    db: &'db dyn Database,
+    generic_param_id: GenericParamId<'db>,
+    constraints: &[(TypeId<'db>, TypeId<'db>)],
+) -> Maybe<GenericParamData<'db>> {
+    let module_id = generic_param_id.parent_module(db);
     let mut diagnostics = SemanticDiagnostics::new(module_id);
     let parent_item_id = generic_param_id.generic_item(db);
     let lookup_item: LookupItemId<'_> = parent_item_id.into();
@@ -519,38 +549,19 @@ fn generic_param_data<'db>(
         ast::OptionWrappedGenericParamList::WrappedGenericParamList
     );
 
-    let all_params: Vec<_> = generic_params_syntax
-        .generic_params(db)
-        .elements(db)
-        .map(|param_syntax| {
-            let id = GenericParamLongId(module_id, param_syntax.stable_ptr(db)).intern(db);
-            resolver.add_generic_param(id);
-            (id, param_syntax)
-        })
-        .collect();
-    let index = all_params
-        .iter()
-        .position(|(id, _)| *id == generic_param_id)
-        .expect("Query called on a non existing generic param.");
-    let generic_param_syntax = all_params[index].1.clone();
-    // The `TypeEqual` constraints of the preceding generic params (e.g.
-    // `+TypeEqual<I::ty, felt252>`) must hold while resolving this one, so that impls depending on
-    // them can be inferred. Only `TypeEqual` params that do not mention this or a later param are
-    // considered, as resolving any other param here could create cycles.
-    let current_and_later_names: Vec<_> =
-        all_params[index..].iter().filter_map(|(_, param)| generic_param_name(db, param)).collect();
-    let preceding_params: Vec<_> = all_params[..index]
-        .iter()
-        .filter(|(_, param)| {
-            is_type_equal_param(db, param)
-                && !param.as_syntax_node().tokens(db).any(|token| {
-                    current_and_later_names.contains(&token.get_text_without_trivia(db))
-                })
-        })
-        .map(|(id, _)| *id)
-        .collect();
-    if !preceding_params.is_empty() {
-        let constraints = db.generic_params_type_constraints(preceding_params);
+    let mut opt_generic_param_syntax = None;
+    for param_syntax in generic_params_syntax.generic_params(db).elements(db) {
+        let cur_generic_param_id =
+            GenericParamLongId(module_id, param_syntax.stable_ptr(db)).intern(db);
+        resolver.add_generic_param(cur_generic_param_id);
+
+        if cur_generic_param_id == generic_param_id {
+            opt_generic_param_syntax = Some(param_syntax);
+        }
+    }
+    let generic_param_syntax =
+        opt_generic_param_syntax.expect("Query called on a non existing generic param.");
+    if !constraints.is_empty() {
         resolver.inference().conform_generic_params_type_constraints(constraints);
     }
     let param_semantic = semantic_from_generic_param_ast(
@@ -590,8 +601,18 @@ fn generic_params_type_constraints<'db>(
     _tracked: Tracked,
     generic_params: Vec<GenericParamId<'db>>,
 ) -> Vec<(TypeId<'db>, TypeId<'db>)> {
+    type_constraints(db, &generic_params)
+}
+
+/// Returns the type constraints introduced by the given generic params.
+///
+/// Not a query, so that a cycle reaching it closes on [generic_param_data], which handles cycles.
+fn type_constraints<'db>(
+    db: &'db dyn Database,
+    generic_params: &[GenericParamId<'db>],
+) -> Vec<(TypeId<'db>, TypeId<'db>)> {
     let mut constraints = vec![];
-    for param in &generic_params {
+    for param in generic_params {
         let Ok(GenericParam::Impl(imp)) = db.generic_param_semantic(*param) else {
             continue;
         };
@@ -618,6 +639,15 @@ fn generic_params_type_constraints<'db>(
         constraints.push((*ty0, *ty1));
     }
     constraints
+}
+
+/// Returns true if the generic param is an impl param that introduces type constraints, either a
+/// `TypeEqual` impl or an impl with associated item constraints. Only resolves the trait id, so it
+/// is cycle-free.
+fn is_constraining_param<'db>(db: &'db dyn Database, param: GenericParamId<'db>) -> bool {
+    param.kind(db) == GenericKind::Impl
+        && (param.long(db).has_type_constraints_syntax(db)
+            || db.generic_impl_param_trait(param) == Ok(db.core_info().type_eq_trt))
 }
 
 // --- Helpers ---
@@ -672,29 +702,6 @@ pub fn semantic_generic_params_ex<'db>(
             })
             .collect(),
     }
-}
-
-/// Returns the name of a generic param, if it has one.
-fn generic_param_name<'db>(
-    db: &'db dyn Database,
-    param: &ast::GenericParam<'db>,
-) -> Option<SmolStrId<'db>> {
-    match param {
-        ast::GenericParam::Type(syntax) => Some(syntax.name(db).text(db)),
-        ast::GenericParam::Const(syntax) => Some(syntax.name(db).text(db)),
-        ast::GenericParam::ImplNamed(syntax) => Some(syntax.name(db).text(db)),
-        _ => None,
-    }
-}
-
-/// Returns true if the generic param is syntactically an impl of `TypeEqual`.
-fn is_type_equal_param<'db>(db: &'db dyn Database, param: &ast::GenericParam<'db>) -> bool {
-    let trait_path = match param {
-        ast::GenericParam::ImplNamed(syntax) => syntax.trait_path(db),
-        ast::GenericParam::ImplAnonymous(syntax) => syntax.trait_path(db),
-        _ => return false,
-    };
-    trait_path.identifier(db).long(db) == "TypeEqual"
 }
 
 /// Returns true if negative impls are enabled in the module.

@@ -2688,6 +2688,130 @@ error[E2308]: `M::InputType` type mismatch: `felt252` and `u32`.
 
 //! > ==========================================================================
 
+//! > TypeEqual bound written after the param that depends on it.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<
+    +MyTrait,
+    +TraitWithInferredParams<MyTrait::ty>,
+    +core::metaprogramming::TypeEqual<MyTrait::ty, felt252>,
+>() {}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Aliased TypeEqual bound.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+use core::metaprogramming::TypeEqual as TE;
+fn bar<+MyTrait, +TE<MyTrait::ty, felt252>, +TraitWithInferredParams<MyTrait::ty>>() {}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Associated item constraint used by a later param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<+MyTrait[ty: felt252], +TraitWithInferredParams<MyTrait::ty>>() {}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Transitive associated item constraints used by a later param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<
+    impl A: MyTrait[ty: B::ty], impl B: MyTrait[ty: felt252], +TraitWithInferredParams<A::ty>,
+>() {}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Trait level TypeEqual bound used by a method param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+trait Outer<impl I: MyTrait, +core::metaprogramming::TypeEqual<I::ty, felt252>> {
+    fn f<+TraitWithInferredParams<I::ty>>();
+}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
 //! > TypeEqual bound referring to a later generic param.
 
 //! > test_runner_name
@@ -2697,6 +2821,144 @@ test_function_diagnostics(expect_diagnostics: false)
 trait MyTrait {
     type ty;
 }
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
 fn bar<impl I1: MyTrait, +core::metaprogramming::TypeEqual<I1::ty, I2::ty>, impl I2: MyTrait>() {}
 
 //! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Indirect forward reference through an associated item constraint.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<
+    impl A: MyTrait[ty: Y::ty], +core::metaprogramming::TypeEqual<A::ty, felt252>, impl Y: MyTrait,
+>() {}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Failing generic param referenced by a later param keeps its error.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<impl T: Twip2<u32>, +Drop<T::Out>>() {}
+
+//! > expected_diagnostics
+error[E2311]: Trait has no implementation in context: OtherTrait::<u32>.
+ --> lib.cairo:12:16
+fn bar<impl T: Twip2<u32>, +Drop<T::Out>>() {}
+               ^^^^^
+
+//! > ==========================================================================
+
+//! > Callers of a function with a TypeEqual bound used by a later param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+impl TwipImpl of TraitWithInferredParams<felt252> {
+    fn foo() -> felt252 {
+        0
+    }
+}
+impl FeltTy of MyTrait {
+    type ty = felt252;
+}
+impl U32Ty of MyTrait {
+    type ty = u32;
+}
+fn bar<
+    impl M: MyTrait,
+    +core::metaprogramming::TypeEqual<M::ty, felt252>,
+    +TraitWithInferredParams<M::ty>,
+>() {}
+fn caller() {
+    bar::<FeltTy>();
+    bar::<U32Ty>();
+}
+
+//! > expected_diagnostics
+error[E2311]: Trait has no implementation in context: core::metaprogramming::TypeEqual::<u32, felt252>.
+ --> lib.cairo:30:5
+    bar::<U32Ty>();
+    ^^^
+
+//! > ==========================================================================
+
+//! > Known limitation: a later TypeEqual bound referring back to the failing param.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+trait MyTrait {
+    type ty;
+}
+trait OtherTrait<T> {}
+impl OtherImpl of OtherTrait<felt252> {}
+trait TraitWithInferredParams<T, +OtherTrait<T>> {
+    fn foo() -> T;
+}
+trait Twip2<T, +OtherTrait<T>> {
+    type Out;
+}
+fn bar<impl I: MyTrait, impl P: Twip2<I::ty>, +core::metaprogramming::TypeEqual<P::Out, u32>>() {}
+
+//! > expected_diagnostics
+error[E2028]: Cycle detected while resolving generic param. Try specifying the generic impl parameter explicitly to break the cycle.
+ --> lib.cairo:12:25
+fn bar<impl I: MyTrait, impl P: Twip2<I::ty>, +core::metaprogramming::TypeEqual<P::Out, u32>>() {}
+                        ^^^^^^^^^^^^^^^^^^^^
+
+error[E2028]: Cycle detected while resolving generic param. Try specifying the generic impl parameter explicitly to break the cycle.
+ --> lib.cairo:12:47
+fn bar<impl I: MyTrait, impl P: Twip2<I::ty>, +core::metaprogramming::TypeEqual<P::Out, u32>>() {}
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
