@@ -123,6 +123,23 @@ pub(super) fn handle_module<'db>(
     PluginResult::default()
 }
 
+/// Returns the `Storage` struct of a contract or a component body, among the items that are active
+/// under the cfg set, as only they are generated.
+fn find_storage_struct<'db>(
+    db: &'db dyn Database,
+    body: &ast::ModuleBody<'db>,
+    cfg_set: &CfgSet,
+) -> Option<ast::ItemStruct<'db>> {
+    body.iter_items_in_cfg(db, cfg_set).find_map(|item| match item {
+        ast::ModuleItem::Struct(struct_ast)
+            if struct_ast.name(db).text(db).long(db) == STORAGE_STRUCT_NAME =>
+        {
+            Some(struct_ast)
+        }
+        _ => None,
+    })
+}
+
 /// Validates the contract/component module (has body with storage named 'Storage').
 ///
 /// Only the items active under the cfg set are checked, as only they are generated.
@@ -142,14 +159,12 @@ fn validate_module<'db>(
             remove_original_item: false,
         };
     };
-    let Some(storage_struct_ast) = body.iter_items_in_cfg(db, cfg_set).find(|item| {
-        matches!(item, ast::ModuleItem::Struct(struct_ast) if struct_ast.name(db).text(db).long(db) == STORAGE_STRUCT_NAME)
-    }) else {
+    let Some(storage_struct_ast) = find_storage_struct(db, &body, cfg_set) else {
         return PluginResult {
             code: None,
             diagnostics: vec![PluginDiagnostic::error(
-                 module_ast.stable_ptr(db),
-                 format!("{module_kind_str}s must define a '{STORAGE_STRUCT_NAME}' struct."),
+                module_ast.stable_ptr(db),
+                format!("{module_kind_str}s must define a '{STORAGE_STRUCT_NAME}' struct."),
             )],
             remove_original_item: false,
         };
@@ -180,6 +195,12 @@ pub(super) fn handle_module_by_storage<'db>(
         grand_grand_parent_starknet_module(struct_ast.as_syntax_node(), db)?;
 
     let body = extract_matches!(module_ast.body(db), MaybeModuleBody::Some);
+    // `validate_module` reports an unannotated `Storage`, so nothing is generated.
+    if let Some(storage_struct_ast) = find_storage_struct(db, &body, metadata.cfg_set)
+        && !storage_struct_ast.has_attr(db, STORAGE_ATTR)
+    {
+        return None;
+    }
     let mut diagnostics = vec![];
     let mut common_data = StarknetModuleCommonGenerationData::default();
 

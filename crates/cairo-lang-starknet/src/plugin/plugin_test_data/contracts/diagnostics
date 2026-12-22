@@ -19829,3 +19829,36 @@ warning[E3004]: Unreachable pattern arm.
  --> lib.cairo:7:16
 #[derive(Drop, starknet::Event)]
                ^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test #[storage] on a struct other than Storage in a contract, next to an unannotated Storage.
+
+//! > test_runner_name
+ExpandContractTestRunner(expect_diagnostics: true)
+
+//! > cairo_code
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Other {}
+
+    struct Storage {}
+}
+
+//! > generated_cairo_code
+lib.cairo:
+
+#[starknet::contract]
+mod test_contract {
+    #[storage]
+    struct Other {}
+
+    struct Storage {}
+}
+
+//! > expected_diagnostics
+error[E2200]: Plugin diagnostic: 'Storage' struct must be annotated with #[storage].
+ --> lib.cairo:6:5
+    struct Storage {}
+    ^^^^^^^^^^^^^^^^^
