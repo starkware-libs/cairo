@@ -45,6 +45,15 @@ struct IncorrectStruct {
 
 trait Test<impl T: Copy<felt252>> {}
 
+enum GenericEnum<T, +ATrait> {
+    A: MemberStruct,
+    B: T,
+}
+
+trait GenericTrait<T> {}
+impl GenericTraitImpl<T> of GenericTrait<T>;
+impl GenericImplAlias<T, +ATrait> = GenericTraitImpl<T>;
+
 //! > Item signature #1
 struct MemberStruct {
     ty: MemberEnum,
@@ -161,3 +170,40 @@ trait Test<impl T: Copy<felt252>>
 
 //! > Item linked items #19
 Copy
+
+//! > Item signature #20
+enum GenericEnum<T, +ATrait> {
+    A: MemberStruct,
+    B: T,
+}
+
+//! > Item linked items #20
++ATrait, MemberStruct
+
+//! > Item signature #21
+A: MemberStruct
+
+//! > Item linked items #21
+MemberStruct
+
+//! > Item signature #22
+B: T
+
+//! > Item linked items #22
+
+//! > Item signature #23
+trait GenericTrait<T>
+
+//! > Item linked items #23
+
+//! > Item signature #24
+impl GenericTraitImpl<T> of GenericTrait<T>;
+
+//! > Item linked items #24
+T
+
+//! > Item signature #25
+impl GenericImplAlias<T, +ATrait> = GenericTraitImpl<T>;
+
+//! > Item linked items #25
++ATrait
