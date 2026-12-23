@@ -710,7 +710,7 @@ impl FixedSizeArrayToSpan<
     ///
     /// ```
     /// let arr: [u32; 3] = [1, 2, 3];
-    /// let span = arr.span()
+    /// let span = arr.span();
     /// ```
     #[inline]
     fn span(self: @[T; SIZE]) -> Span<T> {
