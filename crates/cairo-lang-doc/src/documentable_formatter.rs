@@ -241,10 +241,17 @@ impl<'db> HirDisplay<'db> for EnumId<'db> {
         let enum_full_signature = Self::retrieve_signature_data(f.db, *self)?;
         write!(
             f,
-            "{}enum {} {{",
+            "{}enum {}",
             get_syntactic_visibility(&enum_full_signature.visibility),
             enum_full_signature.name.long(f.db),
         )?;
+        if let Some(generic_params) = enum_full_signature.generic_params {
+            let (stx, lls) = get_generic_params(generic_params, f.db)?;
+            f.write_chunk(&stx, lls)?;
+        }
+
+        f.hir_write(" {")?;
+
         let variants = enum_full_signature.variants;
         if let Some(variants) = variants {
             let is_variants_empty = variants.is_empty();
@@ -491,12 +498,16 @@ impl<'db> HirDisplay<'db> for ImplAliasId<'db> {
         let impl_alias_full_signature = Self::retrieve_signature_data(f.db, *self)?;
         write!(
             f,
-            "{}impl {} = ",
+            "{}impl {}",
             get_syntactic_visibility(&impl_alias_full_signature.visibility),
             self.name(f.db).long(f.db),
         )?;
+        if let Some(generic_params) = impl_alias_full_signature.generic_params {
+            let (stx, lls) = get_generic_params(generic_params, f.db)?;
+            f.write_chunk(&stx, lls)?;
+        }
         let stx = get_syntactic_evaluation(impl_alias_full_signature.item_id, f.db)?;
-        write!(f, "{}", stx)?;
+        write!(f, " = {}", stx)?;
         f.format();
         Ok(())
     }
