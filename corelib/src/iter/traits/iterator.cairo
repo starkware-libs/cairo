@@ -92,7 +92,8 @@ pub trait Iterator<T> {
     /// let mut a = array![1, 2, 3].into_iter();
     /// assert_eq!(a.last(), Option::Some(3));
     ///
-    /// let mut a = array![].into_iter();
+    /// let empty: Array<felt252> = array![];
+    /// let mut a = empty.into_iter();
     /// assert_eq!(a.last(), Option::None);
     /// ```
     #[inline]
