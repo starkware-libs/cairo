@@ -78,7 +78,9 @@ trait MyTrait<T> {
 }
 
 mod inner {
-    impl MyImpl<T> of MyTrait<Option<T>> {
+    use super::MyTrait;
+
+    impl MyImpl<T, +Drop<T>> of MyTrait<Option<T>> {
         fn foo(x: Option<T>) -> usize {
             0_usize
         }
@@ -86,10 +88,10 @@ mod inner {
 }
 
 // Fix the outer type to `Box<T>` but keep `T` generic.
-impl MyImplAlias<T> = inner::MyImpl<Box<T>>;
+impl MyImplAlias<T, +Drop<T>> = inner::MyImpl<Box<T>>;
 
-fn use_alias(x: Box<usize>) -> usize {
-    MyTrait::foo(x)
+fn use_alias(x: Option<Box<usize>>) -> usize {
+    MyImplAlias::foo(x)
 }
 ----
 

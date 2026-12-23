@@ -92,10 +92,10 @@ fn example(x: u32) {
     }
 
     // If-else with return value
-    let result = if x > 10 { "large" } else { "small" };
+    let result: ByteArray = if x > 10 { "large" } else { "small" };
 
     // While loop
-    let mut i = 0;
+    let mut i: u32 = 0;
     while i < 10 {
         i += 1;
     }

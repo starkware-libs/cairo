@@ -36,7 +36,7 @@ expression, they are parsed left to right.
 [source,cairo]
 ----
 let x = 20 - 5 - 3; // Parsed as (20 - 5) - 3
-let y = 8 / 2 / 2;  // Parsed as (8 / 2) / 2
+let y = 8_u32 / 2 / 2;  // Parsed as (8 / 2) / 2
 ----
 
 == Examples

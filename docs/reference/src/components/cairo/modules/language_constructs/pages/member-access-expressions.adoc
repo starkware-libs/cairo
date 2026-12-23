@@ -32,11 +32,13 @@ The type of the result is the type of the accessed field or tuple element.
 
 [source,cairo]
 ----
+#[derive(Drop)]
 struct Point {
     x: felt252,
     y: felt252,
 }
 
+#[derive(Drop)]
 struct Line {
     start: Point,
     end: Point,

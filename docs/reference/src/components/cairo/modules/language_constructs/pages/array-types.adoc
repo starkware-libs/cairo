@@ -149,7 +149,7 @@ loop {
 - **Checking if an array is empty**:
 [source,cairo]
 ----
-let arr = ArrayTrait::new();
+let arr: Array<u32> = ArrayTrait::new();
 if arr.is_empty() {
     // handle empty case
 }

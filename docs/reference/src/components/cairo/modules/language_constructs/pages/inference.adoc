@@ -34,7 +34,7 @@ impl IntoArrayU8Display<T, impl TIntoArrayU8: Into<T, Array<u8>>> of Display<T> 
     }
 }
 impl U32IntoArrayU8 of Into<u32, Array<u8>> {
-    fn into(x: u32) -> Array<u8> {
+    fn into(self: u32) -> Array<u8> {
         // ...
     }
 }
