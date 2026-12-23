@@ -11,7 +11,7 @@ NEW_VERSION="$@"
 # https://github.com/software-mansion/asdf-scarb/blob/9d5937bbfee50c6df697fd45a0ae9cc98f6b88a0/lib/utils.bash#L22-L31
 sort_versions() {
     sed 'h; s/[+-]/./g; s/.p\([[:digit:]]\)/.z\1/; s/$/.z/; G; s/\n/ /' |
-        LC_ALL=C sort -t. -k 1,1 -k 2,2n -k 3,3n -k 4,4n -k 5,5n | awk '{print $2}'
+        LC_ALL=C sort -t. -k 1,1n -k 2,2n -k 3,3n -k 4,4n -k 5,5n | awk '{print $2}'
 }
 
 list_github_tags() {
@@ -27,9 +27,7 @@ check_scarb_version_sync() {
     local latest_scarb_version
     latest_scarb_version="$(echo "$all_scarb_versions" | tail -n1)"
 
-    local wrapped_all_scarb_versions
-    wrapped_all_scarb_versions="$(echo $all_scarb_versions | awk '{print "`" $1 "`"}')"
-    if [[ "$wrapped_all_scarb_versions" == *"\`$NEW_VERSION\`"* ]]; then
+    if grep -Fxq -- "$NEW_VERSION" <<< "$all_scarb_versions"; then
         echo "error: cairo $NEW_VERSION = scarb $NEW_VERSION"
         echo "help: the latest Scarb release is: $latest_scarb_version"
         exit 1
