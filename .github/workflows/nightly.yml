@@ -166,11 +166,14 @@ jobs:
 
   starknet_sierra_validate:
     runs-on: ubuntu-latest
+    env:
+      STARKNET_MAINNET_RPC_URL: ${{ secrets.STARKNET_MAINNET_RPC_URL }}
+      STARKNET_SEPOLIA_RPC_URL: ${{ secrets.STARKNET_SEPOLIA_RPC_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@4fd1da8b0805d2d2e936788875a7d65dbd677dc2 # nightly
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
       - run: >
-          scripts/starknet_sierra_validate.sh https://starknet-mainnet.core.chainstack.com/57088c25afa0ff21277c6ee5f3b536bb/rpc/v0_9 10000
+          scripts/starknet_sierra_validate.sh "$STARKNET_MAINNET_RPC_URL" 10000
       - run: >
-          scripts/starknet_sierra_validate.sh https://starknet-sepolia.core.chainstack.com/2eaebe8806ed2208f571223be415f594/rpc/v0_9 10000
+          scripts/starknet_sierra_validate.sh "$STARKNET_SEPOLIA_RPC_URL" 10000
