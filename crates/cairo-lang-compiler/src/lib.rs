@@ -235,6 +235,7 @@ fn warmup_diagnostics_blocking(db: &dyn CloneableDatabase, crates: Vec<CrateInpu
                         let _ = db.module_lowering_diagnostics(*module_id);
                     },
                 );
+                let _ = db.crate_concrete_lowering_diagnostics(crate_id);
             });
         },
     );

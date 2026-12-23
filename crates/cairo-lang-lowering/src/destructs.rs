@@ -7,27 +7,26 @@
 use cairo_lang_defs::ids::{LanguageElementId, ModuleId};
 use cairo_lang_filesystem::ids::SmolStrId;
 use cairo_lang_semantic as semantic;
-use cairo_lang_semantic::ConcreteFunction;
 use cairo_lang_semantic::corelib::{
     CorelibSemantic, concrete_destruct_trait, concrete_panic_destruct_trait, core_array_felt252_ty,
     core_module, get_ty_by_name, unit_ty,
 };
-use cairo_lang_semantic::items::functions::{
-    GenericFunctionId, GenericFunctionWithBodyId, ImplGenericFunctionId,
-};
-use cairo_lang_semantic::items::imp::{ImplId, ImplLookupContext};
+use cairo_lang_semantic::expr::inference::InferenceError;
+use cairo_lang_semantic::items::functions::{GenericFunctionId, ImplGenericFunctionId};
+use cairo_lang_semantic::items::imp::{ImplId, ImplLongId, ImplLookupContext};
 use cairo_lang_semantic::types::{TypesSemantic, get_impl_at_context};
+use cairo_lang_semantic::{ConcreteFunction, GenericArgumentId, TypeId, TypeLongId};
 use cairo_lang_utils::Intern;
 use itertools::{Itertools, chain, zip_eq};
 use salsa::Database;
-use semantic::{TypeId, TypeLongId};
 
 use crate::analysis::{Analyzer, BackAnalysis, StatementLocation};
 use crate::borrow_check::Demand;
 use crate::borrow_check::demand::{AuxCombine, DemandReporter};
+use crate::db::LoweringGroup;
 use crate::ids::{
     ConcreteFunctionWithBodyId, ConcreteFunctionWithBodyLongId, GeneratedFunction,
-    SemanticFunctionIdEx,
+    GeneratedFunctionKey, SemanticFunctionIdEx,
 };
 use crate::lower::context::{VarRequest, VariableAllocator};
 use crate::{
@@ -46,6 +45,100 @@ enum AddDestructFlowType {
     PanicVar,
     /// Panic destruct following a match of PanicResult.
     PanicPostMatch,
+}
+
+/// Concrete drop/destruct resolution result for a monomorphized variable whose generic `TypeInfo`
+/// had no impls.
+pub(crate) enum ConcreteDropInfo<'db> {
+    Droppable,
+    Destruct(ImplId<'db>),
+    PanicDestruct(ImplId<'db>),
+    NotDroppable {
+        drop_err: InferenceError<'db>,
+        destruct_err: InferenceError<'db>,
+        panic_destruct_err: InferenceError<'db>,
+    },
+}
+
+/// Checks that any closure `GeneratedImpl` for `Destruct`/`PanicDestruct` referenced by `impl_id`
+/// (including nested generic impl arguments) has a generated lowering in its parent function.
+fn impl_has_lowered_generated_bodies<'db>(db: &'db dyn Database, impl_id: ImplId<'db>) -> bool {
+    match impl_id.long(db) {
+        ImplLongId::Concrete(concrete_impl) => {
+            concrete_impl.long(db).generic_args.iter().all(|arg| match arg {
+                GenericArgumentId::Impl(nested_impl) => {
+                    impl_has_lowered_generated_bodies(db, *nested_impl)
+                }
+                _ => true,
+            })
+        }
+        ImplLongId::GeneratedImpl(generated) => {
+            let concrete_trait = generated.concrete_trait(db);
+            let trait_id = concrete_trait.trait_id(db);
+            let info = db.core_info();
+            let trait_fn = if trait_id == info.destruct_trt {
+                info.destruct_fn
+            } else if trait_id == info.panic_destruct_trt {
+                info.panic_destruct_fn
+            } else {
+                return true;
+            };
+            let Some(GenericArgumentId::Type(ty)) = concrete_trait.generic_args(db).first() else {
+                return false;
+            };
+            let TypeLongId::Closure(closure_ty) = ty.long(db) else {
+                return true;
+            };
+            let Ok(parent_fn) = closure_ty.parent_function else {
+                return false;
+            };
+            let Ok(Some(parent_body)) = parent_fn.get_concrete(db).body(db) else {
+                return false;
+            };
+            let Ok(multi_lowering) =
+                db.priv_function_with_body_multi_lowering(parent_body.function_with_body_id(db))
+            else {
+                return false;
+            };
+            let key = GeneratedFunctionKey::TraitFunc(trait_fn, closure_ty.params_location);
+            multi_lowering.generated_lowerings.contains_key(&key)
+        }
+        ImplLongId::ImplImpl(impl_impl) => {
+            impl_has_lowered_generated_bodies(db, impl_impl.impl_id())
+        }
+        ImplLongId::GenericParameter(_) | ImplLongId::ImplVar(_) | ImplLongId::SelfImpl(_) => true,
+    }
+}
+
+/// Resolves concrete `Drop`, `Destruct`, or `PanicDestruct` for a monomorphized variable.
+pub(crate) fn resolve_concrete_drop_info<'db>(
+    db: &'db dyn Database,
+    function_module: ModuleId<'db>,
+    ty: TypeId<'db>,
+) -> ConcreteDropInfo<'db> {
+    let drop_err = match db.droppable(ty) {
+        Ok(_) => return ConcreteDropInfo::Droppable,
+        Err(err) => err,
+    };
+    let lookup_context = ImplLookupContext::new(function_module, vec![], db).intern(db);
+    let destruct_trait = concrete_destruct_trait(db, ty);
+    let destruct_err = match get_impl_at_context(db, lookup_context, destruct_trait, None) {
+        Ok(impl_id) if impl_has_lowered_generated_bodies(db, impl_id) => {
+            return ConcreteDropInfo::Destruct(impl_id);
+        }
+        Ok(_) => InferenceError::NoImplsFound(destruct_trait),
+        Err(err) => err,
+    };
+    let panic_destruct_trait = concrete_panic_destruct_trait(db, ty);
+    let panic_destruct_err =
+        match get_impl_at_context(db, lookup_context, panic_destruct_trait, None) {
+            Ok(impl_id) if impl_has_lowered_generated_bodies(db, impl_id) => {
+                return ConcreteDropInfo::PanicDestruct(impl_id);
+            }
+            Ok(_) => InferenceError::NoImplsFound(panic_destruct_trait),
+            Err(err) => err,
+        };
+    ConcreteDropInfo::NotDroppable { drop_err, destruct_err, panic_destruct_err }
 }
 
 /// Context for the destructor call addition phase.
@@ -176,37 +269,30 @@ impl<'db> DemandReporter<VariableId, PanicState> for DestructAdder<'db, '_> {
         if var.info.panic_destruct_impl.is_err()
             && let PanicState::EndsWithPanic(panic_locations) = panic_state
         {
-            if self.db.droppable(var.ty).is_ok() {
+            if !var.ty.is_fully_concrete(self.db) {
                 return;
             }
-            let type_ctx = ImplLookupContext::new_from_type(var.ty, self.db).intern(self.db);
-            let mut fn_ctx = None;
-            let mut resolve_concrete = |concrete_trait| {
-                get_impl_at_context(self.db, type_ctx, concrete_trait, None).or_else(|_| {
-                    let ctx = *fn_ctx.get_or_insert_with(|| {
-                        ImplLookupContext::new(self.function_module, vec![], self.db)
-                            .intern(self.db)
-                    });
-                    get_impl_at_context(self.db, ctx, concrete_trait, None)
-                })
-            };
-            if let Ok(impl_id) = resolve_concrete(concrete_destruct_trait(self.db, var.ty)) {
-                self.destructions.push(DestructionEntry::Plain(PlainDestructionEntry {
-                    position,
-                    var_id,
-                    impl_id,
-                }));
-                return;
-            }
-            if let Ok(impl_id) = resolve_concrete(concrete_panic_destruct_trait(self.db, var.ty)) {
-                for panic_location in panic_locations {
-                    self.destructions.push(DestructionEntry::Panic(PanicDeconstructionEntry {
-                        panic_location,
+            match resolve_concrete_drop_info(self.db, self.function_module, var.ty) {
+                ConcreteDropInfo::Droppable => return,
+                ConcreteDropInfo::Destruct(impl_id) => {
+                    self.destructions.push(DestructionEntry::Plain(PlainDestructionEntry {
+                        position,
                         var_id,
                         impl_id,
                     }));
+                    return;
                 }
-                return;
+                ConcreteDropInfo::PanicDestruct(impl_id) => {
+                    for panic_location in panic_locations {
+                        self.destructions.push(DestructionEntry::Panic(PanicDeconstructionEntry {
+                            panic_location,
+                            var_id,
+                            impl_id,
+                        }));
+                    }
+                    return;
+                }
+                ConcreteDropInfo::NotDroppable { .. } => {}
             }
         }
 
@@ -346,13 +432,8 @@ pub fn add_destructs<'db>(
         return;
     };
 
-    let function_module = match function_id.base_semantic_function(db).generic_function(db) {
-        GenericFunctionWithBodyId::Free(id) => id.parent_module(db),
-        GenericFunctionWithBodyId::Impl(id) => {
-            id.concrete_impl_id.long(db).impl_def_id.parent_module(db)
-        }
-        GenericFunctionWithBodyId::Trait(id) => id.trait_function(db).parent_module(db),
-    };
+    let function_module =
+        function_id.base_semantic_function(db).function_with_body_id(db).parent_module(db);
     let panic_ty = panic_ty(db);
     let felt_arr_ty = core_array_felt252_ty(db);
     let never_fn_actual_return_ty = TypeLongId::Tuple(vec![panic_ty, felt_arr_ty]).intern(db);

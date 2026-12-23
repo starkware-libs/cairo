@@ -127,68 +127,27 @@ fn main() -> felt252 {
 //! > semantic_diagnostics
 
 //! > before
-Parameters:
-blk0 (root):
-Statements:
-  (v0: core::felt252) <- 1
-  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AFelt::f(v0)
-End:
-  Match(match_enum(v2) {
-    PanicResult::Ok(v3) => blk2,
-    PanicResult::Err(v5) => blk3,
-  })
-
-blk1:
-Statements:
-  (v6: (core::felt252,)) <- struct_construct(v1)
-  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
-End:
-  Return(v7)
-
-blk2:
-Statements:
-  (v4: core::felt252) <- struct_destructure(v3)
-End:
-  Goto(blk1, {v4 -> v1})
-
-blk3:
-Statements:
-  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
-End:
-  Return(v8)
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
 
 //! > after
-Parameters:
-blk0 (root):
-Statements:
-  (v0: core::felt252) <- 1
-  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AFelt::f(v0)
-End:
-  Match(match_enum(v2) {
-    PanicResult::Ok(v3) => blk2,
-    PanicResult::Err(v5) => blk3,
-  })
-
-blk1:
-Statements:
-  (v6: (core::felt252,)) <- struct_construct(v1)
-  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
-End:
-  Return(v7)
-
-blk2:
-Statements:
-  (v4: core::felt252) <- struct_destructure(v3)
-End:
-  Goto(blk1, {v4 -> v1})
-
-blk3:
-Statements:
-  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
-End:
-  Return(v8)
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
 
 //! > lowering_diagnostics
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:7:5-10:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:2:5-5:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
 
 //! > ==========================================================================
 
@@ -222,68 +181,27 @@ fn main() -> felt252 {
 //! > semantic_diagnostics
 
 //! > before
-Parameters:
-blk0 (root):
-Statements:
-  (v0: core::felt252) <- 1
-  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0)
-End:
-  Match(match_enum(v2) {
-    PanicResult::Ok(v3) => blk2,
-    PanicResult::Err(v5) => blk3,
-  })
-
-blk1:
-Statements:
-  (v6: (core::felt252,)) <- struct_construct(v1)
-  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
-End:
-  Return(v7)
-
-blk2:
-Statements:
-  (v4: core::felt252) <- struct_destructure(v3)
-End:
-  Goto(blk1, {v4 -> v1})
-
-blk3:
-Statements:
-  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
-End:
-  Return(v8)
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
 
 //! > after
-Parameters:
-blk0 (root):
-Statements:
-  (v0: core::felt252) <- 1
-  (v2: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0)
-End:
-  Match(match_enum(v2) {
-    PanicResult::Ok(v3) => blk2,
-    PanicResult::Err(v5) => blk3,
-  })
-
-blk1:
-Statements:
-  (v6: (core::felt252,)) <- struct_construct(v1)
-  (v7: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Ok(v6)
-End:
-  Return(v7)
-
-blk2:
-Statements:
-  (v4: core::felt252) <- struct_destructure(v3)
-End:
-  Goto(blk1, {v4 -> v1})
-
-blk3:
-Statements:
-  (v8: core::panics::PanicResult::<(core::felt252,)>) <- PanicResult::Err(v5)
-End:
-  Return(v8)
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
 
 //! > lowering_diagnostics
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:11:5-14:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:2:5-5:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
 
 //! > ==========================================================================
 

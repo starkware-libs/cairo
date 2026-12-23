@@ -84,8 +84,11 @@ fn test_function_lowering(
             "There should not be any unset flat blocks"
         );
     }
-    let diagnostics = db.module_lowering_diagnostics(test_function.module_id).unwrap_or_default();
-    let formatted_lowering_diagnostics = diagnostics.format(db);
+    let mut diagnostics = DiagnosticsBuilder::from(
+        db.module_lowering_diagnostics(test_function.module_id).unwrap_or_default(),
+    );
+    diagnostics.extend(db.concrete_function_lowering_diagnostics(function_id));
+    let formatted_lowering_diagnostics = diagnostics.build().format(db);
     let combined_diagnostics = format!("{semantic_diagnostics}\n{formatted_lowering_diagnostics}");
     let error = verify_diagnostics_expectation(args, &combined_diagnostics);
     TestRunnerResult {
@@ -304,4 +307,65 @@ fn test_per_stage_signature(
             .insert(tag.into(), format_signature(db, &lowered.signature, test_function.module_id));
     }
     TestRunnerResult::success(outputs)
+}
+
+#[test]
+fn test_add_destructs_with_missing_type_in_concrete_cycle() {
+    use cairo_lang_defs::ids::ModuleItemId;
+    use cairo_lang_semantic::items::imp::ImplSemantic;
+    use cairo_lang_semantic::items::trt::TraitSemantic;
+    use cairo_lang_utils::Intern;
+
+    let db = &mut LoweringDatabaseForTesting::default();
+    let (test_module, semantic_diagnostics) = setup_test_module(
+        db,
+        r#"
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+impl Bad of A<UnknownType> {}
+"#,
+    )
+    .split();
+    assert!(semantic_diagnostics.contains("E0006"), "{semantic_diagnostics}");
+
+    let impl_def_id = test_module
+        .module_id
+        .module_data(db)
+        .unwrap()
+        .items(db)
+        .iter()
+        .find_map(|item| match item {
+            ModuleItemId::Impl(id) => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    let concrete_trait = db.impl_def_concrete_trait(impl_def_id).unwrap();
+    let trait_fn =
+        *db.trait_functions(concrete_trait.trait_id(db)).unwrap().values().next().unwrap();
+    let concrete_impl_id =
+        semantic::ConcreteImplLongId { impl_def_id, generic_args: vec![] }.intern(db);
+    let bad_f = ConcreteFunctionWithBodyId::from_semantic(
+        db,
+        semantic::items::functions::ConcreteFunctionWithBody {
+            generic_function: semantic::items::functions::GenericFunctionWithBodyId::Impl(
+                semantic::items::functions::ImplGenericFunctionWithBodyId {
+                    concrete_impl_id,
+                    function_body: semantic::items::functions::ImplFunctionBodyId::Trait(trait_fn),
+                },
+            ),
+            generic_args: vec![],
+        }
+        .intern(db),
+    );
+
+    assert!(db.concrete_function_lowering_diagnostics(bad_f).is_empty());
+    assert!(db.lowered_body(bad_f, LoweringStage::PreOptimizations).is_ok());
 }

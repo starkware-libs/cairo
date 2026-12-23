@@ -6,6 +6,7 @@ use cairo_lang_defs::ids::{ModuleId, TraitFunctionId};
 use cairo_lang_diagnostics::{DiagnosticNote, Diagnostics};
 use cairo_lang_semantic::corelib::CorelibSemantic;
 use cairo_lang_semantic::items::functions::{GenericFunctionId, ImplGenericFunctionId};
+use cairo_lang_semantic::items::imp::ImplId;
 use cairo_lang_utils::Intern;
 use cairo_lang_utils::unordered_hash_map::UnorderedHashMap;
 use itertools::{Itertools, zip_eq};
@@ -14,9 +15,10 @@ use salsa::Database;
 pub use self::demand::Demand;
 use self::demand::{AuxCombine, DemandReporter};
 use crate::analysis::{Analyzer, BackAnalysis, StatementLocation};
+use crate::destructs::{ConcreteDropInfo, resolve_concrete_drop_info};
 use crate::diagnostic::LoweringDiagnosticKind::*;
 use crate::diagnostic::{LoweringDiagnostic, LoweringDiagnostics, LoweringDiagnosticsBuilder};
-use crate::ids::{FunctionId, LocationId, SemanticFunctionIdEx};
+use crate::ids::{ConcreteFunctionWithBodyId, FunctionId, LocationId, SemanticFunctionIdEx};
 use crate::{
     BlockId, Lowered, LoweringStage, MatchInfo, Statement, VarRemapping, VarUsage, VariableId,
 };
@@ -368,4 +370,112 @@ pub fn borrow_check_possible_withdraw_gas<'db>(
     for param in &lowered.parameters {
         checker.drop_aux(position, *param, PanicState::EndsWithPanic);
     }
+}
+
+/// Returns the concrete body of `impl_id::function`, if it has one.
+fn impl_method_body<'db>(
+    db: &'db dyn Database,
+    impl_id: ImplId<'db>,
+    function: TraitFunctionId<'db>,
+) -> Option<ConcreteFunctionWithBodyId<'db>> {
+    cairo_lang_semantic::FunctionLongId {
+        function: cairo_lang_semantic::ConcreteFunction {
+            generic_function: GenericFunctionId::Impl(ImplGenericFunctionId { impl_id, function }),
+            generic_args: vec![],
+        },
+    }
+    .intern(db)
+    .lowered(db)
+    .body(db)
+    .ok()
+    .flatten()
+}
+
+/// Collects the concrete `Destruct`/`PanicDestruct` bodies already resolved on `lowered`'s
+/// parameters that `add_destructs` may call on a `withdraw_gas` panic arm.
+pub(crate) fn collect_parameter_destruct_callees<'db>(
+    db: &'db dyn Database,
+    lowered: &Lowered<'db>,
+) -> Vec<ConcreteFunctionWithBodyId<'db>> {
+    let info = db.core_info();
+    let mut destruct_callees = vec![];
+    for &var_id in &lowered.parameters {
+        let var = &lowered.variables[var_id];
+        if var.info.droppable.is_ok() || !var.ty.is_fully_concrete(db) {
+            continue;
+        }
+        if let Ok(impl_id) = var.info.destruct_impl {
+            if let Some(body) = impl_method_body(db, impl_id, info.destruct_fn) {
+                destruct_callees.push(body);
+            }
+        } else if let Ok(impl_id) = var.info.panic_destruct_impl
+            && let Some(body) = impl_method_body(db, impl_id, info.panic_destruct_fn)
+        {
+            destruct_callees.push(body);
+        }
+    }
+    destruct_callees
+}
+
+/// Borrow check the concrete parameters of a monomorphized function in a concrete cost cycle
+/// missed by the generic cycle graph, as `add_withdraw_gas` may panic on entry.
+/// Returns any concrete destructor bodies needed for the parameters.
+pub(crate) fn borrow_check_concrete_possible_withdraw_gas<'db>(
+    db: &'db dyn Database,
+    context_module: ModuleId<'db>,
+    location_id: LocationId<'db>,
+    lowered: &Lowered<'db>,
+    diagnostics: &mut LoweringDiagnostics<'db>,
+) -> Vec<ConcreteFunctionWithBodyId<'db>> {
+    let drop_position =
+        DropPosition::Panic(location_id.with_auto_generation_note(db, "withdraw_gas"));
+    let info = db.core_info();
+    let mut resolved_destruct_callees = vec![];
+    for &var_id in &lowered.parameters {
+        let var = &lowered.variables[var_id];
+        if var.info.droppable.is_ok() || !var.ty.is_fully_concrete(db) {
+            continue;
+        }
+        if let Ok(impl_id) = var.info.destruct_impl {
+            if let Some(body) = impl_method_body(db, impl_id, info.destruct_fn) {
+                resolved_destruct_callees.push(body);
+            }
+            continue;
+        }
+        if let Ok(impl_id) = var.info.panic_destruct_impl {
+            if let Some(body) = impl_method_body(db, impl_id, info.panic_destruct_fn) {
+                resolved_destruct_callees.push(body);
+            }
+            continue;
+        }
+        match resolve_concrete_drop_info(db, context_module, var.ty) {
+            ConcreteDropInfo::Droppable => {}
+            ConcreteDropInfo::Destruct(impl_id) => {
+                if let Some(body) = impl_method_body(db, impl_id, info.destruct_fn) {
+                    resolved_destruct_callees.push(body);
+                }
+            }
+            ConcreteDropInfo::PanicDestruct(impl_id) => {
+                if let Some(body) = impl_method_body(db, impl_id, info.panic_destruct_fn) {
+                    resolved_destruct_callees.push(body);
+                }
+            }
+            ConcreteDropInfo::NotDroppable { drop_err, destruct_err, panic_destruct_err } => {
+                let mut location = var.location.long(db).clone();
+                drop_position.enrich_as_notes(db, &mut location.notes);
+                diagnostics.report_by_location(
+                    location
+                        .with_note(DiagnosticNote::text_only(drop_err.format(db, context_module)))
+                        .with_note(DiagnosticNote::text_only(
+                            destruct_err.format(db, context_module),
+                        ))
+                        .with_note(DiagnosticNote::text_only(
+                            panic_destruct_err.format(db, context_module),
+                        )),
+                    VariableNotDropped { drop_err, destruct_err },
+                );
+            }
+        }
+    }
+    resolved_destruct_callees
 }

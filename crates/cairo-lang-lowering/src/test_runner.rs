@@ -8,6 +8,7 @@
 //! diagnostics only the first is emitted; a semantically-valid function that fails to lower gets
 //! placeholder bodies, with the reason in `lowering_diagnostics`.
 
+use cairo_lang_diagnostics::DiagnosticsBuilder;
 use cairo_lang_semantic::test_utils::setup_test_function;
 use cairo_lang_test_utils::parse_test_file::TestRunnerResult;
 use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
@@ -86,9 +87,16 @@ fn run_test<'db>(
 
     let function_id =
         ConcreteFunctionWithBodyId::from_semantic(db, test_function.concrete_function_id);
-    let lowering_diagnostics = db.module_lowering_diagnostics(test_function.module_id).unwrap();
+    let concrete_diagnostics = db.concrete_function_lowering_diagnostics(function_id);
+    let mut lowering_diagnostics =
+        DiagnosticsBuilder::from(db.module_lowering_diagnostics(test_function.module_id).unwrap());
+    lowering_diagnostics.extend(concrete_diagnostics.clone());
+    let lowering_diagnostics = lowering_diagnostics.build();
 
-    let (before, after) = match db.lowered_body(function_id, stage) {
+    let (before, after) = match concrete_diagnostics
+        .check_error_free()
+        .and_then(|()| db.lowered_body(function_id, stage))
+    {
         Ok(lowered) => {
             let mut before = lowered.clone();
             before_phases.apply(db, function_id, &mut before).unwrap();

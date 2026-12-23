@@ -226,6 +226,26 @@ impl<'a> DiagnosticsReporter<'a> {
                     );
                 }
             }
+
+            if !self.skip_lowering_diagnostics {
+                let group = db.crate_concrete_lowering_diagnostics(crate_id);
+                if !group.is_empty() {
+                    let mut crate_notes = PluginFileDiagnosticNotes::default();
+                    for module_id in modules.iter() {
+                        if let Ok(data) = module_id.module_data(db) {
+                            crate_notes.extend(
+                                data.diagnostics_notes(db).iter().map(|(k, v)| (*k, v.clone())),
+                            );
+                        }
+                    }
+                    found_diagnostics |= self.check_diag_group(
+                        db.as_dyn_database(),
+                        group,
+                        ignore_warnings_in_crate,
+                        &crate_notes,
+                    );
+                }
+            }
         }
         found_diagnostics
     }
