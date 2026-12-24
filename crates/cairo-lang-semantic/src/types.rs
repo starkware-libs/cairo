@@ -41,7 +41,7 @@ use crate::items::extern_type::ExternTypeSemantic;
 use crate::items::generics::{
     GenericParamSemantic, concrete_key_name, displayable_concrete, names_hash,
 };
-use crate::items::imp::{ImplId, ImplLookupContext, ImplLookupContextId, ImplSemantic};
+use crate::items::imp::{ImplId, ImplLongId, ImplLookupContext, ImplLookupContextId, ImplSemantic};
 use crate::items::structure::StructSemantic;
 use crate::resolve::{ResolutionContext, ResolvedConcreteItem, ResolvedGenericItem, Resolver};
 use crate::substitution::SemanticRewriter;
@@ -995,7 +995,7 @@ pub fn add_type_based_diagnostics<'db>(
     ty: TypeId<'db>,
     stable_ptr: impl Into<SyntaxStablePtrId<'db>> + Copy,
 ) {
-    if db.type_size_info(ty) == Ok(TypeSizeInformation::Infinite) {
+    if !ty.is_phantom(db) && db.type_size_info(ty) == Ok(TypeSizeInformation::Infinite) {
         diagnostics.report(stable_ptr, InfiniteSizeType(ty));
     }
     if let Some(violation) = array_element_violation(db, ty) {
@@ -1143,6 +1143,10 @@ fn has_phantom_attribute<'db>(
 /// the argument is more than just `T`. There are infinitely many instantiations exactly when some
 /// parameter flows back into itself while growing. Associated types are opaque, as they may resolve
 /// to a smaller type. Phantom types are never instantiated, so nothing flows through them.
+///
+/// An argument is only looked into if the parameter it is given to is held by some member, as the
+/// walks over the members do. This accepts `struct A<T> { x: Unused<A<(T, T)>> }`, and avoids
+/// reading, and so possibly closing a query cycle with, a definition that no walk would read.
 pub fn growing_member_types<'db>(
     db: &'db dyn Database,
     generic_type: GenericTypeId<'db>,
@@ -1158,17 +1162,56 @@ fn growing_member_types_tracked<'db>(
     generic_type: GenericTypeId<'db>,
 ) -> OrderedHashSet<TypeId<'db>> {
     let mut flows = OrderedHashMap::<GenericParamId<'db>, Vec<TypeParamFlow<'db>>>::default();
-    let mut visited = OrderedHashSet::<GenericTypeId<'db>>::default();
-    let mut pending = vec![generic_type];
-    while let Some(current) = pending.pop() {
-        if !visited.insert(current) {
+    // The arguments given to each parameter, looked into only once the parameter is held.
+    let mut args =
+        OrderedHashMap::<GenericParamId<'db>, Vec<(TypeId<'db>, TypeId<'db>)>>::default();
+    let mut held_params = OrderedHashSet::<GenericParamId<'db>>::default();
+    let mut visited_types = OrderedHashSet::<GenericTypeId<'db>>::from_iter([generic_type]);
+    let mut visited = OrderedHashSet::<(TypeId<'db>, TypeId<'db>)>::default();
+    let members = |ty| generic_member_types(db, ty).unwrap_or_default().into_iter().map(|m| (m, m));
+    let mut pending: Vec<(TypeId<'db>, TypeId<'db>)> = members(generic_type).collect();
+    while let Some((member_ty, ty)) = pending.pop() {
+        if !visited.insert((member_ty, ty)) {
             continue;
         }
-        for member_ty in generic_member_types(db, current).unwrap_or_default() {
-            for (from, to_type, flow) in type_param_flows(db, member_ty) {
-                flows.entry(from).or_default().push(flow);
-                pending.push(to_type);
+        match ty.long(db) {
+            TypeLongId::GenericParameter(param) => {
+                if held_params.insert(*param) {
+                    pending.extend(args.get(param).into_iter().flatten().copied());
+                }
             }
+            TypeLongId::Concrete(ConcreteTypeId::Extern(id)) => pending.extend(
+                id.long(db)
+                    .generic_args
+                    .iter()
+                    .filter_map(|arg| try_extract_matches!(arg, GenericArgumentId::Type))
+                    .map(|arg| (member_ty, *arg)),
+            ),
+            TypeLongId::Concrete(concrete_type) => {
+                let to_type = concrete_type.generic_type(db);
+                let params = db.generic_type_generic_params(to_type).unwrap_or_default();
+                let mut any = false;
+                for (param, arg) in params.iter().zip(concrete_type.generic_args(db)) {
+                    let to = param.id();
+                    for (from, grows) in mentioned_params(db, arg) {
+                        any = true;
+                        flows.entry(from).or_default().push(TypeParamFlow { member_ty, to, grows });
+                    }
+                    if let GenericArgumentId::Type(arg_ty) = arg {
+                        args.entry(to).or_default().push((member_ty, arg_ty));
+                        if held_params.contains(&to) {
+                            pending.push((member_ty, arg_ty));
+                        }
+                    }
+                }
+                if any && visited_types.insert(to_type) {
+                    pending.extend(members(to_type));
+                }
+            }
+            TypeLongId::Tuple(types) => pending.extend(types.iter().map(|ty| (member_ty, *ty))),
+            TypeLongId::Snapshot(inner) => pending.push((member_ty, *inner)),
+            TypeLongId::FixedSizeArray { type_id, .. } => pending.push((member_ty, *type_id)),
+            _ => {}
         }
     }
 
@@ -1192,6 +1235,48 @@ fn growing_member_types_tracked<'db>(
             if visited.contains(&(param.id(), true)) {
                 res.insert(flow.member_ty);
             }
+        }
+    }
+    res
+}
+
+/// Returns the generic parameters mentioned in `arg`, and whether `arg` is larger than each.
+fn mentioned_params<'db>(
+    db: &'db dyn Database,
+    arg: GenericArgumentId<'db>,
+) -> Vec<(GenericParamId<'db>, bool)> {
+    let mut res = vec![];
+    let mut visited = OrderedHashSet::<GenericArgumentId<'db>>::default();
+    let mut pending = vec![arg];
+    while let Some(current) = pending.pop() {
+        if !visited.insert(current) {
+            continue;
+        }
+        let types = |types: &[TypeId<'db>]| {
+            types.iter().copied().map(GenericArgumentId::Type).collect::<Vec<_>>()
+        };
+        match current {
+            GenericArgumentId::Type(ty) => match ty.long(db) {
+                TypeLongId::GenericParameter(param) => res.push((*param, current != arg)),
+                TypeLongId::Concrete(concrete) => pending.extend(concrete.generic_args(db)),
+                TypeLongId::Tuple(inner) => pending.extend(types(inner)),
+                TypeLongId::Snapshot(inner) => pending.push(GenericArgumentId::Type(*inner)),
+                TypeLongId::FixedSizeArray { type_id, .. } => {
+                    pending.push(GenericArgumentId::Type(*type_id))
+                }
+                TypeLongId::Coupon(function) => {
+                    pending.extend(function.get_concrete(db).generic_args.iter().copied())
+                }
+                _ => {}
+            },
+            GenericArgumentId::Impl(impl_id) => match impl_id.long(db) {
+                ImplLongId::GenericParameter(param) => res.push((*param, current != arg)),
+                ImplLongId::Concrete(concrete) => {
+                    pending.extend(concrete.long(db).generic_args.iter().copied())
+                }
+                _ => {}
+            },
+            GenericArgumentId::Constant(_) | GenericArgumentId::NegImpl(_) => {}
         }
     }
     res
@@ -1226,65 +1311,6 @@ fn generic_member_types<'db>(
             .collect(),
         GenericTypeId::Extern(_) => Ok(vec![]),
     }
-}
-
-/// Returns the flows of type parameters into the structs and enums mentioned in `member_ty`, each
-/// with the parameter it is from, and the type that owns the parameter it is into.
-fn type_param_flows<'db>(
-    db: &'db dyn Database,
-    member_ty: TypeId<'db>,
-) -> Vec<(GenericParamId<'db>, GenericTypeId<'db>, TypeParamFlow<'db>)> {
-    let mut res = vec![];
-    for ty in mentioned_types(db, member_ty) {
-        let TypeLongId::Concrete(concrete_type) = ty.long(db) else { continue };
-        let generic_type = concrete_type.generic_type(db);
-        if matches!(generic_type, GenericTypeId::Extern(_)) {
-            continue;
-        }
-        let params = db.generic_type_generic_params(generic_type).unwrap_or_default();
-        for (param, arg) in params.iter().zip(concrete_type.generic_args(db)) {
-            let GenericArgumentId::Type(arg_ty) = arg else { continue };
-            for mentioned in mentioned_types(db, arg_ty) {
-                if let TypeLongId::GenericParameter(from) = mentioned.long(db) {
-                    let grows = mentioned != arg_ty;
-                    let flow = TypeParamFlow { member_ty, to: param.id(), grows };
-                    res.push((*from, generic_type, flow));
-                }
-            }
-        }
-    }
-    res
-}
-
-/// Returns `ty` and all the types it is syntactically composed of, without looking into the
-/// definitions of the types it mentions.
-fn mentioned_types<'db>(db: &'db dyn Database, ty: TypeId<'db>) -> OrderedHashSet<TypeId<'db>> {
-    let mut res = OrderedHashSet::default();
-    let mut pending = vec![ty];
-    while let Some(ty) = pending.pop() {
-        if !res.insert(ty) {
-            continue;
-        }
-        match ty.long(db) {
-            TypeLongId::Concrete(concrete_type) => pending.extend(
-                concrete_type
-                    .generic_args(db)
-                    .into_iter()
-                    .filter_map(|arg| try_extract_matches!(arg, GenericArgumentId::Type)),
-            ),
-            TypeLongId::Tuple(types) => pending.extend(types.iter().copied()),
-            TypeLongId::Snapshot(inner) => pending.push(*inner),
-            TypeLongId::FixedSizeArray { type_id, .. } => pending.push(*type_id),
-            TypeLongId::Closure(closure) => pending.extend(closure.captured_types.iter().copied()),
-            TypeLongId::GenericParameter(_)
-            | TypeLongId::Var(_)
-            | TypeLongId::NumericLiteral(_)
-            | TypeLongId::Coupon(_)
-            | TypeLongId::ImplType(_)
-            | TypeLongId::Missing(_) => {}
-        }
-    }
-    res
 }
 
 /// The first gap in a circuit's sorted input indices.

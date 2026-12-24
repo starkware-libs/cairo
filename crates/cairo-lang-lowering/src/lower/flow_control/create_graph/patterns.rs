@@ -129,7 +129,10 @@ pub fn create_node_for_patterns<'db>(
     // In such a case, the optimization below would have invoked the callback with an empty filter.
     if patterns.is_empty()
         && let TypeLongId::Concrete(ConcreteTypeId::Enum(concrete_enum_id)) = long_ty
-        && ctx.db.concrete_enum_variants(concrete_enum_id).is_ok_and(|variants| variants.is_empty())
+        && ctx
+            .db
+            .concrete_enum_variants(concrete_enum_id)
+            .map_or(true, |variants| variants.is_empty())
     {
         return create_node_for_enum(params, input_var, concrete_enum_id, wrapping_info);
     }

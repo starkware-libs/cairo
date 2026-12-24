@@ -234,6 +234,73 @@ struct A {
 
 //! > ==========================================================================
 
+//! > Test a struct containing ever-growing instantiations of itself through an impl argument.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+trait Tr<T> {}
+impl Wrapper<T, impl I: Tr<T>> of Tr<T> {}
+struct A<T, impl I: Tr<T>> {
+    member: Option<Box<A<T, Wrapper<T, I>>>>,
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "A" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:4:5
+    member: Option<Box<A<T, Wrapper<T, I>>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test larger instantiations given to a type parameter that no member holds.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+struct Marker<T> {}
+struct A<T> {
+    value: T,
+    member: Marker<A<(T, T)>>,
+}
+
+struct State<T> {
+    words: [T; CONFIG.rounds],
+}
+struct Config<T> {
+    rounds: u32,
+    state: Marker<State<T>>,
+}
+const CONFIG: Config<felt252> = Config { rounds: 3, state: Marker {} };
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Test a struct holding a phantom struct with ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+#[phantom]
+struct A<T> {
+    member: A<(T, T)>,
+}
+struct B {
+    member: A<felt252>,
+}
+
+//! > expected_diagnostics
+error[E2020]: Non-phantom type containing phantom type.
+ --> lib.cairo:6:5
+    member: A<felt252>,
+    ^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
 //! > Test phantom struct containing ever-growing instantiations of itself.
 
 //! > test_runner_name
