@@ -72,6 +72,53 @@ fn foo(a: OptionFelt252) -> felt252 {
 
 //! > ==========================================================================
 
+//! > Test enum variant paths through a type alias in patterns.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+type OptAliasU32 = Option<u32>;
+type OptAlias<T> = Option<T>;
+enum MyEnum {
+    A: u32,
+    B,
+}
+type MyEnumAlias = MyEnum;
+fn foo() -> u32 {
+    let a: OptAliasU32 = OptAliasU32::None;
+    let x = match a {
+        OptAliasU32::None => 0,
+        OptAliasU32::Some(v) => v,
+    };
+    let b: OptAlias<u32> = OptAlias::Some(1);
+    let y = match b {
+        OptAlias::None => 0,
+        OptAlias::Some(v) => v,
+    };
+    let c: OptAlias<u32> = OptAlias::<u32>::Some(2);
+    let z = match c {
+        OptAlias::<u32>::None => 0,
+        OptAlias::<u32>::Some(v) => v,
+    };
+    let e = MyEnumAlias::A(3);
+    let w = match e {
+        MyEnumAlias::A(v) => v,
+        MyEnumAlias::B => 0,
+    };
+    if let OptAlias::Some(v) = b {
+        return v;
+    }
+    let OptAliasU32::Some(u) = a else {
+        return 0;
+    };
+    x + y + z + w + u
+}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
 //! > Test generic tuple type alias.
 
 //! > test_runner_name
