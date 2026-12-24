@@ -501,6 +501,39 @@ fn generic_param_data<'db>(
             )),
         });
     }
+    let data = resolve_generic_param(db, generic_param_id, &[])?;
+    if !data.diagnostics.has_errors() {
+        return Ok(data);
+    }
+    // Resolving other generic params may create cycles, so the type constraints of the params in
+    // scope (e.g. `+TypeEqual<I::ty, felt252>` or `impl I: Tr[ty: felt252]`) are only applied
+    // when resolving without them fails. The first result is kept if they do not help. Selecting
+    // the constraining params only resolves their trait ids, so it is cycle-free.
+    let constraints = type_constraints(
+        db,
+        data.resolver_data.generic_params.iter().copied().filter(|param| {
+            *param != generic_param_id
+                && param.kind(db) == GenericKind::Impl
+                && (param.long(db).has_type_constraints_syntax(db)
+                    || db.generic_impl_param_trait(*param) == Ok(db.core_info().type_eq_trt))
+        }),
+    );
+    if constraints.is_empty() {
+        return Ok(data);
+    }
+    match resolve_generic_param(db, generic_param_id, &constraints) {
+        Ok(retry) if !retry.diagnostics.has_errors() => Ok(retry),
+        _ => Ok(data),
+    }
+}
+
+/// Resolves a generic param, with the given type constraints holding in its inference.
+fn resolve_generic_param<'db>(
+    db: &'db dyn Database,
+    generic_param_id: GenericParamId<'db>,
+    constraints: &[(TypeId<'db>, TypeId<'db>)],
+) -> Maybe<GenericParamData<'db>> {
+    let module_id = generic_param_id.parent_module(db);
     let mut diagnostics = SemanticDiagnostics::new(module_id);
     let parent_item_id = generic_param_id.generic_item(db);
     let lookup_item: LookupItemId<'_> = parent_item_id.into();
@@ -530,6 +563,9 @@ fn generic_param_data<'db>(
     }
     let generic_param_syntax =
         opt_generic_param_syntax.expect("Query called on a non existing generic param.");
+    if !constraints.is_empty() {
+        resolver.inference().conform_generic_params_type_constraints(constraints);
+    }
     let param_semantic = semantic_from_generic_param_ast(
         db,
         &mut resolver,
@@ -567,9 +603,19 @@ fn generic_params_type_constraints<'db>(
     _tracked: Tracked,
     generic_params: Vec<GenericParamId<'db>>,
 ) -> Vec<(TypeId<'db>, TypeId<'db>)> {
+    type_constraints(db, generic_params)
+}
+
+/// Returns the type constraints introduced by the given generic params.
+///
+/// Not a query, so that a cycle reaching it closes on [generic_param_data], which handles cycles.
+fn type_constraints<'db>(
+    db: &'db dyn Database,
+    generic_params: impl IntoIterator<Item = GenericParamId<'db>>,
+) -> Vec<(TypeId<'db>, TypeId<'db>)> {
     let mut constraints = vec![];
-    for param in &generic_params {
-        let Ok(GenericParam::Impl(imp)) = db.generic_param_semantic(*param) else {
+    for param in generic_params {
+        let Ok(GenericParam::Impl(imp)) = db.generic_param_semantic(param) else {
             continue;
         };
         let Ok(concrete_trait_id) = imp.concrete_trait else {
@@ -577,7 +623,7 @@ fn generic_params_type_constraints<'db>(
         };
         for (trait_ty, ty1) in imp.type_constraints {
             let impl_type = TypeLongId::ImplType(ImplTypeId::new(
-                ImplLongId::GenericParameter(*param).intern(db),
+                ImplLongId::GenericParameter(param).intern(db),
                 trait_ty,
                 db,
             ))
