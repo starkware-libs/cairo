@@ -4412,6 +4412,17 @@ pub fn get_binded_expr_by_name<'db>(
                 })
                 .mapped(&macro_info.mappings)
         {
+            // The variables defined by an unhygienic macro belong to the scope they are exposed to,
+            // but are only moved there when the expansion ends. Until then, they are visible to
+            // the text of the expansion that this scope can see.
+            if macro_info.kind == MacroKind::Unhygienic
+                && (!is_callsite_prefixed || found_callsite_scope)
+                && !hidden_from_exposed_scope(env.parent.as_deref(), new_offset)
+                && let Some(var) = env.variables.get(&variable_name)
+            {
+                env.used_variables.insert(var.id());
+                return Some(binding_expr(var, stable_ptr));
+            }
             maybe_env = env.parent.as_deref_mut();
             cur_offset = Some(new_offset);
             continue;
@@ -4420,16 +4431,7 @@ pub fn get_binded_expr_by_name<'db>(
             && let Some(var) = env.variables.get(&variable_name)
         {
             env.used_variables.insert(var.id());
-            return match var {
-                Binding::LocalItem(local_const) => match local_const.kind.clone() {
-                    crate::StatementItemKind::Constant(const_value_id, ty) => {
-                        Some(Expr::Constant(ExprConstant { const_value_id, ty, stable_ptr }))
-                    }
-                },
-                Binding::LocalVar(_) | Binding::Param(_) => {
-                    Some(Expr::Var(ExprVar { var: var.id(), ty: var.ty(), stable_ptr }))
-                }
-            };
+            return Some(binding_expr(var, stable_ptr));
         }
 
         // Don't look inside a callsite environment unless explicitly stated.
@@ -4443,6 +4445,40 @@ pub fn get_binded_expr_by_name<'db>(
         maybe_env = env.parent.as_deref_mut();
     }
     None
+}
+
+/// Returns the expression referring to the given binding.
+fn binding_expr<'db>(var: &Binding<'db>, stable_ptr: ast::ExprPtr<'db>) -> Expr<'db> {
+    match var {
+        Binding::LocalItem(local_const) => match local_const.kind.clone() {
+            crate::StatementItemKind::Constant(const_value_id, ty) => {
+                Expr::Constant(ExprConstant { const_value_id, ty, stable_ptr })
+            }
+        },
+        Binding::LocalVar(_) | Binding::Param(_) => {
+            Expr::Var(ExprVar { var: var.id(), ty: var.ty(), stable_ptr })
+        }
+    }
+}
+
+/// Returns whether the text at `offset` of an unhygienic macro expansion, whose environment has
+/// the given parent, is hidden from the scope the expansion's variables are exposed to, i.e. it is
+/// further mapped by an enclosing expansion that is not unhygienic (e.g. a placeholder of a
+/// user-defined macro).
+fn hidden_from_exposed_scope(
+    mut parent: Option<&Environment<'_>>,
+    mut offset: ExpansionOffset,
+) -> bool {
+    while let Some(env) = parent {
+        let Some(macro_info) = &env.macro_info else { return false };
+        let Some(mapped) = offset.mapped(&macro_info.mappings) else { return false };
+        if macro_info.kind != MacroKind::Unhygienic {
+            return true;
+        }
+        offset = mapped;
+        parent = env.parent.as_deref();
+    }
+    false
 }
 
 /// Typechecks a function call.
