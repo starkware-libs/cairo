@@ -214,7 +214,6 @@ impl<'db> ContractSpecificGenerationData<'db> {
     ) -> RewriteNode<'db> {
         RewriteNode::interpolate_patched(
             &formatdoc! {"
-                // TODO(Gil): This generates duplicate diagnostics because of the plugin system, squash the duplicates into one.
                 #[deprecated(
                     feature: \"deprecated_legacy_map\",
                     note: \"Use `starknet::storage::Map` instead.\"
