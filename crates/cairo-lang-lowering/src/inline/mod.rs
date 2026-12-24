@@ -52,8 +52,8 @@ pub fn get_inline_diagnostics<'db>(
     Ok(diagnostics.build())
 }
 
-/// Reports `CannotInlineFunctionThatMightCallItself` for a concrete call-cycle function whose
-/// cycle was not detected in the generic call graph.
+/// Reports `CannotInlineFunctionThatMightCallItself` for a concrete call cycle that was not
+/// detected in the generic call graph.
 pub(crate) fn get_concrete_inline_diagnostics<'db>(
     db: &'db dyn Database,
     function_id: ConcreteFunctionWithBodyId<'db>,
@@ -62,6 +62,7 @@ pub(crate) fn get_concrete_inline_diagnostics<'db>(
     let mut diagnostics = LoweringDiagnostics::default();
 
     if let InlineConfiguration::Always(_) = function_inline_config(db, function_id)?
+        && db.concrete_in_cycle(function_id, DependencyType::Call, LoweringStage::Monomorphized)?
         && !db.in_cycle(generic_function_id, DependencyType::Call)?
     {
         diagnostics.report(
@@ -123,7 +124,7 @@ pub fn priv_never_inline<'db>(
 }
 
 /// Returns the [InlineConfiguration] of a function.
-pub(crate) fn function_inline_config<'db>(
+fn function_inline_config<'db>(
     db: &'db dyn Database,
     function_id: ConcreteFunctionWithBodyId<'db>,
 ) -> Maybe<InlineConfiguration<'db>> {

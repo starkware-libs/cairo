@@ -402,18 +402,18 @@ fn main() -> S {
 
 //! > lowering_diagnostics
 error[E3008]: Call cycle of `nopanic` functions is not allowed.
- --> lib.cairo:8:5-10:5
-      fn g(x: T) -> felt252 nopanic {
- _____^
-|         Self::f(x)
-|     }
-|_____^
-
-error[E3008]: Call cycle of `nopanic` functions is not allowed.
  --> lib.cairo:4:5-6:5
       fn f(x: T) -> felt252 nopanic {
  _____^
 |         Self::g(x)
+|     }
+|_____^
+
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:8:5-10:5
+      fn g(x: T) -> felt252 nopanic {
+ _____^
+|         Self::f(x)
 |     }
 |_____^
 
@@ -502,18 +502,18 @@ fn main() {
 
 //! > lowering_diagnostics
 error[E3008]: Call cycle of `nopanic` functions is not allowed.
- --> lib.cairo:10:5-12:5
-      fn g(x: T) nopanic {
- _____^
-|         Self::f(x)
-|     }
-|_____^
-
-error[E3008]: Call cycle of `nopanic` functions is not allowed.
  --> lib.cairo:6:5-8:5
       fn f(x: T) nopanic {
  _____^
 |         Self::g(x)
+|     }
+|_____^
+
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:10:5-12:5
+      fn g(x: T) nopanic {
+ _____^
+|         Self::f(x)
 |     }
 |_____^
 

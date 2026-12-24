@@ -134,7 +134,7 @@ fn main() -> felt252 {
 
 //! > lowering_diagnostics
 error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:7:5-10:5
+ --> lib.cairo:2:5-5:5
       #[inline(always)]
  _____^
 | ...
@@ -142,7 +142,7 @@ error[E3005]: Cannot inline a function that might call itself.
 |_____^
 
 error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:2:5-5:5
+ --> lib.cairo:7:5-10:5
       #[inline(always)]
  _____^
 | ...
@@ -188,7 +188,7 @@ fn main() -> felt252 {
 
 //! > lowering_diagnostics
 error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:11:5-14:5
+ --> lib.cairo:2:5-5:5
       #[inline(always)]
  _____^
 | ...
@@ -196,7 +196,7 @@ error[E3005]: Cannot inline a function that might call itself.
 |_____^
 
 error[E3005]: Cannot inline a function that might call itself.
- --> lib.cairo:2:5-5:5
+ --> lib.cairo:11:5-14:5
       #[inline(always)]
  _____^
 | ...

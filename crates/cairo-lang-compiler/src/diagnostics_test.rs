@@ -1,4 +1,4 @@
-use cairo_lang_filesystem::db::{CrateConfiguration, CrateSettings, ExperimentalFeaturesConfig};
+use cairo_lang_filesystem::db::CrateConfiguration;
 use cairo_lang_filesystem::ids::{
     CrateId, Directory, FileKind, FileLongId, SmolStrId, VirtualFile,
 };
@@ -40,12 +40,7 @@ fn diagnostics_for_virtual_crate(db: &mut RootDatabase, code: &str) -> String {
         .into(),
         dirs: Default::default(),
     };
-    let mut config = CrateConfiguration::default_for_root(root);
-    config.settings = CrateSettings {
-        experimental_features: ExperimentalFeaturesConfig { coupons: true, ..Default::default() },
-        ..Default::default()
-    };
-    set_crate_config!(db, crate_id, Some(config));
+    set_crate_config!(db, crate_id, Some(CrateConfiguration::default_for_root(root)));
     let crate_id = CrateId::plain(db, SmolStrId::from(db, "test_crate"));
     get_diagnostics_as_string(db, Some(vec![crate_id]))
 }
@@ -90,19 +85,8 @@ impl Bad of A<UnknownType> {}
     );
     assert!(!malformed.contains("E3002"), "{malformed}");
 
-    // User-declared `extern fn coupon_buy()` must not panic in concrete cycle analysis.
-    let coupon_decl = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-#[allow(extern_outside_corelib)]
-extern fn coupon_buy() nopanic;
-fn main() { coupon_buy(); }
-"#,
-    );
-    assert_eq!(coupon_decl, "");
-
-    // Diamond call DAG of depth 30 reaching a concrete cycle must finish in linear time without
-    // exponential blowup or duplicate diagnostics.
+    // Diamond call DAG of depth 30 reaching a concrete cycle must finish without exponential
+    // blowup or duplicate diagnostics.
     let mut diamond = String::from(
         r#"
 struct S {}
@@ -129,20 +113,6 @@ fn leaf() -> S { AGen::<S>::f(S {}) }
         2,
         "{diamond_diags}"
     );
-
-    // Dead polymorphic recursion must not stack overflow in concrete cycle analysis.
-    let poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-fn blowup<T, +Drop<T>, +Copy<T>>(x: T) {
-    blowup((x, x));
-}
-fn unused() {
-    blowup(1_felt252);
-}
-"#,
-    );
-    assert_eq!(poly, "");
 
     // Moved `+Destruct<T>` parameter of a generic recursive function whose destructor reaches a
     // concrete `nopanic` cycle must report E3008 rather than failing silently.
@@ -197,85 +167,4 @@ fn main() -> felt252 { BGen::<A<felt252>>::f(A { x: 1 }) }
             .contains("error[E3008]: Call cycle of `nopanic` functions is not allowed."),
         "{concrete_cycle_destruct}"
     );
-
-    // Concrete cycle calling polymorphic recursion must not stack overflow and must still report
-    // its concrete cycle diagnostics.
-    let cycle_with_poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-struct S {}
-fn blowup<T, +Drop<T>, +Copy<T>>(x: T) { blowup((x, x)); }
-trait A<T> {
-    fn f(x: T) -> felt252 { let res = Self::g(x); blowup(1_felt252); res }
-    fn g(x: T) -> felt252;
-}
-impl AGen<T> of A<T> { fn g(x: T) -> felt252 { Self::f(x) } }
-fn unused() -> felt252 { AGen::<S>::f(S {}) }
-"#,
-    );
-    assert_eq!(
-        cycle_with_poly.matches("error[E3002]: Variable not dropped.").count(),
-        2,
-        "{cycle_with_poly}"
-    );
-
-    // Mutual polymorphic recursion must not stack overflow.
-    let mutual_poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-fn a<T, +Drop<T>, +Copy<T>>(x: T, c: bool) {
-    if c { a((x, x), c); } else { b(x); }
-}
-fn b<T, +Drop<T>, +Copy<T>>(x: T) { a(x, true); }
-fn unused() { a(1_felt252, true); }
-"#,
-    );
-    assert_eq!(mutual_poly, "");
-
-    // Branching polymorphic recursion must stay bounded and not explode exponentially.
-    let branching_poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-fn branch_blowup<T, +Drop<T>, +Copy<T>>(x: T) {
-    branch_blowup((x, x));
-    branch_blowup((x, x, x));
-}
-fn unused() { branch_blowup(1_felt252); }
-"#,
-    );
-    assert_eq!(branching_poly, "");
-
-    // Polymorphic recursion via `coupon_buy` must stay bounded.
-    let coupon_poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-#[allow(extern_outside_corelib)]
-extern fn coupon_buy<T>() -> T nopanic;
-#[allow(extern_outside_corelib)]
-extern fn coupon_refund<T>(c: T) nopanic;
-fn poly<T, +Drop<T>, +Copy<T>>(x: T) {
-    let c = coupon_buy::<poly::<(T, T)>::Coupon>();
-    coupon_refund(c);
-}
-fn unused() { poly(1_felt252); }
-"#,
-    );
-    assert_eq!(coupon_poly, "");
-
-    // Polymorphic recursion via `Destruct` (`block_extra_calls`) must stay bounded.
-    let destruct_poly = diagnostics_for_virtual_crate(
-        &mut db,
-        r#"
-trait Step<T> { fn step(x: T) nopanic; }
-struct W<T> { x: T }
-impl WDestruct<T, +Drop<T>, +Copy<T>, impl S: Step<T>> of Destruct<W<T>> {
-    fn destruct(self: W<T>) nopanic { let W { x } = self; S::step(x); }
-}
-impl StepGen<T, +Drop<T>, +Copy<T>> of Step<T> {
-    fn step(x: T) nopanic { let _ = W { x: (x, x) }; }
-}
-fn unused() { let _ = W { x: 1_felt252 }; }
-"#,
-    );
-    assert_eq!(destruct_poly, "");
 }

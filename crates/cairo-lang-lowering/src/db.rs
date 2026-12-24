@@ -28,7 +28,7 @@ use salsa::{Database, Setter};
 use crate::add_withdraw_gas::add_withdraw_gas;
 use crate::borrow_check::{
     BorrowCheckResult, borrow_check, borrow_check_concrete_possible_withdraw_gas,
-    borrow_check_possible_withdraw_gas, collect_parameter_destruct_callees,
+    borrow_check_possible_withdraw_gas, collect_withdraw_gas_parameter_destruct_callees,
 };
 use crate::cache::load_cached_crate_functions;
 use crate::concretize::{concretize_function, concretize_lowered};
@@ -39,9 +39,7 @@ use crate::ids::{
     GenericOrSpecialized,
 };
 use crate::inline::statements_weights::{ApproxCasmInlineWeight, InlineWeight};
-use crate::inline::{
-    function_inline_config, get_concrete_inline_diagnostics, get_inline_diagnostics,
-};
+use crate::inline::{get_concrete_inline_diagnostics, get_inline_diagnostics};
 use crate::lower::{MultiLowering, lower_semantic_function};
 use crate::optimizations::config::Optimizations;
 use crate::optimizations::scrub_units::scrub_units;
@@ -652,15 +650,15 @@ fn extract_coupon_function<'db>(
 
     // Extract the coupon function from the generic argument.
     let [semantic::GenericArgumentId::Type(type_id)] = concrete_function.generic_args[..] else {
-        return Ok(None);
+        panic!("Unexpected generic_args for coupon_buy().");
     };
     let semantic::TypeLongId::Coupon(coupon_function) = type_id.long(db) else {
-        return Ok(None);
+        panic!("Unexpected generic_args for coupon_buy().");
     };
 
     // Convert [semantic::FunctionId] to [ids::ConcreteFunctionWithBodyId].
     let Some(coupon_function_with_body_id) = coupon_function.get_concrete(db).body(db)? else {
-        return Ok(None);
+        panic!("Unexpected generic_args for coupon_buy().");
     };
 
     Ok(Some(ids::ConcreteFunctionWithBodyId::from_semantic(db, coupon_function_with_body_id)))
@@ -732,259 +730,6 @@ fn function_with_body_lowering_diagnostics<'db>(
     diagnostics.build()
 }
 
-/// Maximum number of polymorphically recursive instantiations of the same generic function before
-/// stopping traversal to guard against unbounded polymorphic recursion.
-const MAX_POLY_RECURSION_LIMIT: usize = 64;
-
-/// Returns whether `func` carries concrete generic arguments (either on the function itself or on
-/// its enclosing impl), and can therefore participate in polymorphic recursion.
-fn has_generic_args(db: &dyn Database, func: ids::ConcreteFunctionWithBodyId<'_>) -> bool {
-    let base = func.base_semantic_function(db).long(db);
-    if !base.generic_args.is_empty() {
-        return true;
-    }
-    matches!(
-        base.generic_function,
-        semantic::items::functions::GenericFunctionWithBodyId::Impl(impl_fn)
-            if !impl_fn.concrete_impl_id.long(db).generic_args.is_empty()
-    )
-}
-
-/// Link in the discovery-chain parent tree used to detect polymorphic recursion across both direct
-/// call DFS edges and secondary `pending_roots` edges (coupons and destructors).
-struct DiscoveryNode<'db> {
-    generic_id: ids::FunctionWithBodyId<'db>,
-    parent: Option<usize>,
-}
-
-/// Returns whether `generic_id` already appears on the discovery chain ending at `parent`.
-fn has_generic_ancestor<'db>(
-    discovery_nodes: &[DiscoveryNode<'db>],
-    mut parent: Option<usize>,
-    generic_id: ids::FunctionWithBodyId<'db>,
-) -> bool {
-    while let Some(id) = parent {
-        let node = &discovery_nodes[id];
-        if node.generic_id == generic_id {
-            return true;
-        }
-        parent = node.parent;
-    }
-    false
-}
-
-/// Returns whether discovering `func` from `parent` is within `MAX_POLY_RECURSION_LIMIT`.
-fn can_discover<'db>(
-    db: &'db dyn Database,
-    func: ids::ConcreteFunctionWithBodyId<'db>,
-    parent: Option<usize>,
-    discovery_nodes: &[DiscoveryNode<'db>],
-    poly_recursive_visits: &UnorderedHashMap<ids::FunctionWithBodyId<'db>, usize>,
-) -> bool {
-    if !has_generic_args(db, func) {
-        return true;
-    }
-    let Some(gen_id) = func.generic(db) else {
-        return true;
-    };
-    !has_generic_ancestor(discovery_nodes, parent, gen_id)
-        || poly_recursive_visits.get(&gen_id).copied().unwrap_or(0) < MAX_POLY_RECURSION_LIMIT
-}
-
-/// Checks and records admission of `func` discovered from `parent` under
-/// `MAX_POLY_RECURSION_LIMIT`.
-fn admit_discovery<'db>(
-    db: &'db dyn Database,
-    func: ids::ConcreteFunctionWithBodyId<'db>,
-    parent: Option<usize>,
-    discovery_nodes: &[DiscoveryNode<'db>],
-    poly_recursive_visits: &mut UnorderedHashMap<ids::FunctionWithBodyId<'db>, usize>,
-) -> bool {
-    if !has_generic_args(db, func) {
-        return true;
-    }
-    let Some(gen_id) = func.generic(db) else {
-        return true;
-    };
-    if !has_generic_ancestor(discovery_nodes, parent, gen_id) {
-        return true;
-    }
-    let visits = poly_recursive_visits.entry(gen_id).or_default();
-    if *visits >= MAX_POLY_RECURSION_LIMIT {
-        return false;
-    }
-    *visits += 1;
-    true
-}
-
-/// Runs iterative Tarjan SCC over `Monomorphized` `Cost` edges starting from `starts`, restricted
-/// strictly to nodes in `allowed`, and returns every node belonging to a concrete `Cost` cycle.
-fn find_bounded_cost_cycle_members<'db>(
-    db: &'db dyn Database,
-    starts: impl IntoIterator<Item = ids::ConcreteFunctionWithBodyId<'db>>,
-    allowed: &UnorderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-) -> Vec<ids::ConcreteFunctionWithBodyId<'db>> {
-    struct Frame<'db> {
-        func: ids::ConcreteFunctionWithBodyId<'db>,
-        neighbors: Vec<ids::ConcreteFunctionWithBodyId<'db>>,
-        next_idx: usize,
-    }
-
-    let mut next_index = 0usize;
-    let mut index_map = UnorderedHashMap::<ids::ConcreteFunctionWithBodyId<'db>, usize>::default();
-    let mut lowlink = UnorderedHashMap::<ids::ConcreteFunctionWithBodyId<'db>, usize>::default();
-    let mut on_stack = UnorderedHashSet::<ids::ConcreteFunctionWithBodyId<'db>>::default();
-    let mut tarjan_stack = Vec::new();
-    let mut dfs_stack: Vec<Frame<'db>> = Vec::new();
-    let mut cycle_members = Vec::new();
-
-    let push_node = |func: ids::ConcreteFunctionWithBodyId<'db>,
-                     next_index: &mut usize,
-                     index_map: &mut UnorderedHashMap<_, usize>,
-                     lowlink: &mut UnorderedHashMap<_, usize>,
-                     on_stack: &mut UnorderedHashSet<_>,
-                     tarjan_stack: &mut Vec<_>,
-                     dfs_stack: &mut Vec<Frame<'db>>| {
-        let idx = *next_index;
-        *next_index += 1;
-        index_map.insert(func, idx);
-        lowlink.insert(func, idx);
-        tarjan_stack.push(func);
-        on_stack.insert(func);
-
-        let neighbors = db
-            .lowered_direct_callees_with_body(
-                func,
-                DependencyType::Cost,
-                LoweringStage::Monomorphized,
-            )
-            .map(|callees| callees.iter().copied().filter(|w| allowed.contains(w)).collect())
-            .unwrap_or_default();
-
-        dfs_stack.push(Frame { func, neighbors, next_idx: 0 });
-    };
-
-    for start in starts {
-        if !allowed.contains(&start) || index_map.contains_key(&start) {
-            continue;
-        }
-        push_node(
-            start,
-            &mut next_index,
-            &mut index_map,
-            &mut lowlink,
-            &mut on_stack,
-            &mut tarjan_stack,
-            &mut dfs_stack,
-        );
-        while let Some(frame) = dfs_stack.last_mut() {
-            let v = frame.func;
-            if frame.next_idx < frame.neighbors.len() {
-                let w = frame.neighbors[frame.next_idx];
-                frame.next_idx += 1;
-                if !index_map.contains_key(&w) {
-                    push_node(
-                        w,
-                        &mut next_index,
-                        &mut index_map,
-                        &mut lowlink,
-                        &mut on_stack,
-                        &mut tarjan_stack,
-                        &mut dfs_stack,
-                    );
-                } else if on_stack.contains(&w) {
-                    let w_idx = index_map[&w];
-                    let v_low = lowlink.get_mut(&v).unwrap();
-                    if w_idx < *v_low {
-                        *v_low = w_idx;
-                    }
-                }
-            } else {
-                let popped = dfs_stack.pop().unwrap();
-                let v_low = lowlink[&v];
-                if let Some(parent) = dfs_stack.last() {
-                    let parent_low = lowlink.get_mut(&parent.func).unwrap();
-                    if v_low < *parent_low {
-                        *parent_low = v_low;
-                    }
-                }
-                if v_low == index_map[&v] {
-                    let mut scc = Vec::new();
-                    while let Some(node) = tarjan_stack.pop() {
-                        on_stack.remove(&node);
-                        scc.push(node);
-                        if node == v {
-                            break;
-                        }
-                    }
-                    if scc.len() > 1 || popped.neighbors.contains(&v) {
-                        cycle_members.extend(scc);
-                    }
-                }
-            }
-        }
-    }
-
-    cycle_members
-}
-
-/// Computes lowering diagnostics for a concrete function in a concrete call/cost cycle that was
-/// missed by the generic cycle graph, plus any concrete destructor bodies needed for its
-/// parameters on a `withdraw_gas` panic arm when `collect_destruct_callees` is true.
-fn check_concrete_function_cycle_diagnostics<'db>(
-    db: &'db dyn Database,
-    function_id: ids::ConcreteFunctionWithBodyId<'db>,
-    in_call_cycle: bool,
-    in_cost_cycle: bool,
-    collect_destruct_callees: bool,
-    diagnostics: &mut DiagnosticsBuilder<'db, LoweringDiagnostic<'db>>,
-) -> Vec<ids::ConcreteFunctionWithBodyId<'db>> {
-    let GenericOrSpecialized::Generic(generic_function_id) = function_id.generic_or_specialized(db)
-    else {
-        return vec![];
-    };
-    let Ok(lowered) = db.lowered_body(function_id, LoweringStage::Monomorphized) else {
-        return vec![];
-    };
-
-    let mut resolved_destruct_callees = vec![];
-    if in_cost_cycle && db.flag_add_withdraw_gas() {
-        let in_generic_cost_cycle =
-            matches!(db.in_cycle(generic_function_id, DependencyType::Cost), Ok(true));
-        if in_generic_cost_cycle {
-            if collect_destruct_callees {
-                resolved_destruct_callees = collect_parameter_destruct_callees(db, lowered);
-            }
-        } else if let Ok(stable_location) = function_id.stable_location(db) {
-            let location = Location::new(stable_location);
-            if !lowered.signature.panicable {
-                diagnostics.add(LoweringDiagnostic {
-                    location: location.clone(),
-                    kind: LoweringDiagnosticKind::NoPanicFunctionCycle,
-                });
-            }
-            let context_module =
-                function_id.base_semantic_function(db).function_with_body_id(db).parent_module(db);
-            resolved_destruct_callees = borrow_check_concrete_possible_withdraw_gas(
-                db,
-                context_module,
-                location.intern(db),
-                lowered,
-                diagnostics,
-            );
-        }
-    }
-
-    if in_call_cycle
-        && let Ok(diag) = get_concrete_inline_diagnostics(db, function_id, generic_function_id)
-        && !diag.is_empty()
-    {
-        diagnostics.extend(diag);
-    }
-
-    resolved_destruct_callees
-}
-
 /// Computes lowering diagnostics for a single concrete function in a concrete call/cost cycle
 /// missed by the generic cycle graph.
 #[salsa::tracked(returns(clone))]
@@ -993,340 +738,131 @@ fn concrete_function_with_body_lowering_diagnostics<'db>(
     function_id: ids::ConcreteFunctionWithBodyId<'db>,
 ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
     let mut diagnostics = DiagnosticsBuilder::default();
-    let in_cost_cycle = db.flag_add_withdraw_gas()
+    let GenericOrSpecialized::Generic(generic_function_id) = function_id.generic_or_specialized(db)
+    else {
+        return diagnostics.build();
+    };
+    let Ok(lowered) = db.lowered_body(function_id, LoweringStage::Monomorphized) else {
+        return diagnostics.build();
+    };
+
+    if db.flag_add_withdraw_gas()
         && matches!(
             db.concrete_in_cycle(function_id, DependencyType::Cost, LoweringStage::Monomorphized),
             Ok(true)
+        )
+        && !matches!(db.in_cycle(generic_function_id, DependencyType::Cost), Ok(true))
+        && let Ok(stable_location) = function_id.stable_location(db)
+    {
+        let location = Location::new(stable_location);
+        if !lowered.signature.panicable {
+            diagnostics.add(LoweringDiagnostic {
+                location: location.clone(),
+                kind: LoweringDiagnosticKind::NoPanicFunctionCycle,
+            });
+        }
+        let context_module =
+            function_id.base_semantic_function(db).function_with_body_id(db).parent_module(db);
+        borrow_check_concrete_possible_withdraw_gas(
+            db,
+            context_module,
+            location.intern(db),
+            lowered,
+            &mut diagnostics,
         );
-    let in_call_cycle = matches!(
-        function_inline_config(db, function_id),
-        Ok(semantic::items::functions::InlineConfiguration::Always(_))
-    ) && matches!(
-        db.concrete_in_cycle(function_id, DependencyType::Call, LoweringStage::Monomorphized),
-        Ok(true)
-    );
-    let _ = check_concrete_function_cycle_diagnostics(
-        db,
-        function_id,
-        in_call_cycle,
-        in_cost_cycle,
-        false,
-        &mut diagnostics,
-    );
+    }
+
+    if let Ok(diag) = get_concrete_inline_diagnostics(db, function_id, generic_function_id)
+        && !diag.is_empty()
+    {
+        diagnostics.extend(diag);
+    }
+
     diagnostics.build()
 }
 
-/// Stateful collector for iterative bounded concrete cycle lowering diagnostics.
-struct ConcreteCycleDiagnosticsCollector<'db> {
-    db: &'db dyn Database,
-    diagnostics: DiagnosticsBuilder<'db, LoweringDiagnostic<'db>>,
-    visited: UnorderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-    queued: UnorderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-    pending_roots: VecDeque<(ids::ConcreteFunctionWithBodyId<'db>, Option<usize>)>,
-    next_index: usize,
-    index_map: UnorderedHashMap<ids::ConcreteFunctionWithBodyId<'db>, usize>,
-    lowlink: UnorderedHashMap<ids::ConcreteFunctionWithBodyId<'db>, usize>,
-    on_stack: UnorderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-    tarjan_stack: Vec<ids::ConcreteFunctionWithBodyId<'db>>,
-    dfs_stack: Vec<ConcreteCallDfsFrame<'db>>,
-    discovery_nodes: Vec<DiscoveryNode<'db>>,
-    discovery_of: UnorderedHashMap<ids::ConcreteFunctionWithBodyId<'db>, Option<usize>>,
-    poly_recursive_visits: UnorderedHashMap<ids::FunctionWithBodyId<'db>, usize>,
-    coupon_nodes: OrderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-    checked_cost_cycle: UnorderedHashSet<ids::ConcreteFunctionWithBodyId<'db>>,
-    cost_checked_visited_len: usize,
-}
-
-/// DFS frame for iterative Tarjan SCC over `Monomorphized` call edges.
-struct ConcreteCallDfsFrame<'db> {
-    func: ids::ConcreteFunctionWithBodyId<'db>,
-    discovery_parent: Option<usize>,
-    neighbors: Vec<ids::ConcreteFunctionWithBodyId<'db>>,
-    next_idx: usize,
-}
-
-impl<'db> ConcreteCycleDiagnosticsCollector<'db> {
-    fn new(
-        db: &'db dyn Database,
-        roots: impl IntoIterator<Item = ids::ConcreteFunctionWithBodyId<'db>>,
-    ) -> Self {
-        let mut collector = Self {
-            db,
-            diagnostics: DiagnosticsBuilder::default(),
-            visited: Default::default(),
-            queued: Default::default(),
-            pending_roots: VecDeque::new(),
-            next_index: 0,
-            index_map: Default::default(),
-            lowlink: Default::default(),
-            on_stack: Default::default(),
-            tarjan_stack: Vec::new(),
-            dfs_stack: Vec::new(),
-            discovery_nodes: Vec::new(),
-            discovery_of: Default::default(),
-            poly_recursive_visits: Default::default(),
-            coupon_nodes: Default::default(),
-            checked_cost_cycle: Default::default(),
-            cost_checked_visited_len: 0,
-        };
-        for root in roots {
-            if !matches!(root.long(db), ConcreteFunctionWithBodyLongId::Specialized(_))
-                && collector.queued.insert(root)
-            {
-                collector.pending_roots.push_back((root, None));
-            }
-        }
-        collector
-    }
-
-    fn enqueue_root(
-        &mut self,
-        target: ids::ConcreteFunctionWithBodyId<'db>,
-        parent: Option<usize>,
-    ) {
-        if !self.visited.contains(&target)
-            && !self.index_map.contains_key(&target)
-            && !matches!(target.long(self.db), ConcreteFunctionWithBodyLongId::Specialized(_))
-            && can_discover(
-                self.db,
-                target,
-                parent,
-                &self.discovery_nodes,
-                &self.poly_recursive_visits,
-            )
-            && self.queued.insert(target)
-        {
-            self.pending_roots.push_back((target, parent));
-        }
-    }
-
-    fn push_node(&mut self, func: ids::ConcreteFunctionWithBodyId<'db>, parent: Option<usize>) {
-        let idx = self.next_index;
-        self.next_index += 1;
-        self.index_map.insert(func, idx);
-        self.lowlink.insert(func, idx);
-        self.tarjan_stack.push(func);
-        self.on_stack.insert(func);
-
-        let generic_id = func.generic(self.db);
-        let node_discovery = if has_generic_args(self.db, func)
-            && let Some(gen_id) = generic_id
-        {
-            let id = self.discovery_nodes.len();
-            self.discovery_nodes.push(DiscoveryNode { generic_id: gen_id, parent });
-            Some(id)
-        } else {
-            parent
-        };
-        self.discovery_of.insert(func, node_discovery);
-
-        let mut neighbors = Vec::new();
-        if let Ok(callees) =
-            self.db.lowered_direct_callees(func, DependencyType::Call, LoweringStage::Monomorphized)
-        {
-            for callee in callees {
-                if let Ok(Some(body)) = callee.body(self.db) {
-                    if !matches!(body.long(self.db), ConcreteFunctionWithBodyLongId::Specialized(_))
-                    {
-                        neighbors.push(body);
-                    }
-                } else if let Ok(Some(coupon_body)) = extract_coupon_function(self.db, *callee) {
-                    self.coupon_nodes.insert(func);
-                    self.enqueue_root(coupon_body, node_discovery);
-                }
-            }
-        }
-
-        if let Some(gen_id) = generic_id
-            && let Ok(bc) = self.db.borrow_check(gen_id)
-            && !bc.block_extra_calls.is_empty()
-            && let Ok(lowered) = self.db.function_with_body_lowering(gen_id)
-            && let Ok(substitution) = func.substitution(self.db)
-        {
-            for (block_id, _) in lowered.blocks.iter() {
-                if let Some(extra_calls) = bc.block_extra_calls.get(&block_id) {
-                    for extra_call in extra_calls {
-                        if let Ok(concretized) =
-                            concretize_function(self.db, &substitution, *extra_call)
-                            && let Ok(Some(body)) = concretized.body(self.db)
-                        {
-                            self.enqueue_root(body, node_discovery);
-                        }
-                    }
-                }
-            }
-        }
-
-        self.dfs_stack.push(ConcreteCallDfsFrame {
-            func,
-            discovery_parent: node_discovery,
-            neighbors,
-            next_idx: 0,
-        });
-    }
-
-    fn process_call_scc(
-        &mut self,
-        v: ids::ConcreteFunctionWithBodyId<'db>,
-        popped_neighbors: &[ids::ConcreteFunctionWithBodyId<'db>],
-    ) {
-        let mut scc = Vec::new();
-        while let Some(node) = self.tarjan_stack.pop() {
-            self.on_stack.remove(&node);
-            self.visited.insert(node);
-            scc.push(node);
-            if node == v {
-                break;
-            }
-        }
-        let in_call_cycle = scc.len() > 1 || popped_neighbors.contains(&v);
-        if !in_call_cycle {
-            return;
-        }
-        let scc_cost_cycle: UnorderedHashSet<_> = if self.db.flag_add_withdraw_gas() {
-            if scc.len() == 1 {
-                self.db
-                    .lowered_direct_callees_with_body(
-                        v,
-                        DependencyType::Cost,
-                        LoweringStage::Monomorphized,
-                    )
-                    .is_ok_and(|callees| callees.contains(&v))
-                    .then_some(v)
-                    .into_iter()
-                    .collect()
-            } else {
-                let scc_set: UnorderedHashSet<_> = scc.iter().copied().collect();
-                find_bounded_cost_cycle_members(self.db, scc.iter().copied(), &scc_set)
-                    .into_iter()
-                    .collect()
-            }
-        } else {
-            Default::default()
-        };
-        for &member in &scc {
-            let in_cost_cycle =
-                scc_cost_cycle.contains(&member) && self.checked_cost_cycle.insert(member);
-            let parent = self.discovery_of.get(&member).copied().flatten();
-            for extra in check_concrete_function_cycle_diagnostics(
-                self.db,
-                member,
-                true,
-                in_cost_cycle,
-                true,
-                &mut self.diagnostics,
-            ) {
-                self.enqueue_root(extra, parent);
-            }
-        }
-    }
-
-    fn run(mut self) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-        loop {
-            while let Some((root, root_parent)) = self.pending_roots.pop_front() {
-                if self.visited.contains(&root)
-                    || self.index_map.contains_key(&root)
-                    || matches!(root.long(self.db), ConcreteFunctionWithBodyLongId::Specialized(_))
-                    || !admit_discovery(
-                        self.db,
-                        root,
-                        root_parent,
-                        &self.discovery_nodes,
-                        &mut self.poly_recursive_visits,
-                    )
-                {
-                    continue;
-                }
-                self.push_node(root, root_parent);
-
-                while let Some(frame) = self.dfs_stack.last_mut() {
-                    let v = frame.func;
-                    let v_discovery = frame.discovery_parent;
-                    if frame.next_idx < frame.neighbors.len() {
-                        let w = frame.neighbors[frame.next_idx];
-                        frame.next_idx += 1;
-                        if self.visited.contains(&w) {
-                            continue;
-                        }
-                        if !self.index_map.contains_key(&w) {
-                            if !admit_discovery(
-                                self.db,
-                                w,
-                                v_discovery,
-                                &self.discovery_nodes,
-                                &mut self.poly_recursive_visits,
-                            ) {
-                                continue;
-                            }
-                            self.push_node(w, v_discovery);
-                        } else if self.on_stack.contains(&w) {
-                            let w_idx = self.index_map[&w];
-                            let v_low = self.lowlink.get_mut(&v).unwrap();
-                            if w_idx < *v_low {
-                                *v_low = w_idx;
-                            }
-                        }
-                    } else {
-                        let popped = self.dfs_stack.pop().unwrap();
-                        let v_low = self.lowlink[&v];
-                        if let Some(parent) = self.dfs_stack.last() {
-                            let parent_low = self.lowlink.get_mut(&parent.func).unwrap();
-                            if v_low < *parent_low {
-                                *parent_low = v_low;
-                            }
-                        }
-                        if v_low == self.index_map[&v] {
-                            self.process_call_scc(v, &popped.neighbors);
-                        }
-                    }
-                }
-            }
-
-            if self.db.flag_add_withdraw_gas()
-                && !self.coupon_nodes.is_empty()
-                && self.visited.len() > self.cost_checked_visited_len
-            {
-                self.cost_checked_visited_len = self.visited.len();
-                let cost_members = find_bounded_cost_cycle_members(
-                    self.db,
-                    self.coupon_nodes.iter().copied(),
-                    &self.visited,
-                );
-                for member in cost_members {
-                    if self.checked_cost_cycle.insert(member) {
-                        let parent = self.discovery_of.get(&member).copied().flatten();
-                        for extra in check_concrete_function_cycle_diagnostics(
-                            self.db,
-                            member,
-                            false,
-                            true,
-                            true,
-                            &mut self.diagnostics,
-                        ) {
-                            self.enqueue_root(extra, parent);
-                        }
-                    }
-                }
-            }
-
-            if self.pending_roots.is_empty() {
-                break;
-            }
-        }
-
-        self.diagnostics.build()
-    }
-}
-
-/// Iteratively collects concrete cycle lowering diagnostics reachable from `roots` using bounded
-/// iterative Tarjan SCCs over `Monomorphized` call and cost edges, while also queueing coupon
-/// targets and concretized borrow-check/withdraw-gas parameter destructor callees under the same
-/// polymorphic recursion bound.
+/// Iteratively collects concrete cycle lowering diagnostics reachable from `roots`, reusing
+/// `lowered_direct_callees` and `concrete_function_with_body_lowering_diagnostics` while also
+/// following coupon targets, concretized borrow-check destructors, and `withdraw_gas` parameter
+/// destructors.
 fn collect_concrete_lowering_diagnostics<'db>(
     db: &'db dyn Database,
     roots: impl IntoIterator<Item = ids::ConcreteFunctionWithBodyId<'db>>,
 ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-    ConcreteCycleDiagnosticsCollector::new(db, roots).run()
+    let mut diagnostics = DiagnosticsBuilder::default();
+    let mut visited = UnorderedHashSet::<ids::ConcreteFunctionWithBodyId<'db>>::default();
+    let mut worklist = VecDeque::new();
+    let enqueue = |visited: &mut UnorderedHashSet<_>,
+                   worklist: &mut VecDeque<_>,
+                   target: ids::ConcreteFunctionWithBodyId<'db>| {
+        if !matches!(target.long(db), ConcreteFunctionWithBodyLongId::Specialized(_))
+            && visited.insert(target)
+        {
+            worklist.push_back(target);
+        }
+    };
+    for root in roots {
+        enqueue(&mut visited, &mut worklist, root);
+    }
+
+    let flag_add_withdraw_gas = db.flag_add_withdraw_gas();
+    while let Some(func) = worklist.pop_front() {
+        let diag = db.concrete_function_with_body_lowering_diagnostics(func);
+        if !diag.is_empty() {
+            diagnostics.extend(diag);
+        }
+
+        if let Ok(callees) =
+            db.lowered_direct_callees(func, DependencyType::Call, LoweringStage::Monomorphized)
+        {
+            for &callee in callees {
+                if let Ok(Some(body)) = callee.body(db) {
+                    enqueue(&mut visited, &mut worklist, body);
+                } else if let Ok(Some(coupon_body)) = extract_coupon_function(db, callee) {
+                    enqueue(&mut visited, &mut worklist, coupon_body);
+                }
+            }
+        }
+
+        if let Some(gen_id) = func.generic(db) {
+            if let Ok(bc) = db.borrow_check(gen_id)
+                && !bc.block_extra_calls.is_empty()
+                && let Ok(lowered) = db.function_with_body_lowering(gen_id)
+                && let Ok(substitution) = func.substitution(db)
+            {
+                for (block_id, _) in lowered.blocks.iter() {
+                    if let Some(extra_calls) = bc.block_extra_calls.get(&block_id) {
+                        for extra_call in extra_calls {
+                            if let Ok(concretized) =
+                                concretize_function(db, &substitution, *extra_call)
+                                && let Ok(Some(body)) = concretized.body(db)
+                            {
+                                enqueue(&mut visited, &mut worklist, body);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if flag_add_withdraw_gas
+                && matches!(
+                    db.concrete_in_cycle(func, DependencyType::Cost, LoweringStage::Monomorphized),
+                    Ok(true)
+                )
+                && let Ok(lowered) = db.lowered_body(func, LoweringStage::Monomorphized)
+            {
+                let context_module =
+                    func.base_semantic_function(db).function_with_body_id(db).parent_module(db);
+                for body in
+                    collect_withdraw_gas_parameter_destruct_callees(db, context_module, lowered)
+                {
+                    enqueue(&mut visited, &mut worklist, body);
+                }
+            }
+        }
+    }
+
+    diagnostics.build()
 }
 
 /// Query implementation of [LoweringGroup::concrete_function_lowering_diagnostics].

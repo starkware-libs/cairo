@@ -601,22 +601,6 @@ fn main() -> S {
 
 //! > lowering_diagnostics
 error[E3002]: Variable not dropped.
- --> lib.cairo:12:10
-    fn g(x: T) -> S {
-         ^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:12:5-14:5
-      fn g(x: T) -> S {
- _____^
-|         Self::f(x)
-|     }
-|_____^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<S>.
-note: Trait has no implementation in context: Destruct::<S>.
-note: Trait has no implementation in context: PanicDestruct::<S>.
-
-error[E3002]: Variable not dropped.
  --> lib.cairo:4:10
     fn f(x: T) -> S {
          ^
@@ -625,6 +609,22 @@ note: the variable needs to be dropped due to the potential panic here:
       fn f(x: T) -> S {
  _____^
 |         Self::g(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:12:10
+    fn g(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:12:5-14:5
+      fn g(x: T) -> S {
+ _____^
+|         Self::f(x)
 |     }
 |_____^
 note: this error originates in auto-generated withdraw_gas logic.
@@ -666,22 +666,6 @@ fn main() -> S {
 
 //! > lowering_diagnostics
 error[E3002]: Variable not dropped.
- --> lib.cairo:8:10
-    fn g(x: T) -> S {
-         ^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:8:5-10:5
-      fn g(x: T) -> S {
- _____^
-|         Self::f(x)
-|     }
-|_____^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<S>.
-note: Trait has no implementation in context: Destruct::<S>.
-note: Trait has no implementation in context: PanicDestruct::<S>.
-
-error[E3002]: Variable not dropped.
  --> lib.cairo:4:10
     fn f(x: T) -> S {
          ^
@@ -690,6 +674,22 @@ note: the variable needs to be dropped due to the potential panic here:
       fn f(x: T) -> S {
  _____^
 |         Self::g(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:8:10
+    fn g(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:8:5-10:5
+      fn g(x: T) -> S {
+ _____^
+|         Self::f(x)
 |     }
 |_____^
 note: this error originates in auto-generated withdraw_gas logic.
@@ -747,22 +747,6 @@ fn main() -> felt252 {
 
 //! > lowering_diagnostics
 error[E3002]: Variable not dropped.
- --> lib.cairo:23:14
-        fn g(x: T) -> felt252 {
-             ^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:23:9-25:9
-          fn g(x: T) -> felt252 {
- _________^
-|             Self::f(x)
-|         }
-|_________^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<crate::types::D>.
-note: Trait has no implementation in context: Destruct::<crate::types::D>.
-note: Trait has no implementation in context: PanicDestruct::<crate::types::D>.
-
-error[E3002]: Variable not dropped.
  --> lib.cairo:15:14
         fn f(x: T) -> felt252 {
              ^
@@ -771,6 +755,22 @@ note: the variable needs to be dropped due to the potential panic here:
           fn f(x: T) -> felt252 {
  _________^
 |             Self::g(x)
+|         }
+|_________^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<crate::types::D>.
+note: Trait has no implementation in context: Destruct::<crate::types::D>.
+note: Trait has no implementation in context: PanicDestruct::<crate::types::D>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:23:14
+        fn g(x: T) -> felt252 {
+             ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:23:9-25:9
+          fn g(x: T) -> felt252 {
+ _________^
+|             Self::f(x)
 |         }
 |_________^
 note: this error originates in auto-generated withdraw_gas logic.
@@ -822,22 +822,6 @@ fn main() {
 
 //! > lowering_diagnostics
 error[E3002]: Variable not dropped.
- --> lib.cairo:19:13-22:5
-      a_apply(|| {
- _____________^
-| ...
-|     });
-|_____^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:19:13
-    a_apply(|| {
-            ^^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
-note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
-note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
-
-error[E3002]: Variable not dropped.
  --> lib.cairo:13:49
 fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
                                                 ^
@@ -848,6 +832,22 @@ note: the variable needs to be dropped due to the potential panic here:
 |     f()
 | }
 |_^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:19:13-22:5
+      a_apply(|| {
+ _____________^
+| ...
+|     });
+|_____^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:19:13
+    a_apply(|| {
+            ^^
 note: this error originates in auto-generated withdraw_gas logic.
 note: Trait has no implementation in context: Drop::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
 note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
@@ -897,22 +897,6 @@ fn main() {
 
 //! > lowering_diagnostics
 error[E3002]: Variable not dropped.
- --> lib.cairo:19:13-22:5
-      a_apply(|| {
- _____________^
-| ...
-|     });
-|_____^
-note: the variable needs to be dropped due to the potential panic here:
-  --> lib.cairo:19:13
-    a_apply(|| {
-            ^^
-note: this error originates in auto-generated withdraw_gas logic.
-note: Trait has no implementation in context: Drop::<test::z_foo::<test::D>::{closure#0}>.
-note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D>::{closure#0}>.
-note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D>::{closure#0}>.
-
-error[E3002]: Variable not dropped.
  --> lib.cairo:13:49
 fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
                                                 ^
@@ -923,6 +907,22 @@ note: the variable needs to be dropped due to the potential panic here:
 |     f()
 | }
 |_^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D>::{closure#0}>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:19:13-22:5
+      a_apply(|| {
+ _____________^
+| ...
+|     });
+|_____^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:19:13
+    a_apply(|| {
+            ^^
 note: this error originates in auto-generated withdraw_gas logic.
 note: Trait has no implementation in context: Drop::<test::z_foo::<test::D>::{closure#0}>.
 note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D>::{closure#0}>.
