@@ -51,7 +51,7 @@ This means assignments can be used in contexts where expressions are expected, s
 
 [source,cairo]
 ----
-let mut i = 0;
+let mut i: u32 = 0;
 let limit = 10;
 while i < limit {
     i = i + 1;  // Assignment returns (), but the side effect updates i

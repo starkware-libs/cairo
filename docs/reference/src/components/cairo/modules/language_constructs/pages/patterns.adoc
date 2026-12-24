@@ -372,7 +372,7 @@ enum Option<T> {
     None,
 }
 
-fn unwrap_or<T>(option: Option<T>, default: T) -> T {
+fn unwrap_or<T, +Drop<T>>(option: Option<T>, default: T) -> T {
     match option {
         Option::Some(value) => value,
         Option::None => default,

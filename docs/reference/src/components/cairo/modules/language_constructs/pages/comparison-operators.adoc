@@ -65,10 +65,10 @@ let bool_comparison = (a < b) == expected;
 [source,cairo]
 ----
 fn main() {
-    assert!(1 < 2);
-    assert!(2 <= 2);
-    assert!(3 > 1);
-    assert!(3 >= 3);
+    assert!(1_u32 < 2);
+    assert!(2_u32 <= 2);
+    assert!(3_u32 > 1);
+    assert!(3_u32 >= 3);
 }
 ----
 

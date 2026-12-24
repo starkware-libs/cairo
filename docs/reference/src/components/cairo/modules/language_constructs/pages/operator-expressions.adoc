@@ -151,8 +151,8 @@ fn main() {
 [source,cairo]
 ----
 fn main() {
-    let a = 10;
-    let b = 3;
+    let a: u32 = 10;
+    let b: u32 = 3;
 
     let sum = a + b;        // 13
     let diff = a - b;       // 7
@@ -171,8 +171,8 @@ fn is_valid_age(age: u32) -> bool {
 }
 
 fn main() {
-    let age = 25;
-    let height = 180;
+    let age: u32 = 25;
+    let height: u32 = 180;
 
     // Comparison operators
     let is_adult = age > 18;
@@ -211,7 +211,7 @@ fn main() {
     let result2 = (2 + 3) * 4;  // 20
 
     // Comparison binds looser than arithmetic
-    let check = 10 + 5 > 12;  // true (evaluates as (10 + 5) > 12)
+    let check = 10_u32 + 5 > 12;  // true (evaluates as (10 + 5) > 12)
 
     // Logical AND binds tighter than OR
     let logic = true || false && false;  // true (as true || (false && false))

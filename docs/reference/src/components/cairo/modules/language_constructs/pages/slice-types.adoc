@@ -98,7 +98,7 @@ let span = array![1, 2, 3].span();
 let len = span.len();           // Returns 3
 let empty = span.is_empty();    // Returns false
 
-let empty_span = array![].span();
+let empty_span: Span<u32> = array![].span();
 assert!(empty_span.is_empty());
 ----
 

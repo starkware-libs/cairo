@@ -68,12 +68,12 @@ For example:
 trait MulTrait<T> {
     fn mul(x: T) -> T;
 }
-impl Double<u32> of MulTrait::<u32> {
+impl Double of MulTrait::<u32> {
     fn mul(x: u32) -> u32 {
         x * 2
     }
 }
-impl Triple<u32> of MulTrait::<u32> {
+impl Triple of MulTrait::<u32> {
     fn mul(x: u32) -> u32 {
         x * 3
     }
@@ -82,10 +82,10 @@ fn foo<T, impl MyImpl: MulTrait::<T>>(x: T) -> T {
     MyImpl::mul(x)
 }
 fn main() {
-    let x = foo::<u32, Double::<u32>>(5);
+    let x = foo::<u32, Double>(5);
     assert(x == 10, 'Should be doubled');
 
-    let y = foo::<u32, Triple::<u32>>(5);
+    let y = foo::<u32, Triple>(5);
     assert(y == 15, 'Should be tripled');
 }
 ----
