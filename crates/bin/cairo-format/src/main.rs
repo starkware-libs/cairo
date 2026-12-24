@@ -41,14 +41,12 @@ struct FormatterArgs {
     /// Enable sorting the module level items (imports, mod definitions...).
     #[arg(short, long)]
     sort_mod_level_items: Option<bool>,
-    /// Controls tuple breaking behavior. Set to 'line-by-line' (default) to format each
-    /// tuple item on a new line, or 'single-break-point' to keep as many items as possible on the
-    /// same line (as space permits). Defaults to line-by-line.
+    /// When a tuple wraps, use 'true' (default) for one item per line or 'false' to fit as many
+    /// items as possible on each line.
     #[arg(long)]
     tuple_line_breaking: Option<bool>,
-    /// Controls fixed array breaking behavior. Set to 'single-break-point' (default) to format
-    /// each array item on a new line, or 'line-by-line' to keep as many items as possible on the
-    /// same line (as space permits). Defaults to single line.
+    /// When a fixed-size array wraps, use 'true' for one item per line or 'false' (default) to fit
+    /// as many items as possible on each line.
     #[arg(long)]
     fixed_array_line_breaking: Option<bool>,
     /// Controls macro call breaking behavior.
