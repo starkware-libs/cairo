@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use cairo_lang_defs::db::DefsGroup;
 use cairo_lang_defs::ids::{
-    LanguageElementId, LookupItemId, MemberId, MemberLongId, ModuleItemId, StructId,
+    GenericTypeId, LanguageElementId, LookupItemId, MemberId, MemberLongId, ModuleItemId, StructId,
 };
-use cairo_lang_diagnostics::{Diagnostics, Maybe, MaybeAsRef};
+use cairo_lang_diagnostics::{Diagnostics, Maybe, MaybeAsRef, skip_diagnostic};
 use cairo_lang_filesystem::ids::SmolStrId;
 use cairo_lang_proc_macros::{DebugWithDb, SemanticObject};
 use cairo_lang_syntax::attribute::structured::{Attribute, AttributeListStructurize};
@@ -25,7 +25,9 @@ use crate::expr::inference::InferenceId;
 use crate::expr::inference::canonic::ResultNoErrEx;
 use crate::resolve::{Resolver, ResolverData};
 use crate::substitution::{GenericSubstitution, SemanticRewriter};
-use crate::types::{ConcreteStructId, add_type_based_diagnostics, resolve_type};
+use crate::types::{
+    ConcreteStructId, add_type_based_diagnostics, growing_member_types, resolve_type,
+};
 use crate::{GenericParam, SemanticDiagnostic, semantic};
 
 #[cfg(test)]
@@ -212,8 +214,12 @@ fn struct_definition_diagnostics<'db>(
         struct_id.parent_module(db),
         data.diagnostics.clone(),
     );
+    let generic_type = GenericTypeId::Struct(struct_id);
     for (_, member) in data.members.iter() {
         let stable_ptr = member.id.stable_ptr(db);
+        if growing_member_types(db, generic_type).contains(&member.ty) {
+            diagnostics.report(stable_ptr, InfinitelyExpandingType(generic_type));
+        }
         add_type_based_diagnostics(db, &mut diagnostics, member.ty, stable_ptr);
         if member.ty.is_phantom(db) {
             diagnostics.report(stable_ptr, NonPhantomTypeContainingPhantomType);
@@ -230,6 +236,11 @@ fn concrete_struct_members<'db>(
 ) -> Maybe<OrderedHashMap<SmolStrId<'db>, semantic::Member<'db>>> {
     // TODO(spapini): Uphold the invariant that constructed ConcreteEnumId instances
     //   always have the correct number of generic arguments.
+    if !growing_member_types(db, GenericTypeId::Struct(concrete_struct_id.struct_id(db))).is_empty()
+    {
+        // Reported at the struct definition. Failing here keeps any walk over the members finite.
+        return Err(skip_diagnostic());
+    }
     let generic_params = db.struct_generic_params(concrete_struct_id.struct_id(db))?;
     let generic_args = &concrete_struct_id.long(db).generic_args;
     let substitution = GenericSubstitution::new(generic_params, generic_args);
