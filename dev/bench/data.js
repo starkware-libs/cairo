@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798072502271,
+  "lastUpdate": 1798072618893,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -58691,6 +58691,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/12b10367a33355f6557a83abc4ac8a139a666201"
         },
         "date": 1797987501075,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Olexandr88",
+            "username": "Olexandr88",
+            "email": "radole1203@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "4fc59dc6c4ffbff9d9fb786db4ec83e67795c427",
+          "message": "Fix non-compiling corelib doc examples (#10558)",
+          "timestamp": "2026-12-23T17:54:13Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/4fc59dc6c4ffbff9d9fb786db4ec83e67795c427"
+        },
+        "date": 1798072618539,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
