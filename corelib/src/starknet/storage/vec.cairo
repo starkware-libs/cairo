@@ -82,9 +82,9 @@
 //! ```
 use core::ops::Range;
 use super::{
-    Mutable, MutableVecTrait, StorageAsPath, StorageAsPointer, StoragePath,
-    StoragePathMutableConversion, StoragePathTrait, StoragePathUpdateTrait, StoragePointer0Offset,
-    StoragePointerReadAccess, StoragePointerWriteAccess, VecTrait, vec,
+    Mutable, MutableVecTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathTrait,
+    StoragePathUpdateTrait, StoragePointer0Offset, StoragePointerReadAccess,
+    StoragePointerWriteAccess, VecTrait,
 };
 
 /// Trait for turning collection of values into an iterator over a specific range.
@@ -109,7 +109,7 @@ impl VecDrop<T> of Drop<Vec<T>> {}
 impl VecCopy<T> of Copy<Vec<T>> {}
 
 /// Implement `as_ptr` for `Vec`.
-impl VecAsPointer<T> of StorageAsPointer<StoragePath<Vec<T>>> {
+pub(crate) impl VecAsPointer<T> of StorageAsPointer<StoragePath<Vec<T>>> {
     type Value = u64;
     fn as_ptr(self: @StoragePath<Vec<T>>) -> StoragePointer0Offset<u64> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
@@ -117,7 +117,7 @@ impl VecAsPointer<T> of StorageAsPointer<StoragePath<Vec<T>>> {
 }
 
 /// Implement `as_ptr` for `Mutable<Vec>`.
-impl MutableVecAsPointer<T> of StorageAsPointer<StoragePath<Mutable<Vec<T>>>> {
+pub(crate) impl MutableVecAsPointer<T> of StorageAsPointer<StoragePath<Mutable<Vec<T>>>> {
     type Value = Mutable<u64>;
     fn as_ptr(self: @StoragePath<Mutable<Vec<T>>>) -> StoragePointer0Offset<Mutable<u64>> {
         StoragePointer0Offset { __storage_pointer_address__: (*self).finalize() }
@@ -172,58 +172,6 @@ pub(crate) fn pop<T, +Drop<T>, +starknet::Store<T>>(
     );
     len_ptr.write(vec_len - 1);
     Some(last_element)
-}
-
-/// Implement `VecTrait` for `StoragePath<Vec<T>>`.
-pub(crate) impl VecImpl<T> of VecTrait<StoragePath<Vec<T>>> {
-    type ElementType = T;
-
-    fn get(self: StoragePath<Vec<T>>, index: u64) -> Option<StoragePath<T>> {
-        vec::get(self, index)
-    }
-
-    fn at(self: StoragePath<Vec<T>>, index: u64) -> StoragePath<T> {
-        vec::at(self, index)
-    }
-
-    fn len(self: StoragePath<Vec<T>>) -> u64 {
-        self.as_ptr().read()
-    }
-}
-
-/// Implement `MutableVecTrait` for `StoragePath<Mutable<Vec<T>>>`.
-pub(crate) impl MutableVecImpl<T> of MutableVecTrait<StoragePath<Mutable<Vec<T>>>> {
-    type ElementType = T;
-
-    fn get(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> Option<StoragePath<Mutable<T>>> {
-        vec::get(self, index)
-    }
-
-    fn at(self: StoragePath<Mutable<Vec<T>>>, index: u64) -> StoragePath<Mutable<T>> {
-        vec::at(self, index)
-    }
-
-    fn len(self: StoragePath<Mutable<Vec<T>>>) -> u64 {
-        self.as_non_mut().len()
-    }
-
-    fn allocate(self: StoragePath<Mutable<Vec<T>>>) -> StoragePath<Mutable<T>> {
-        let vec_len = self.len();
-        self.as_ptr().write(vec_len + 1);
-        self.update(vec_len)
-    }
-
-    fn push<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
-        self: StoragePath<Mutable<Vec<T>>>, value: Self::ElementType,
-    ) {
-        self.allocate().write(value);
-    }
-
-    fn pop<+Drop<Self::ElementType>, +starknet::Store<Self::ElementType>>(
-        self: StoragePath<Mutable<Vec<T>>>,
-    ) -> Option<Self::ElementType> {
-        vec::pop(self)
-    }
 }
 
 pub impl VecIndexView<
