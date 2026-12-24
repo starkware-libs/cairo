@@ -463,6 +463,34 @@ mod unhygienic_expose_plugin_macro {
         assert_eq!(b, 5);
     }
 
+    #[test]
+    fn test_expose_variable_used_in_same_expose() {
+        expose!(let a = 2; let b = a + 3;);
+        assert_eq!(a, 2);
+        assert_eq!(b, 5);
+    }
+
+    #[test]
+    fn test_expose_variable_used_in_nested_expose() {
+        expose!{let a = 1; expose !(let b = a + 1; let c = b + 1;); let d = c + 1; };
+        assert_eq!(b, 2);
+        assert_eq!(d, 4);
+    }
+
+    macro expose_with_arg {
+        ($value:expr) => {
+            expose!(let a = 1; let b = $value;);
+        };
+    }
+    #[test]
+    fn test_expose_keeps_placeholder_hygiene() {
+        let a = 5;
+        expose_with_arg!(a);
+        // The placeholder refers to the caller's `a`, not to the one defined in the expansion.
+        assert_eq!(b, 5);
+        assert_eq!(a, 1);
+    }
+
     macro my_expose {
         () => {
             expose!(let a = 10;);
