@@ -4776,6 +4776,25 @@ pub fn compute_and_append_statement_semantic<'db>(
                         }
                         let _ = ctx.variable_tracker.insert(var_def);
                     }
+                    // A let-else is lowered like a match, so the same check applies. On failure,
+                    // the statement is replaced by a missing expression, which stops lowering
+                    // there, while the pattern variables stay defined for the rest of the block.
+                    if else_clause.is_some()
+                        && let Err(diag_added) = check_enum_patterns_lowerable(ctx, &[pattern.id])
+                    {
+                        let missing = ctx.arenas.exprs.alloc(Expr::Missing(ExprMissing {
+                            ty: TypeId::missing(db, diag_added),
+                            stable_ptr: rhs_syntax.stable_ptr(db),
+                            diag_added,
+                        }));
+                        statements.push(ctx.arenas.statements.alloc(semantic::Statement::Expr(
+                            semantic::StatementExpr {
+                                expr: missing,
+                                stable_ptr: syntax.stable_ptr(db),
+                            },
+                        )));
+                        return Ok(());
+                    }
                     statements.push(ctx.arenas.statements.alloc(semantic::Statement::Let(
                         semantic::StatementLet {
                             pattern: pattern.id,
