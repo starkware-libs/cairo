@@ -1,5 +1,6 @@
 use starknet::storage_access::StorageBaseAddress;
-use super::{Mutable, MutableTrait, StorageAsPath, StoragePath, SubPointers, SubPointersMut};
+use super::path::PathOf;
+use super::{Mutable, MutableTrait, SubPointers, SubPointersMut};
 
 /// A pointer to an address in storage, can be used to read and write values, if the generic type
 /// supports it (e.g. basic types like `felt252`).
@@ -189,15 +190,16 @@ impl StoragePointer0OffsetDeref<T> of core::ops::Deref<StoragePointer0Offset<T>>
     }
 }
 
-/// Implement as_ptr for any type that implements StorageAsPath and Store.
+/// Forward pointer access through the member's path.
 impl StorablePathableStorageAsPointer<
     T,
-    impl PathImpl: StorageAsPath<T>,
-    impl PtrImpl: StorageAsPointer<StoragePath<PathImpl::Value>>,
+    impl PathImpl: PathOf<T>,
+    +Drop<PathImpl::Path>,
+    impl PtrImpl: StorageAsPointer<PathImpl::Path>,
 > of StorageAsPointer<T> {
     type Value = PtrImpl::Value;
     fn as_ptr(self: @T) -> StoragePointer0Offset<PtrImpl::Value> {
-        let path = self.as_path();
+        let path = self.path();
         path.as_ptr()
     }
 }
