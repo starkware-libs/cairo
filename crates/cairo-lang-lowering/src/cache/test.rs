@@ -1,5 +1,6 @@
 use cairo_lang_defs::db::DefsGroup;
 use cairo_lang_defs::ids::{LanguageElementId, ModuleId};
+use cairo_lang_diagnostics::DiagnosticsBuilder;
 use cairo_lang_filesystem::db::{FilesGroup, files_group_input, set_crate_configs_input};
 use cairo_lang_filesystem::ids::{BlobLongId, FileLongId};
 use cairo_lang_parser::db::ParserGroup;
@@ -53,8 +54,11 @@ fn test_cache_check(
             "There should not be any unset flat blocks"
         );
     }
-    let diagnostics = new_db.module_lowering_diagnostics(test_module.module_id).unwrap_or_default();
-    let formatted_lowering_diagnostics = diagnostics.format(&new_db);
+    let mut diagnostics = DiagnosticsBuilder::from(
+        new_db.module_lowering_diagnostics(test_module.module_id).unwrap_or_default(),
+    );
+    diagnostics.extend(new_db.concrete_function_lowering_diagnostics(function_id));
+    let formatted_lowering_diagnostics = diagnostics.build().format(&new_db);
     let combined_diagnostics = format!("{semantic_diagnostics}\n{formatted_lowering_diagnostics}");
     let error = verify_diagnostics_expectation(args, &combined_diagnostics);
     TestRunnerResult {

@@ -52,6 +52,28 @@ pub fn get_inline_diagnostics<'db>(
     Ok(diagnostics.build())
 }
 
+/// Reports `CannotInlineFunctionThatMightCallItself` for a concrete call cycle that was not
+/// detected in the generic call graph.
+pub(crate) fn get_concrete_inline_diagnostics<'db>(
+    db: &'db dyn Database,
+    function_id: ConcreteFunctionWithBodyId<'db>,
+    generic_function_id: FunctionWithBodyId<'db>,
+) -> Maybe<Diagnostics<'db, LoweringDiagnostic<'db>>> {
+    let mut diagnostics = LoweringDiagnostics::default();
+
+    if let InlineConfiguration::Always(_) = function_inline_config(db, function_id)?
+        && db.concrete_in_cycle(function_id, DependencyType::Call, LoweringStage::Monomorphized)?
+        && !db.in_cycle(generic_function_id, DependencyType::Call)?
+    {
+        diagnostics.report(
+            function_id.base_semantic_function(db).function_with_body_id(db).untyped_stable_ptr(db),
+            LoweringDiagnosticKind::CannotInlineFunctionThatMightCallItself,
+        );
+    }
+
+    Ok(diagnostics.build())
+}
+
 /// Query implementation of [LoweringGroup::priv_should_inline].
 #[salsa::tracked(returns(copy))]
 pub fn priv_should_inline<'db>(

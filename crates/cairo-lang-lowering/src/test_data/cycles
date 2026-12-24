@@ -247,3 +247,275 @@ Statements:
   (v11: core::RangeCheck, v12: core::gas::GasBuiltin, v13: core::panics::PanicResult::<(core::felt252,)>) <- test::a::ping(v0, v8, v10)
 End:
   Return(v11, v12, v13)
+
+//! > ==========================================================================
+
+//! > Test nopanic mutually recursive default trait methods with override.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+trait A<T> {
+    fn f(x: T) -> felt252 nopanic {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252 nopanic {
+        Self::f(x)
+    }
+}
+
+impl AFelt of A<felt252> {
+    fn g(x: felt252) -> felt252 nopanic {
+        x
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    A::f(1_felt252)
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+End:
+  Return(v0)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle through default trait method and impl override.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<felt252>::f(1)
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin
+blk0 (root):
+Statements:
+  (v2: core::felt252) <- 1
+  (v3: core::RangeCheck, v4: core::gas::GasBuiltin, v5: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0, v1, v2)
+End:
+  Return(v3, v4, v5)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle through impl generic parameter.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+trait A<T> {
+    fn f(x: T) -> felt252;
+}
+
+fn h<T, impl I: A<T>>(x: T) -> felt252 {
+    I::f(x)
+}
+
+impl AGen<T> of A<T> {
+    fn f(x: T) -> felt252 {
+        h::<T, Self>(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<felt252>::f(1)
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin
+blk0 (root):
+Statements:
+  (v2: core::felt252) <- 1
+  (v3: core::RangeCheck, v4: core::gas::GasBuiltin, v5: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::felt252>::f(v0, v1, v2)
+End:
+  Return(v3, v4, v5)
+
+//! > ==========================================================================
+
+//! > Test nopanic mutually recursive default trait methods without override.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+struct S {}
+
+trait A<T> {
+    fn f(x: T) -> felt252 nopanic {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252 nopanic {
+        Self::f(x)
+    }
+}
+
+impl AFelt of A<felt252> {}
+
+#[target_function]
+fn main() -> S {
+    let s = S {};
+    let _ = AFelt::f(1_felt252);
+    s
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:4:5-6:5
+      fn f(x: T) -> felt252 nopanic {
+ _____^
+|         Self::g(x)
+|     }
+|_____^
+
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:8:5-10:5
+      fn g(x: T) -> felt252 nopanic {
+ _____^
+|         Self::f(x)
+|     }
+|_____^
+
+//! > lowering_flat
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > ==========================================================================
+
+//! > Test concrete cycle through closure with undroppable parameter.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+struct S {}
+
+fn apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+    f()
+}
+
+#[target_function]
+fn foo(s: S) {
+    let S { } = s;
+    apply(|| foo(S {}));
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:8:8
+fn foo(s: S) {
+       ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:7:1-11:1
+  #[target_function]
+ _^
+| ...
+| }
+|_^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+//! > lowering_flat
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > ==========================================================================
+
+//! > Test concrete nopanic cycle reached via generic Destruct impl.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+struct A<T> {
+    x: T,
+}
+
+trait Cycle<T> {
+    fn f(x: T) nopanic {
+        Self::g(x)
+    }
+
+    fn g(x: T) nopanic {
+        Self::f(x)
+    }
+}
+
+impl CycleGen<T> of Cycle<T> {}
+
+impl ADestruct<T, +Drop<T>> of Destruct<A<T>> {
+    fn destruct(self: A<T>) nopanic {
+        let A { x } = self;
+        CycleGen::<T>::f(x);
+    }
+}
+
+#[target_function]
+fn main() {
+    let _a = A { x: 1_felt252 };
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:6:5-8:5
+      fn f(x: T) nopanic {
+ _____^
+|         Self::g(x)
+|     }
+|_____^
+
+error[E3008]: Call cycle of `nopanic` functions is not allowed.
+ --> lib.cairo:10:5-12:5
+      fn g(x: T) nopanic {
+ _____^
+|         Self::f(x)
+|     }
+|_____^
+
+//! > lowering_flat
+Parameters:
