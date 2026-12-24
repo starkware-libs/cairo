@@ -7,7 +7,7 @@
 //! If you're writing a regular Starknet contract, you should use the high-level storage
 //! traits and types, interacting with the members of the storage struct directly.
 
-use super::{Mutable, StorageAsPath, StoragePath, StoragePathTrait};
+use super::{Mutable, StorageAsPath, StoragePath, StorageTrait, StorageTraitMut};
 
 /// A struct for holding an address to initialize a storage path with. The members (not direct
 /// members, but accessible using `deref`) of a contract state are either `StorageBase` or
@@ -18,13 +18,6 @@ pub struct StorageBase<T> {
 
 impl StorageBaseDrop<T> of Drop<StorageBase<T>> {}
 impl StorageBaseCopy<T> of Copy<StorageBase<T>> {}
-
-impl StorageBaseAsPath<T> of StorageAsPath<StorageBase<T>> {
-    type Value = T;
-    fn as_path(self: @StorageBase<T>) -> StoragePath<T> {
-        StoragePathTrait::new(self.__base_address__)
-    }
-}
 
 impl StorageBaseDeref<T> of core::ops::Deref<StorageBase<T>> {
     type Target = StoragePath<T>;
@@ -59,27 +52,4 @@ impl MutableFlattenedStorageDeref<
     fn deref(self: FlattenedStorage<Mutable<T>>) -> Self::Target {
         self.storage_mut()
     }
-}
-
-/// A trait for creating the struct containing the `StorageBase` or `FlattenedStorage` of all the
-/// members of a contract state.
-pub trait StorageTrait<T> {
-    /// The type of the struct containing the `StorageBase` or `FlattenedStorage` of all the members
-    /// of the type `T`.
-    type BaseType;
-    /// Creates a struct containing the `StorageBase` or `FlattenedStorage` of all the members of a
-    /// contract state. Should be called from the `deref` method of the contract state.
-    fn storage(self: FlattenedStorage<T>) -> Self::BaseType;
-}
-
-/// A trait for creating the struct containing the mutable `StorageBase` or `FlattenedStorage` of
-/// all the members of a contract state.
-pub trait StorageTraitMut<T> {
-    /// The type of the struct containing the mutable `StorageBase` or `FlattenedStorage` of all the
-    /// members of the type `T`.
-    type BaseType;
-    /// Creates a struct containing a mutable version of the `StorageBase` or `FlattenedStorage` of
-    /// all the members of a contract state. Should be called from the `deref` method of the
-    /// contract state.
-    fn storage_mut(self: FlattenedStorage<Mutable<T>>) -> Self::BaseType;
 }
