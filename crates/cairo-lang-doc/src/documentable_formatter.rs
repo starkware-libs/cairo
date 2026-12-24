@@ -17,7 +17,7 @@ use cairo_lang_semantic::items::imp::ImplSemantic;
 use cairo_lang_semantic::items::macro_declaration::MacroDeclarationSemantic;
 use cairo_lang_semantic::items::modifiers::get_relevant_modifier;
 use cairo_lang_semantic::types::TypeId;
-use cairo_lang_semantic::{Expr, TypeLongId};
+use cairo_lang_semantic::{Expr, GenericParam, TypeLongId};
 use cairo_lang_syntax::node::ast::WrappedMacro;
 use cairo_lang_syntax::node::kind::SyntaxKind;
 use cairo_lang_syntax::node::{SyntaxNode, TypedSyntaxNode};
@@ -217,6 +217,18 @@ impl<'db> HirFormatter<'db> {
         }
         Ok(())
     }
+
+    /// Writes generic params with their [`LocationLink`]s into [`HirFormatter`] instance.
+    fn write_generic_params(
+        &mut self,
+        generic_params: Option<Vec<GenericParam<'db>>>,
+    ) -> Result<(), SignatureError> {
+        if let Some(generic_params) = generic_params {
+            let (stx, lls) = get_generic_params(generic_params, self.db)?;
+            self.write_chunk(&stx, lls)?;
+        }
+        Ok(())
+    }
 }
 
 impl<'db> HirDisplay<'db> for VariantId<'db> {
@@ -241,10 +253,14 @@ impl<'db> HirDisplay<'db> for EnumId<'db> {
         let enum_full_signature = Self::retrieve_signature_data(f.db, *self)?;
         write!(
             f,
-            "{}enum {} {{",
+            "{}enum {}",
             get_syntactic_visibility(&enum_full_signature.visibility),
             enum_full_signature.name.long(f.db),
         )?;
+        f.write_generic_params(enum_full_signature.generic_params)?;
+
+        f.hir_write(" {")?;
+
         let variants = enum_full_signature.variants;
         if let Some(variants) = variants {
             let is_variants_empty = variants.is_empty();
@@ -310,10 +326,7 @@ impl<'db> HirDisplay<'db> for StructId<'db> {
             get_syntactic_visibility(&struct_full_signature.visibility),
             struct_full_signature.name.long(f.db),
         )?;
-        if let Some(generic_params) = struct_full_signature.generic_params {
-            let (stx, lls) = get_generic_params(generic_params, f.db)?;
-            f.write_chunk(&stx, lls)?;
-        }
+        f.write_generic_params(struct_full_signature.generic_params)?;
 
         f.hir_write(" {")?;
 
@@ -433,10 +446,7 @@ impl<'db> HirDisplay<'db> for TraitId<'db> {
             get_syntactic_visibility(&trait_full_signature.visibility),
             trait_full_signature.name.long(f.db),
         )?;
-        if let Some(generic_params) = trait_full_signature.generic_params {
-            let (stx, lls) = get_generic_params(generic_params, f.db)?;
-            f.write_chunk(&stx, lls)?;
-        };
+        f.write_generic_params(trait_full_signature.generic_params)?;
         f.format();
         Ok(())
     }
@@ -491,12 +501,13 @@ impl<'db> HirDisplay<'db> for ImplAliasId<'db> {
         let impl_alias_full_signature = Self::retrieve_signature_data(f.db, *self)?;
         write!(
             f,
-            "{}impl {} = ",
+            "{}impl {}",
             get_syntactic_visibility(&impl_alias_full_signature.visibility),
             self.name(f.db).long(f.db),
         )?;
+        f.write_generic_params(impl_alias_full_signature.generic_params)?;
         let stx = get_syntactic_evaluation(impl_alias_full_signature.item_id, f.db)?;
-        write!(f, "{}", stx)?;
+        write!(f, " = {stx}")?;
         f.format();
         Ok(())
     }
@@ -719,10 +730,7 @@ fn write_type_signature<'db>(
         if is_extern_type { "extern " } else { "" },
         documentable_signature.name.long(f.db)
     )?;
-    if let Some(generic_params) = documentable_signature.generic_params {
-        let (stx, lls) = get_generic_params(generic_params, f.db)?;
-        f.write_chunk(&stx, lls)?;
-    }
+    f.write_generic_params(documentable_signature.generic_params)?;
     if let Some(return_type) = documentable_signature.return_type {
         write!(f, " = ")?;
         f.write_type(None, return_type, None, &documentable_signature.full_path)?;
