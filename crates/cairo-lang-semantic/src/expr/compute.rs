@@ -2015,40 +2015,6 @@ fn compute_pattern_list_or_semantic<'db>(
     patterns
 }
 
-/// Fails, without reporting a new diagnostic, if one of the patterns matches on an enum whose
-/// variants can't be listed, such as an infinitely expanding enum. That enum is reported at its
-/// definition, and lowering the patterns would walk over all of its variants.
-fn check_enum_patterns_lowerable<'db>(
-    ctx: &ComputationContext<'db, '_>,
-    pattern_ids: &[PatternId],
-) -> Maybe<()> {
-    for pattern_id in pattern_ids {
-        match &ctx.arenas.patterns[*pattern_id] {
-            Pattern::EnumVariant(pattern) => {
-                ctx.db.concrete_enum_variants(pattern.variant.concrete_enum_id)?;
-                if let Some(inner_pattern) = pattern.inner_pattern {
-                    check_enum_patterns_lowerable(ctx, &[inner_pattern])?;
-                }
-            }
-            Pattern::Struct(pattern) => {
-                let field_patterns: Vec<_> =
-                    pattern.field_patterns.iter().map(|(pattern, _)| *pattern).collect();
-                check_enum_patterns_lowerable(ctx, &field_patterns)?;
-            }
-            Pattern::Tuple(pattern) => check_enum_patterns_lowerable(ctx, &pattern.field_patterns)?,
-            Pattern::FixedSizeArray(pattern) => {
-                check_enum_patterns_lowerable(ctx, &pattern.elements_patterns)?
-            }
-            Pattern::Literal(_)
-            | Pattern::StringLiteral(_)
-            | Pattern::Variable(_)
-            | Pattern::Otherwise(_)
-            | Pattern::Missing(_) => {}
-        }
-    }
-    Ok(())
-}
-
 /// Computes the semantic model of an expression of type [ast::ExprMatch].
 fn compute_expr_match_semantic<'db>(
     ctx: &mut ComputationContext<'db, '_>,
@@ -2080,11 +2046,6 @@ fn compute_expr_match_semantic<'db>(
             break;
         };
     }
-    let pattern_ids: Vec<_> = patterns_and_exprs
-        .iter()
-        .flat_map(|(patterns, _)| patterns.iter().map(|pattern| pattern.id))
-        .collect();
-    check_enum_patterns_lowerable(ctx, &pattern_ids)?;
     // Compute semantic representation of the match arms.
     let semantic_arms = patterns_and_exprs
         .into_iter()
@@ -2113,11 +2074,6 @@ fn compute_expr_if_semantic<'db>(
         &syntax.conditions(db),
         &ast::Expr::Block(syntax.if_block(db)),
     );
-    for condition in &conditions {
-        if let Condition::Let(_, pattern_ids) = condition {
-            check_enum_patterns_lowerable(ctx, pattern_ids)?;
-        }
-    }
 
     let (else_block_opt, else_block_ty) = match syntax.else_clause(db) {
         ast::OptionElseClause::Empty(_) => (None, unit_ty(ctx.db)),
@@ -2270,9 +2226,7 @@ fn compute_expr_while_semantic<'db>(
                 (patterns, ExprAndId { expr, id })
             });
 
-            let pattern_ids: Vec<_> = patterns.iter().map(|pattern| pattern.id).collect();
-            check_enum_patterns_lowerable(ctx, &pattern_ids)?;
-            (Condition::Let(expr.id, pattern_ids), body.id)
+            (Condition::Let(expr.id, patterns.iter().map(|pattern| pattern.id).collect()), body.id)
         }
         ast::Condition::Expr(expr) => {
             let (body, _inner_ctx) =
@@ -4775,25 +4729,6 @@ pub fn compute_and_append_statement_semantic<'db>(
                             macro_info.vars_to_expose.push((v.name, var_def.clone()));
                         }
                         let _ = ctx.variable_tracker.insert(var_def);
-                    }
-                    // A let-else is lowered like a match, so the same check applies. On failure,
-                    // the statement is replaced by a missing expression, which stops lowering
-                    // there, while the pattern variables stay defined for the rest of the block.
-                    if else_clause.is_some()
-                        && let Err(diag_added) = check_enum_patterns_lowerable(ctx, &[pattern.id])
-                    {
-                        let missing = ctx.arenas.exprs.alloc(Expr::Missing(ExprMissing {
-                            ty: TypeId::missing(db, diag_added),
-                            stable_ptr: rhs_syntax.stable_ptr(db),
-                            diag_added,
-                        }));
-                        statements.push(ctx.arenas.statements.alloc(semantic::Statement::Expr(
-                            semantic::StatementExpr {
-                                expr: missing,
-                                stable_ptr: syntax.stable_ptr(db),
-                            },
-                        )));
-                        return Ok(());
                     }
                     statements.push(ctx.arenas.statements.alloc(semantic::Statement::Let(
                         semantic::StatementLet {
