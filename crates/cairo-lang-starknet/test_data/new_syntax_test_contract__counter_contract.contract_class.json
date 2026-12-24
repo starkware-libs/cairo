@@ -36,7 +36,7 @@
     "0x3f21d5cfc08423caab255f81e790aa61922ee897b6a1da0b6be6c7613acad8",
     "0x53746f726167654261736541646472657373",
     "0x800000000000000700000000000000000000000000000002",
-    "0x30a78de0cebe764f26c856716d00e91c160b1c62f7eaabde185a314d39c7fdc",
+    "0x2630a7db248eca7116578d7265157b122c23272eba8d5a53c1222fbe207742e",
     "0xb",
     "0x4661696c656420746f20646573657269616c697a6520706172616d202331",
     "0x20855aa4239fb777614a7047cb1a66a8a7cf569f85fa489211665f97dbd4974",
@@ -54,7 +54,7 @@
     "0x15",
     "0x13",
     "0x11",
-    "0x330bc4fb943fc6036614c64a5fb1775d20740933e74c3e25fed8b02d97ab351",
+    "0x24f6f88d37c2e306306c349c48db9ad9c050f828f3676fc99baf0467a4f9042",
     "0x4f7574206f6620676173",
     "0x53746f726555313238202d206e6f6e2075313238",
     "0x496e70757420746f6f206c6f6e6720666f7220617267756d656e7473",
@@ -81,7 +81,7 @@
     "0x27",
     "0x753332",
     "0x53746f7261676541646472657373",
-    "0x1fd6cdfbe06b64c5329bdd6053ff2ecd941cf10c762964f479af5cba976aef0",
+    "0x120e88d2f83ae6e9a8d31f3314d50831795617e4d93b3e5cdf5391af7dffd94",
     "0x53797374656d",
     "0x9931c641b913035ae674b400b61a51476d506bbe8bba2ff8a6272790aba9e6",
     "0x25",
@@ -640,7 +640,7 @@
       ],
       [
         12,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>"
       ],
       [
         13,
@@ -684,7 +684,7 @@
       ],
       [
         23,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>"
       ],
       [
         24,
@@ -756,7 +756,7 @@
       ],
       [
         41,
-        "core::starknet::storage::StoragePointer0Offset::<core::integer::u128>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>"
       ],
       [
         42,
@@ -834,19 +834,19 @@
       ],
       [
         14,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         15,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         16,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         17,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         18,
@@ -1038,19 +1038,19 @@
       ],
       [
         65,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         66,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         67,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         68,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         69,
@@ -1158,19 +1158,19 @@
       ],
       [
         95,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
       ],
       [
         96,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
       ],
       [
         97,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
       ],
       [
         98,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<cairo_level_tests::contracts::new_syntax_test_contract::IOtherContractDispatcher>>>"
       ],
       [
         99,
