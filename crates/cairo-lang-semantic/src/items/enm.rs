@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use cairo_lang_defs::db::DefsGroup;
 use cairo_lang_defs::ids::{
-    EnumId, LanguageElementId, LookupItemId, ModuleItemId, NamedLanguageElementId,
+    EnumId, GenericTypeId, LanguageElementId, LookupItemId, ModuleItemId, NamedLanguageElementId,
     TopLevelLanguageElementId, VariantId, VariantLongId,
 };
 use cairo_lang_diagnostics::{Diagnostics, Maybe, MaybeAsRef, skip_diagnostic};
@@ -26,7 +26,7 @@ use crate::expr::inference::InferenceId;
 use crate::expr::inference::canonic::ResultNoErrEx;
 use crate::resolve::{Resolver, ResolverData};
 use crate::substitution::{GenericSubstitution, SemanticRewriter};
-use crate::types::{add_type_based_diagnostics, resolve_type};
+use crate::types::{add_type_based_diagnostics, growing_member_types, resolve_type};
 use crate::{ConcreteEnumId, GenericParam, SemanticDiagnostic, semantic};
 
 #[cfg(test)]
@@ -274,8 +274,12 @@ fn enum_definition_diagnostics<'db>(
     }
     let mut diagnostics =
         SemanticDiagnostics::from_diagnostics(enum_id.parent_module(db), data.diagnostics.clone());
+    let generic_type = GenericTypeId::Enum(enum_id);
     for (_, variant) in data.variant_semantic.iter() {
         let stable_ptr = variant.id.stable_ptr(db);
+        if growing_member_types(db, generic_type).contains(&variant.ty) {
+            diagnostics.report(stable_ptr, InfinitelyExpandingType(generic_type));
+        }
         add_type_based_diagnostics(db, &mut diagnostics, variant.ty, stable_ptr);
         if variant.ty.is_phantom(db) {
             diagnostics.report(stable_ptr, NonPhantomTypeContainingPhantomType);
@@ -312,6 +316,11 @@ pub trait SemanticEnumEx: Database {
         //   always have the correct number of generic arguments.
         let db = self.as_dyn_database();
         let enum_id = concrete_enum_id.enum_id(db);
+        if !growing_member_types(db, GenericTypeId::Enum(enum_id)).is_empty() {
+            // Reported at the enum definition. Failing here keeps any walk over the variants
+            // finite.
+            return Err(skip_diagnostic());
+        }
         db.enum_variants(enum_id)?
             .values()
             .map(|variant_id| {

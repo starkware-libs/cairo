@@ -7,13 +7,14 @@ use cairo_lang_defs::ids::{
 };
 use cairo_lang_diagnostics::{DiagnosticAdded, Maybe};
 use cairo_lang_filesystem::db::FilesGroup;
-use cairo_lang_filesystem::ids::CrateId;
+use cairo_lang_filesystem::ids::{CrateId, Tracked};
 use cairo_lang_proc_macros::{HeapSize, SemanticObject};
 use cairo_lang_syntax::attribute::consts::MUST_USE_ATTR;
 use cairo_lang_syntax::node::ast::PathSegment;
 use cairo_lang_syntax::node::helpers::generated_function_path;
 use cairo_lang_syntax::node::ids::SyntaxStablePtrId;
 use cairo_lang_syntax::node::{TypedStablePtr, TypedSyntaxNode, ast};
+use cairo_lang_utils::ordered_hash_map::OrderedHashMap;
 use cairo_lang_utils::ordered_hash_set::OrderedHashSet;
 use cairo_lang_utils::{Intern, OptionFrom, define_short_id, extract_matches, try_extract_matches};
 use itertools::{Itertools, chain};
@@ -212,15 +213,6 @@ impl<'db> TypeLongId<'db> {
     /// Returns whether the type is, or transitively contains, a phantom type.
     /// See [TypeId::is_phantom].
     pub fn is_phantom(&self, db: &dyn Database) -> bool {
-        fn has_phantom_attribute<'db>(
-            db: &'db dyn Database,
-            crate_id: CrateId<'db>,
-            item: impl SemanticQueryAttrs<'db>,
-        ) -> bool {
-            db.declared_phantom_type_attributes(crate_id)
-                .iter()
-                .any(|attr| item.has_attr(db, attr.long(db)).unwrap_or_default())
-        }
         match self {
             TypeLongId::Concrete(id) => match id {
                 ConcreteTypeId::Struct(id) => {
@@ -1121,6 +1113,178 @@ fn array_element_deps_or_issue<'db>(
         | TypeLongId::ImplType(_)
         | TypeLongId::Missing(_) => None,
     }
+}
+
+/// Whether `item`, defined in `crate_id`, is declared as a phantom type.
+fn has_phantom_attribute<'db>(
+    db: &'db dyn Database,
+    crate_id: CrateId<'db>,
+    item: impl SemanticQueryAttrs<'db>,
+) -> bool {
+    db.declared_phantom_type_attributes(crate_id)
+        .iter()
+        .any(|attr| item.has_attr(db, attr.long(db)).unwrap_or_default())
+}
+
+/// The member types (or variant types, for an enum) through which `generic_type` contains
+/// ever-growing instantiations of itself, e.g. the type of `inner` in:
+/// ```cairo
+/// struct Wrap<T> {
+///     inner: Option<Box<Wrap<(T, T)>>>,
+/// }
+/// ```
+/// Instantiating such a type requires infinitely many concrete types (`Wrap<felt252>`,
+/// `Wrap<(felt252, felt252)>`, ...), so it can never be compiled, and walking its members would
+/// never end. Unlike an infinitely-sized type, it is not caught by salsa's cycle handling, since no
+/// concrete type repeats.
+///
+/// Found on the generic definitions, without instantiating anything: `T` flows into a type
+/// parameter `U` if some member mentions `T` in the argument given to `U`, and grows on the way if
+/// the argument is more than just `T`. There are infinitely many instantiations exactly when some
+/// parameter flows back into itself while growing. Associated types are opaque, as they may resolve
+/// to a smaller type. Phantom types are never instantiated, so nothing flows through them.
+pub fn growing_member_types<'db>(
+    db: &'db dyn Database,
+    generic_type: GenericTypeId<'db>,
+) -> &'db OrderedHashSet<TypeId<'db>> {
+    growing_member_types_tracked(db, (), generic_type)
+}
+
+/// Query implementation of [growing_member_types].
+#[salsa::tracked(returns(ref))]
+fn growing_member_types_tracked<'db>(
+    db: &'db dyn Database,
+    _tracked: Tracked,
+    generic_type: GenericTypeId<'db>,
+) -> OrderedHashSet<TypeId<'db>> {
+    let mut flows = OrderedHashMap::<GenericParamId<'db>, Vec<TypeParamFlow<'db>>>::default();
+    let mut visited = OrderedHashSet::<GenericTypeId<'db>>::default();
+    let mut pending = vec![generic_type];
+    while let Some(current) = pending.pop() {
+        if !visited.insert(current) {
+            continue;
+        }
+        for member_ty in generic_member_types(db, current).unwrap_or_default() {
+            for (from, to_type, flow) in type_param_flows(db, member_ty) {
+                flows.entry(from).or_default().push(flow);
+                pending.push(to_type);
+            }
+        }
+    }
+
+    let mut res = OrderedHashSet::default();
+    for param in db.generic_type_generic_params(generic_type).unwrap_or_default() {
+        for flow in flows.get(&param.id()).into_iter().flatten() {
+            // Follow the parameter from this flow, along with whether it has grown so far.
+            let mut visited = OrderedHashSet::<(GenericParamId<'db>, bool)>::default();
+            let mut pending = vec![(flow.to, flow.grows)];
+            while let Some(state) = pending.pop() {
+                if visited.insert(state) {
+                    pending.extend(
+                        flows
+                            .get(&state.0)
+                            .into_iter()
+                            .flatten()
+                            .map(|next| (next.to, state.1 || next.grows)),
+                    );
+                }
+            }
+            if visited.contains(&(param.id(), true)) {
+                res.insert(flow.member_ty);
+            }
+        }
+    }
+    res
+}
+
+/// A type parameter being passed on to a type parameter of a struct or an enum. See
+/// [growing_member_types].
+struct TypeParamFlow<'db> {
+    /// The type of the member the flow is through.
+    member_ty: TypeId<'db>,
+    /// The parameter flowed into.
+    to: GenericParamId<'db>,
+    /// Whether the argument is larger than the parameter it mentions.
+    grows: bool,
+}
+
+/// Returns the types of the members of a struct, or of the variants of an enum, as written in the
+/// definition. Extern types have none, and those of a type declared as phantom are ignored.
+fn generic_member_types<'db>(
+    db: &'db dyn Database,
+    generic_type: GenericTypeId<'db>,
+) -> Maybe<Vec<TypeId<'db>>> {
+    let crate_id = generic_type.parent_module(db).owning_crate(db);
+    match generic_type {
+        GenericTypeId::Struct(id) if has_phantom_attribute(db, crate_id, id) => Ok(vec![]),
+        GenericTypeId::Enum(id) if has_phantom_attribute(db, crate_id, id) => Ok(vec![]),
+        GenericTypeId::Struct(id) => Ok(db.struct_members(id)?.values().map(|m| m.ty).collect()),
+        GenericTypeId::Enum(id) => db
+            .enum_variants(id)?
+            .values()
+            .map(|variant_id| Ok(db.variant_semantic(id, *variant_id)?.ty))
+            .collect(),
+        GenericTypeId::Extern(_) => Ok(vec![]),
+    }
+}
+
+/// Returns the flows of type parameters into the structs and enums mentioned in `member_ty`, each
+/// with the parameter it is from, and the type that owns the parameter it is into.
+fn type_param_flows<'db>(
+    db: &'db dyn Database,
+    member_ty: TypeId<'db>,
+) -> Vec<(GenericParamId<'db>, GenericTypeId<'db>, TypeParamFlow<'db>)> {
+    let mut res = vec![];
+    for ty in mentioned_types(db, member_ty) {
+        let TypeLongId::Concrete(concrete_type) = ty.long(db) else { continue };
+        let generic_type = concrete_type.generic_type(db);
+        if matches!(generic_type, GenericTypeId::Extern(_)) {
+            continue;
+        }
+        let params = db.generic_type_generic_params(generic_type).unwrap_or_default();
+        for (param, arg) in params.iter().zip(concrete_type.generic_args(db)) {
+            let GenericArgumentId::Type(arg_ty) = arg else { continue };
+            for mentioned in mentioned_types(db, arg_ty) {
+                if let TypeLongId::GenericParameter(from) = mentioned.long(db) {
+                    let grows = mentioned != arg_ty;
+                    let flow = TypeParamFlow { member_ty, to: param.id(), grows };
+                    res.push((*from, generic_type, flow));
+                }
+            }
+        }
+    }
+    res
+}
+
+/// Returns `ty` and all the types it is syntactically composed of, without looking into the
+/// definitions of the types it mentions.
+fn mentioned_types<'db>(db: &'db dyn Database, ty: TypeId<'db>) -> OrderedHashSet<TypeId<'db>> {
+    let mut res = OrderedHashSet::default();
+    let mut pending = vec![ty];
+    while let Some(ty) = pending.pop() {
+        if !res.insert(ty) {
+            continue;
+        }
+        match ty.long(db) {
+            TypeLongId::Concrete(concrete_type) => pending.extend(
+                concrete_type
+                    .generic_args(db)
+                    .into_iter()
+                    .filter_map(|arg| try_extract_matches!(arg, GenericArgumentId::Type)),
+            ),
+            TypeLongId::Tuple(types) => pending.extend(types.iter().copied()),
+            TypeLongId::Snapshot(inner) => pending.push(*inner),
+            TypeLongId::FixedSizeArray { type_id, .. } => pending.push(*type_id),
+            TypeLongId::Closure(closure) => pending.extend(closure.captured_types.iter().copied()),
+            TypeLongId::GenericParameter(_)
+            | TypeLongId::Var(_)
+            | TypeLongId::NumericLiteral(_)
+            | TypeLongId::Coupon(_)
+            | TypeLongId::ImplType(_)
+            | TypeLongId::Missing(_) => {}
+        }
+    }
+    res
 }
 
 /// The first gap in a circuit's sorted input indices.

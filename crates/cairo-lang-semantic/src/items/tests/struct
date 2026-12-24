@@ -78,6 +78,147 @@ error[E2052]: Recursive type "A" has infinite size.
 
 //! > ==========================================================================
 
+//! > Test a struct containing ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+struct Direct<T> {
+    member: Direct<(T, T)>,
+}
+
+struct Boxed<T> {
+    value: T,
+    member: Option<Box<Boxed<(T, T)>>>,
+}
+
+struct InArray<T> {
+    member: Array<InArray<[T; 2]>>,
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "Direct" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:2:5
+    member: Direct<(T, T)>,
+    ^^^^^^^^^^^^^^^^^^^^^^
+
+error[E2205]: Recursive type "Boxed" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:7:5
+    member: Option<Box<Boxed<(T, T)>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E2205]: Recursive type "InArray" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:11:5
+    member: Array<InArray<[T; 2]>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test structs containing ever-growing instantiations of each other.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+struct A<T> {
+    member: Option<Box<B<T>>>,
+}
+
+struct B<T> {
+    member: Option<Box<A<@T>>>,
+}
+
+struct HoldsA {
+    member: A<felt252>,
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "A" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:2:5
+    member: Option<Box<B<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E2205]: Recursive type "B" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:6:5
+    member: Option<Box<A<@T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test a struct growing only after its parameters are swapped.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+struct A<T, S> {
+    member: Option<Box<A<S, (T,)>>>,
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "A" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:2:5
+    member: Option<Box<A<S, (T,)>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test an infinitely expanding struct used as a value is reported at the definition.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+struct A<T> {
+    value: T,
+    member: Option<Box<A<(T, T)>>>,
+}
+fn foo(a: A<felt252>) -> felt252 {
+    a.value
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "A" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    member: Option<Box<A<(T, T)>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test recursive generic structs with finitely many instantiations.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+struct List<T> {
+    value: T,
+    next: Option<Box<List<T>>>,
+}
+
+struct Swap<T, S> {
+    member: Option<Box<Swap<S, T>>>,
+}
+
+struct Shift<T, S> {
+    member: Option<Box<Shift<S, (u8, u8)>>>,
+}
+
+struct GrowsOnce<T> {
+    member: List<(T, List<(T, T)>)>,
+}
+
+fn foo(
+    a: List<List<felt252>>, b: Swap<u8, u16>, c: Shift<u16, u32>, d: GrowsOnce<felt252>,
+) -> (List<List<felt252>>, Swap<u8, u16>, Shift<u16, u32>, GrowsOnce<felt252>) {
+    (a, b, c, d)
+}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
 //! > Test phantom recursive struct.
 
 //! > test_runner_name
@@ -87,6 +228,21 @@ test_function_diagnostics(expect_diagnostics: false)
 #[phantom]
 struct A {
     member: A,
+}
+
+//! > expected_diagnostics
+
+//! > ==========================================================================
+
+//! > Test phantom struct containing ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: false)
+
+//! > cairo_code
+#[phantom]
+struct A<T> {
+    member: A<(T, T)>,
 }
 
 //! > expected_diagnostics
