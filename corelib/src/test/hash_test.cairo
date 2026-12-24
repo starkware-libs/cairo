@@ -1,4 +1,6 @@
-use crate::blake::{blake2s_compress, blake2s_finalize, blake2s_finalize_guarantees};
+use crate::blake::{
+    blake2s_compress, blake2s_finalize, blake2s_finalize_guarantees, blake2s_fixed_width_hash_pair,
+};
 use crate::hash::{HashStateExTrait, HashStateTrait};
 use crate::poseidon::PoseidonTrait;
 use crate::test::test_utils::assert_eq;
@@ -156,6 +158,70 @@ fn test_blake2s_split_and_guarantees() {
             ),
         ),
         0x39b7197928a66cd232d8c5b74d02215a21386228e772076eaf544395b5d32c03,
+    );
+}
+
+#[test]
+fn test_blake2s_fixed_width_hash_pair() {
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(1, 2),
+        0x741fa3a0a33fd98a49e45969eed3ca7654327fb60afb53b4c9649214a786606,
+    );
+    // The order of the two values matters.
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(2, 1),
+        0x36a95d8ea5e306da2d0ee0f37f1562f5ca304d20536661f71c07f464ac40dbe,
+    );
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(0, 0),
+        0x354b48ae3566e46353fc5b89b95e488f61a54bcb609ef90b4424fd57cdb099a,
+    );
+    // The largest felts.
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(-1, -2),
+        0x3646c0675d70218714c8911b17a77b2a9f16380d9af7fa4f3c85d3830eb2a62,
+    );
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(-1, -1),
+        0x79b3c366337fd985086d9f1f87ddda62b940efb1b619b67e9a0a93803c8de2d,
+    );
+    // A member selector (`sn_keccak("ERC20_name")`) and a small key: the first step of a storage
+    // path.
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(
+            0x0341c1bdfd89f69748aa00b5742b03adbffd79b8e80cab5c50d91cd8c2a79be1, 5,
+        ),
+        0x485834d2a38848ff0d027b64cfd13f49dfc2f5a152f4b4489b4af6ee6625c,
+    );
+    // Values that straddle the top bit of a word.
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(0x7fffffffffffffff, 0x8000000000000000),
+        0x3609aa177761996933a34927fd3bcf6aef21d744e2d198801d668edda358a6f,
+    );
+    // The top bits of the last word (2**251 and 2**250).
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(
+            0x800000000000000000000000000000000000000000000000000000000000000,
+            0x400000000000000000000000000000000000000000000000000000000000000,
+        ),
+        0x6c50affb2409e2fcb807fb969a892f85b83f0a6dbdccf412525a77c6e01c5f3,
+    );
+    // The extremes of the fold: the digest is below the prime (quotient 0), and the digest is
+    // reduced by 31 times the prime (the largest quotient).
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(10, 0),
+        0x2a363d9b053a33e7fcc6d5c44ecc65f85fa6937c8a874884cfb94eba940d9f5,
+    );
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(13, 0),
+        0x792c0115075f7b6181abc9b6c904c645597d71db3ed2563e9172db5ad519841,
+    );
+    // Values on either side of the boundary between the two `u128` halves of the encoding.
+    assert_eq!(
+        blake2s_fixed_width_hash_pair(
+            0xffffffffffffffffffffffffffffffff, 0x100000000000000000000000000000000,
+        ),
+        0x1601b60fe15d084fed075e8dc416632bc232a2549b78b80251a14512a0c9018,
     );
 }
 
