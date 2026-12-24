@@ -3,7 +3,7 @@ use core::traits::Into;
 use starknet::storage_access::{StorageBaseAddress, storage_base_address_from_felt252};
 use super::v1::{PedersenPath, PedersenStoragePathHash, StorageNode, StorageNodeMut};
 // Indexing and iteration look up impls in the module defining the path types.
-use super::vec::{MutableVecIndexView, MutableVecIntoIterRange, VecIndexView, VecIntoIterRange};
+use super::vec::{MutableVecIntoIterRange, VecIndexView, VecIntoIterRange};
 use super::{Mutable, MutableTrait, StorageAsPointer, StoragePointer0Offset, v1};
 
 /// An intermediate struct to store a hash state, in order to be able to hash multiple values and
