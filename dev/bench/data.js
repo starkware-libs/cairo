@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798246053474,
+  "lastUpdate": 1798246181069,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -59291,6 +59291,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/cbfedd24a514624cf470eaf0e83f0ebb3bbf783d"
         },
         "date": 1798159819895,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "martrunny",
+            "username": "martrunny",
+            "email": "martrun@outlook.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "cbfedd24a514624cf470eaf0e83f0ebb3bbf783d",
+          "message": "docs(cairo-format): correct line-breaking options in CLI help (#10562)\n\nSigned-off-by: martrunny <martrun@outlook.com>",
+          "timestamp": "2026-12-24T15:20:06Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/cbfedd24a514624cf470eaf0e83f0ebb3bbf783d"
+        },
+        "date": 1798246180755,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
