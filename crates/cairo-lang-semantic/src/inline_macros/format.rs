@@ -75,8 +75,8 @@ impl InlineMacroExprPlugin for FormatMacro {
             ```cairo
             format!("hello"); // => "hello".
             let world: ByteArray = "world";
-            format!("hello {}", world_ba); // => "hello world".
-            format!("hello {world_ba}"); // => "hello world".
+            format!("hello {}", world); // => "hello world".
+            format!("hello {world}"); // => "hello world".
             let (x, y) = (1, 2);
             format!("{x} + {y} = 3"); // => "1 + 2 = 3"
             ```
