@@ -3,6 +3,7 @@
 //! It is invoked by queries for function bodies and other code blocks.
 
 use core::panic;
+use std::iter;
 use std::ops::Deref;
 use std::sync::Arc;
 
@@ -21,7 +22,7 @@ use cairo_lang_diagnostics::{DiagnosticNote, Maybe, Severity, skip_diagnostic};
 use cairo_lang_filesystem::cfg::CfgSet;
 use cairo_lang_filesystem::db::FilesGroup;
 use cairo_lang_filesystem::ids::{
-    CodeMapping, CodeOrigin, FileKind, FileLongId, SmolStrId, VirtualFile,
+    CodeMapping, CodeOrigin, FileId, FileKind, FileLongId, SmolStrId, VirtualFile,
 };
 use cairo_lang_filesystem::span::TextOffset;
 use cairo_lang_parser::db::ParserGroup;
@@ -115,6 +116,10 @@ struct MacroExpansionInfo<'db> {
     /// The variables that should be exposed to the parent scope after the macro expansion.
     /// This is used for unhygienic macros.
     vars_to_expose: Vec<(SmolStrId<'db>, Binding<'db>)>,
+    /// The file of the expanded code.
+    file_id: FileId<'db>,
+    /// The macro call that was expanded.
+    callsite: SyntaxStablePtrId<'db>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -246,10 +251,11 @@ enum InnerContextKind<'db> {
 
 /// The result of expanding an inline macro.
 #[derive(Debug, Clone)]
-struct InlineMacroExpansion<'db> {
+struct InlineMacroExpansion {
     pub content: Arc<str>,
     pub name: String,
-    pub info: MacroExpansionInfo<'db>,
+    pub mappings: Arc<[CodeMapping]>,
+    pub kind: MacroKind,
 }
 
 /// Context for computing the semantic model of expression trees.
@@ -379,6 +385,7 @@ impl<'ctx, 'mt> ComputationContext<'ctx, 'mt> {
         let parent = &mut self.environment;
         if let Some(macro_info) = closed.macro_info {
             for (name, binding) in macro_info.vars_to_expose {
+                parent.exposed_at.insert(binding.id(), macro_info.callsite);
                 // Exposed variables are considered moved in the closed scope, as they still may be
                 // used later.
                 if !closed.used_variables.insert(binding.id()) {
@@ -660,6 +667,9 @@ pub struct Environment<'db> {
     parent: Option<Box<Environment<'db>>>,
     variables: EnvVariables<'db>,
     used_variables: UnorderedHashSet<semantic::VarId<'db>>,
+    /// The callsites of the `expose!` calls that exposed variables to this environment, used as
+    /// the variables' definition location for hygiene.
+    exposed_at: UnorderedHashMap<semantic::VarId<'db>, SyntaxStablePtrId<'db>>,
     use_items: EnvItems<'db>,
     used_use_items: UnorderedHashSet<SmolStrId<'db>>,
     /// Information for macro in case the current environment was create by expanding a macro.
@@ -693,6 +703,7 @@ impl<'db> Environment<'db> {
             parent: None,
             variables: Default::default(),
             used_variables: Default::default(),
+            exposed_at: Default::default(),
             use_items: Default::default(),
             used_use_items: Default::default(),
             macro_info: None,
@@ -799,7 +810,7 @@ pub fn maybe_compute_expr_semantic<'db>(
 fn expand_inline_macro<'db>(
     ctx: &mut ComputationContext<'db, '_>,
     syntax: &ast::ExprInlineMacro<'db>,
-) -> Maybe<InlineMacroExpansion<'db>> {
+) -> Maybe<InlineMacroExpansion> {
     let db = ctx.db;
     let macro_path = syntax.path(db);
     let crate_id = ctx.resolver.owning_crate_id;
@@ -837,21 +848,17 @@ fn expand_inline_macro<'db>(
             ctx.db.macro_declaration_resolver_data(macro_declaration_id)?;
         let callsite_module_id = ctx.resolver.data.module_id;
         let parent_macro_call_data = ctx.resolver.macro_call_data.clone();
-        let info = MacroExpansionInfo {
-            mappings: expanded_code.code_mappings,
-            kind: MacroKind::UserDefined,
-            vars_to_expose: vec![],
-        };
         ctx.resolver.macro_call_data = Some(Arc::new(ResolverMacroData {
             defsite_module_id: macro_defsite_resolver_data.module_id,
             callsite_module_id,
-            expansion_mappings: info.mappings.clone(),
+            expansion_mappings: expanded_code.code_mappings.clone(),
             parent_macro_call_data,
         }));
         Ok(InlineMacroExpansion {
             content: expanded_code.text,
             name: macro_path.identifier(db).to_string(db),
-            info,
+            mappings: expanded_code.code_mappings,
+            kind: MacroKind::UserDefined,
         })
     } else if let Some(macro_plugin_id) = ctx
         .resolver
@@ -895,11 +902,8 @@ fn expand_inline_macro<'db>(
         Ok(InlineMacroExpansion {
             content: code.content.into(),
             name: code.name.to_string(),
-            info: MacroExpansionInfo {
-                mappings: code.code_mappings.into(),
-                kind: if code.is_unhygienic { MacroKind::Unhygienic } else { MacroKind::Plugin },
-                vars_to_expose: vec![],
-            },
+            mappings: code.code_mappings.into(),
+            kind: if code.is_unhygienic { MacroKind::Unhygienic } else { MacroKind::Plugin },
         })
     } else {
         let macro_name = syntax.path(db).as_syntax_node().get_text_without_trivia(db);
@@ -916,12 +920,13 @@ fn compute_expr_inline_macro_semantic<'db>(
     with_finally(
         ctx,
         |ctx| {
-            let InlineMacroExpansion { content, name, info } = expand_inline_macro(ctx, syntax)?;
+            let InlineMacroExpansion { content, name, mappings, kind } =
+                expand_inline_macro(ctx, syntax)?;
             let new_file_id = FileLongId::Virtual(VirtualFile {
                 parent: Some(syntax.stable_ptr(ctx.db).untyped().span_in_file(ctx.db)),
                 name: SmolStrId::from(ctx.db, name),
                 content: SmolStrId::from(ctx.db, content),
-                code_mappings: info.mappings.clone(),
+                code_mappings: mappings.clone(),
                 kind: FileKind::Expr,
                 original_item_removed: true,
             })
@@ -938,6 +943,13 @@ fn compute_expr_inline_macro_semantic<'db>(
                 }
                 return Err(diag_added);
             }
+            let info = MacroExpansionInfo {
+                mappings,
+                kind,
+                vars_to_expose: vec![],
+                file_id: new_file_id,
+                callsite: syntax.stable_ptr(ctx.db).untyped(),
+            };
             Ok(ctx.run_in_macro_subscope(|ctx| compute_expr_semantic(ctx, &expr_syntax), info).expr)
         },
         |ctx| {
@@ -996,12 +1008,13 @@ fn expand_macro_for_statement<'db>(
     with_finally(
         ctx,
         |ctx| {
-            let InlineMacroExpansion { content, name, info } = expand_inline_macro(ctx, syntax)?;
+            let InlineMacroExpansion { content, name, mappings, kind } =
+                expand_inline_macro(ctx, syntax)?;
             let new_file_id = FileLongId::Virtual(VirtualFile {
                 parent: Some(syntax.stable_ptr(ctx.db).untyped().span_in_file(ctx.db)),
                 name: SmolStrId::from(ctx.db, name),
                 content: SmolStrId::from_arcstr(ctx.db, &content),
-                code_mappings: info.mappings.clone(),
+                code_mappings: mappings.clone(),
                 kind: FileKind::StatementList,
                 original_item_removed: true,
             })
@@ -1019,6 +1032,13 @@ fn expand_macro_for_statement<'db>(
             }
             let statement_list = ctx.db.file_statement_list_syntax(new_file_id)?;
             let (parsed_statements, tail) = statements_and_tail(ctx.db, statement_list);
+            let info = MacroExpansionInfo {
+                mappings,
+                kind,
+                vars_to_expose: vec![],
+                file_id: new_file_id,
+                callsite: syntax.stable_ptr(ctx.db).untyped(),
+            };
             ctx.run_in_macro_subscope(
                 |ctx| {
                     compute_statements_semantic_and_extend(ctx, parsed_statements, statements_ids);
@@ -4391,6 +4411,9 @@ fn mark_binded_expr_in_resolved_items<'db>(
 }
 
 /// Returns the requested variable from the environment if it exists. Returns None otherwise.
+///
+/// A binding is visible only to code from the same macro expansion layer as its definition: code
+/// that came through placeholders or unhygienic macros belongs to the layer it came from.
 pub fn get_binded_expr_by_name<'db>(
     ctx: &mut ComputationContext<'db, '_>,
     variable_name: SmolStrId<'db>,
@@ -4398,51 +4421,69 @@ pub fn get_binded_expr_by_name<'db>(
     stable_ptr: ast::ExprPtr<'db>,
 ) -> Option<Expr<'db>> {
     let db = ctx.db;
-    let mut maybe_env = Some(&mut *ctx.environment);
-    // Computed lazily, preventing unneeded querying.
-    let mut cur_offset: Option<ExpansionOffset> = None;
-    let mut found_callsite_scope = false;
-    while let Some(env) = maybe_env {
-        // If a variable is from an expanded macro placeholder, we need to look for it in the parent
-        // env.
-        if let Some(macro_info) = &env.macro_info
-            && let Some(new_offset) = cur_offset
-                .get_or_insert_with(|| {
-                    ExpansionOffset::new(stable_ptr.lookup(db).as_syntax_node().offset(db))
-                })
-                .mapped(&macro_info.mappings)
-        {
-            maybe_env = env.parent.as_deref_mut();
-            cur_offset = Some(new_offset);
-            continue;
-        }
-        if (!is_callsite_prefixed || found_callsite_scope)
-            && let Some(var) = env.variables.get(&variable_name)
-        {
-            env.used_variables.insert(var.id());
-            return match var {
-                Binding::LocalItem(local_const) => match local_const.kind.clone() {
-                    crate::StatementItemKind::Constant(const_value_id, ty) => {
-                        Some(Expr::Constant(ExprConstant { const_value_id, ty, stable_ptr }))
-                    }
-                },
-                Binding::LocalVar(_) | Binding::Param(_) => {
-                    Some(Expr::Var(ExprVar { var: var.id(), ty: var.ty(), stable_ptr }))
-                }
-            };
-        }
-
-        // Don't look inside a callsite environment unless explicitly stated.
-        if env.macro_info.is_some() {
-            if is_callsite_prefixed && !found_callsite_scope {
-                found_callsite_scope = true;
-            } else {
-                break;
-            }
-        }
-        maybe_env = env.parent.as_deref_mut();
+    let root = &*ctx.environment;
+    let use_layer = expansion_layer(db, root, stable_ptr.untyped());
+    let layer = if is_callsite_prefixed {
+        expansion_layer(db, root, macro_infos(root).nth(use_layer)?.callsite)
+    } else {
+        use_layer
+    };
+    let (depth, var) = iter::successors(Some(root), |env| env.parent.as_deref())
+        .enumerate()
+        .find_map(|(depth, env)| {
+            let var = env.variables.get(&variable_name)?;
+            let def = env.exposed_at.get(&var.id()).copied().unwrap_or_else(|| var.stable_ptr(db));
+            (expansion_layer(db, root, def) == layer).then(|| (depth, var.clone()))
+        })?;
+    let mut env = &mut *ctx.environment;
+    for _ in 0..depth {
+        env = env.parent.as_deref_mut().expect("Depth is within the environment chain.");
     }
-    None
+    env.used_variables.insert(var.id());
+    Some(match var {
+        Binding::LocalItem(local_const) => match local_const.kind {
+            crate::StatementItemKind::Constant(const_value_id, ty) => {
+                Expr::Constant(ExprConstant { const_value_id, ty, stable_ptr })
+            }
+        },
+        Binding::LocalVar(_) | Binding::Param(_) => {
+            Expr::Var(ExprVar { var: var.id(), ty: var.ty(), stable_ptr })
+        }
+    })
+}
+
+/// Returns the information of the macro expansions the given environment is in, from the
+/// innermost.
+fn macro_infos<'a, 'db>(
+    env: &'a Environment<'db>,
+) -> impl Iterator<Item = &'a MacroExpansionInfo<'db>> {
+    iter::successors(Some(env), |env| env.parent.as_deref())
+        .filter_map(|env| env.macro_info.as_ref())
+}
+
+/// Returns the index of the macro expansion of `env` whose code the given pointer was written in,
+/// following placeholders and unhygienic macros to their origin, or the number of expansions if it
+/// is not from any of them.
+fn expansion_layer<'db>(
+    db: &'db dyn Database,
+    env: &Environment<'db>,
+    ptr: SyntaxStablePtrId<'db>,
+) -> usize {
+    // Computed lazily, preventing unneeded querying outside of macros.
+    let mut location = None;
+    let mut layer = 0;
+    for expansion in macro_infos(env) {
+        let (file_id, offset) = location.get_or_insert_with(|| {
+            (ptr.file_id(db), ExpansionOffset::new(ptr.lookup(db).span_without_trivia(db).start))
+        });
+        if expansion.file_id == *file_id {
+            let Some(mapped) = offset.mapped(&expansion.mappings) else { return layer };
+            *offset = mapped;
+            *file_id = expansion.callsite.file_id(db);
+        }
+        layer += 1;
+    }
+    layer
 }
 
 /// Typechecks a function call.

@@ -191,6 +191,36 @@ fn test_wrap_use_z_from_callsite() {
     assert_eq!(macro_wrapped_use_z_from_callsite!(), (2, 4));
 }
 
+macro add_one_in_block {
+    ($x:expr) => {
+        {
+            let a = 1;
+            a + $x
+        }
+    };
+}
+
+#[test]
+fn test_placeholder_in_macro_block() {
+    let a = 5;
+    assert_eq!(add_one_in_block!(a), 6);
+}
+
+macro callsite_in_block {
+    () => {
+        {
+            let a = 1;
+            a + $callsite::a
+        }
+    };
+}
+
+#[test]
+fn test_callsite_in_macro_block() {
+    let a = 5;
+    assert_eq!(callsite_in_block!(), 6);
+}
+
 mod repetition_macro_matcher {
     macro matcher_plus {
         ($($x:expr), +) => { 111 };
@@ -461,6 +491,53 @@ mod unhygienic_expose_plugin_macro {
         expose!(let b = a + 3;);
         assert_eq!(a, 2);
         assert_eq!(b, 5);
+    }
+
+    #[test]
+    fn test_expose_variable_used_in_same_expose() {
+        expose!(let a = 2; let b = a + 3;);
+        assert_eq!(b, 5);
+    }
+
+    #[test]
+    fn test_expose_variable_used_in_nested_expose() {
+        expose!(let a = 1; expose !(let b = a + 1;); let c = b + 1;);
+        assert_eq!(c, 3);
+    }
+
+    #[test]
+    fn test_expose_shadowing_in_same_expose() {
+        let a = 5;
+        expose!(let b = a; let a = 1; let c = a;);
+        assert_eq!((a, b, c), (1, 5, 1));
+    }
+
+    macro expose_in_block_with_placeholder {
+        ($x:expr) => {
+            {
+                expose!(let a = 1; let b = $x;);
+                a + b
+            }
+        };
+    }
+
+    #[test]
+    fn test_expose_in_block_with_placeholder() {
+        let a = 5;
+        assert_eq!(expose_in_block_with_placeholder!(a), 6);
+    }
+
+    macro identity {
+        ($x:expr) => { $x };
+    }
+
+    #[test]
+    fn test_expose_in_block_from_placeholder() {
+        let b = identity!({
+            expose!(let a = 1; let b = a + 1;);
+            b
+        });
+        assert_eq!(b, 2);
     }
 
     macro my_expose {

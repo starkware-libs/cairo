@@ -2988,3 +2988,47 @@ error[E2156]: Inline macro `warn_only` not found.
  --> lib.cairo:2:5
     warn_only!()
     ^^^^^^^^^^^^
+
+//! > ==========================================================================
+
+//! > Test variables defined in a macro block are not visible to its placeholders.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+macro add_one_in_block {
+    ($x:expr) => {
+        {
+            let a = 1;
+            a + $x
+        }
+    };
+}
+fn foo() -> felt252 {
+    add_one_in_block!(a)
+}
+
+//! > expected_diagnostics
+error[E0006]: Identifier not found.
+ --> lib.cairo:10:23
+    add_one_in_block!(a)
+                      ^
+
+//! > ==========================================================================
+
+//! > Test unused variables of an expose! used within it.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+fn foo() {
+    expose!(let a = 2; let b = a + 3;);
+}
+
+//! > expected_diagnostics
+warning[E0001]: Unused variable. Consider ignoring by prefixing with `_`.
+ --> lib.cairo:2:28
+    expose!(let a = 2; let b = a + 3;);
+                           ^
