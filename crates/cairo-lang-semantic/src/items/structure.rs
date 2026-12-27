@@ -215,9 +215,10 @@ fn struct_definition_diagnostics<'db>(
         data.diagnostics.clone(),
     );
     let generic_type = GenericTypeId::Struct(struct_id);
+    let growing = growing_member_types(db, generic_type);
     for (_, member) in data.members.iter() {
         let stable_ptr = member.id.stable_ptr(db);
-        if growing_member_types(db, generic_type).contains(&member.ty) {
+        if growing.contains(&member.ty) {
             diagnostics.report(stable_ptr, InfinitelyExpandingType(generic_type));
         }
         add_type_based_diagnostics(db, &mut diagnostics, member.ty, stable_ptr);

@@ -275,9 +275,10 @@ fn enum_definition_diagnostics<'db>(
     let mut diagnostics =
         SemanticDiagnostics::from_diagnostics(enum_id.parent_module(db), data.diagnostics.clone());
     let generic_type = GenericTypeId::Enum(enum_id);
+    let growing = growing_member_types(db, generic_type);
     for (_, variant) in data.variant_semantic.iter() {
         let stable_ptr = variant.id.stable_ptr(db);
-        if growing_member_types(db, generic_type).contains(&variant.ty) {
+        if growing.contains(&variant.ty) {
             diagnostics.report(stable_ptr, InfinitelyExpandingType(generic_type));
         }
         add_type_based_diagnostics(db, &mut diagnostics, variant.ty, stable_ptr);

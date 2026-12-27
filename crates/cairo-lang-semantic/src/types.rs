@@ -1252,14 +1252,13 @@ fn mentioned_params<'db>(
         if !visited.insert(current) {
             continue;
         }
-        let types = |types: &[TypeId<'db>]| {
-            types.iter().copied().map(GenericArgumentId::Type).collect::<Vec<_>>()
-        };
         match current {
             GenericArgumentId::Type(ty) => match ty.long(db) {
                 TypeLongId::GenericParameter(param) => res.push((*param, current != arg)),
                 TypeLongId::Concrete(concrete) => pending.extend(concrete.generic_args(db)),
-                TypeLongId::Tuple(inner) => pending.extend(types(inner)),
+                TypeLongId::Tuple(inner) => {
+                    pending.extend(inner.iter().copied().map(GenericArgumentId::Type))
+                }
                 TypeLongId::Snapshot(inner) => pending.push(GenericArgumentId::Type(*inner)),
                 TypeLongId::FixedSizeArray { type_id, .. } => {
                     pending.push(GenericArgumentId::Type(*type_id))
