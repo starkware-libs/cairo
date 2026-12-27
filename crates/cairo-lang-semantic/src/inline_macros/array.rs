@@ -77,7 +77,7 @@ impl InlineMacroExprPlugin for ArrayMacro {
 
             # Examples
             ```cairo
-            let arr = array![]; // Creates an empty array.
+            let arr: Array<u32> = array![]; // Creates an empty array.
             let arr = array![1, 2, 3]; // Creates an array containing 1, 2, and 3.
             let x = 5;
             let y = 10;

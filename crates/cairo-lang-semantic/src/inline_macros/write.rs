@@ -46,11 +46,11 @@ impl InlineMacroExprPlugin for WriteMacro {
 
             # Examples
             ```cairo
-            let f: core::fmt::Formatter = Default::default();
+            let mut f: core::fmt::Formatter = Default::default();
             write!(f, "hello"); // `f` contains "hello".
             let world: ByteArray = "world";
-            write!(f, "hello {}", world_ba); // `f` contains "hellohello world".
-            write!(f, "hello {world_ba}"); // `f` contains "hellohello worldhello world".
+            write!(f, "hello {}", world); // `f` contains "hellohello world".
+            write!(f, "hello {world}"); // `f` contains "hellohello worldhello world".
             let (x, y) = (1, 2);
             write!(f, "{x} + {y} = 3");  // `f` contains "hellohello worldhello world1 + 2 = 3".
             ```
@@ -91,11 +91,11 @@ impl InlineMacroExprPlugin for WritelnMacro {
 
             # Examples
             ```cairo
-            let f: core::fmt::Formatter = Default::default();
+            let mut f: core::fmt::Formatter = Default::default();
             writeln!(f, "hello"); // `f` contains "hello\n".
             let world: ByteArray = "world";
-            writeln!(f, "hello {}", world_ba); // `f` contains "hello\nhello world\n".
-            writeln!(f, "hello {world_ba}"); // `f` contains "hello\nhello world\nhello world\n".
+            writeln!(f, "hello {}", world); // `f` contains "hello\nhello world\n".
+            writeln!(f, "hello {world}"); // `f` contains "hello\nhello world\nhello world\n".
             let (x, y) = (1, 2);
             writeln!(f, "{x}+{y}=3"); // `f` contains "hello\nhello world\nhello world\n1+2=3\n".
             ```

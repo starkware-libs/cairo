@@ -38,10 +38,10 @@ impl InlineMacroExprPlugin for PrintMacro {
 
             # Examples
             ```cairo
-            println!(\"hello\"); // Prints "hello".
+            print!("hello"); // Prints "hello".
             let world: ByteArray = "world";
-            println!("hello {}", world_ba); // Prints "hello world".
-            println!("hello {world_ba}"); // Prints "hello world".
+            print!("hello {}", world); // Prints "hello world".
+            print!("hello {world}"); // Prints "hello world".
             ```
         "#}
             .to_string(),
@@ -77,10 +77,10 @@ impl InlineMacroExprPlugin for PrintlnMacro {
             # Examples
             ```cairo
             println!(); // Prints an empty line.
-            println!(\"hello\"); // Prints "hello".
+            println!("hello"); // Prints "hello".
             let world: ByteArray = "world";
-            println!("hello {}", world_ba); // Prints "hello world".
-            println!("hello {world_ba}"); // Prints "hello world".
+            println!("hello {}", world); // Prints "hello world".
+            println!("hello {world}"); // Prints "hello world".
             ```
         "#}
             .to_string(),
