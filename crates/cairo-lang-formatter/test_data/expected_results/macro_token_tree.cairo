@@ -6,6 +6,8 @@ fn foo() {
         let a = 1;
         let b = !a;
     };
+    expose! // A comment before the delimiter.
+    (let d = 1;);
     // Argument lists are still formatted.
     let c = some_macro!(1, foo::<u8>(2), array![3]);
 }

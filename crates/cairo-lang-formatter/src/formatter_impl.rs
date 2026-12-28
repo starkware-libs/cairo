@@ -1085,10 +1085,19 @@ impl<'a> FormatterImpl<'a> {
             }
             // The trailing trivia is formatted separately, so a trailing comment ends the line
             // instead of swallowing the tokens that follow it.
-            let text_span = TextSpan {
+            let mut text_span = TextSpan {
                 end: syntax_node.span_end_without_trivia(self.db),
                 ..syntax_node.span(self.db)
             };
+            // A token tree's leading trivia (e.g. a comment between `!` and the delimiter) is
+            // formatted as such, so it is separated from the preceding token.
+            if keep_as_written && let Some(first_terminal) = syntax_node.tokens(self.db).next() {
+                let [leading, _, _] = first_terminal.get_children(self.db) else {
+                    panic!("Terminal node should have 3 children.");
+                };
+                self.format_trivia(ast::Trivia::from_syntax_node(self.db, *leading), true);
+                text_span.start = syntax_node.span_start_without_trivia(self.db);
+            }
             self.line_state
                 .line_buffer
                 .push_str(syntax_node.get_text_of_span(self.db, text_span).trim());
