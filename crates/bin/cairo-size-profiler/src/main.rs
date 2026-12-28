@@ -28,6 +28,7 @@ use cairo_lang_runnable_utils::builder::RunnableBuilder;
 use cairo_lang_runner::profiling::user_function_idx_by_sierra_statement_idx;
 use cairo_lang_sierra::program::{Statement, StatementIdx};
 use cairo_lang_sierra_generator::db::SierraGenGroup;
+use cairo_lang_sierra_generator::program_generator::find_all_free_function_ids;
 use cairo_lang_sierra_generator::replace_ids::{DebugReplacer, SierraIdReplacer};
 use cairo_lang_starknet::compile::{SemanticEntryPoints, extract_semantic_entrypoints};
 use cairo_lang_starknet::contract::find_contracts;
@@ -110,7 +111,7 @@ fn main() -> anyhow::Result<()> {
         }
     };
     let main_crate_ids = CrateInput::into_crate_ids(db, main_crate_inputs);
-    let sierra = if let Some(executable_path) = args.executable {
+    let func_ids = if let Some(executable_path) = args.executable {
         let executables = find_executable_functions(db, main_crate_ids, None);
         let Some(executable) =
             executables.iter().find(|f| originating_function_path(db, **f) == executable_path)
@@ -121,7 +122,7 @@ fn main() -> anyhow::Result<()> {
             );
         };
         check_diags()?;
-        db.get_sierra_program_for_functions(vec![*executable])
+        vec![*executable]
     } else if let Some(contract_path) = &args.contract {
         let contracts = find_contracts(db, &main_crate_ids);
         let Some(contract) =
@@ -139,15 +140,20 @@ fn main() -> anyhow::Result<()> {
 
         let SemanticEntryPoints { external, l1_handler, constructor } =
             extract_semantic_entrypoints(db, contract)?;
-        db.get_sierra_program_for_functions(
-            chain!(&external, &l1_handler, &constructor).map(|f| f.value).collect(),
-        )
+        chain!(&external, &l1_handler, &constructor).map(|f| f.value).collect()
     } else {
         check_diags()?;
-        db.get_sierra_program(main_crate_ids)
+        find_all_free_function_ids(db, main_crate_ids)
+            .to_option()
+            .with_context(|| "Compilation failed without any diagnostics.")?
+    };
+    if reporter.check_concrete_lowering_diagnostics(db, &func_ids) {
+        anyhow::bail!("failed to compile: {}", args.path.display());
     }
-    .to_option()
-    .with_context(|| "Compilation failed without any diagnostics.")?;
+    let sierra = db
+        .get_sierra_program_for_functions(func_ids)
+        .to_option()
+        .with_context(|| "Compilation failed without any diagnostics.")?;
 
     let replacer = DebugReplacer { db };
     let builder = RunnableBuilder::new(

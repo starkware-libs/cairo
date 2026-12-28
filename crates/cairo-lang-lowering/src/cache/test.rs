@@ -57,7 +57,8 @@ fn test_cache_check(
     let mut diagnostics = DiagnosticsBuilder::from(
         new_db.module_lowering_diagnostics(test_module.module_id).unwrap_or_default(),
     );
-    diagnostics.extend(new_db.concrete_function_lowering_diagnostics(function_id));
+    diagnostics
+        .extend(new_db.concrete_functions_lowering_diagnostics(std::slice::from_ref(&function_id)));
     let formatted_lowering_diagnostics = diagnostics.build().format(&new_db);
     let combined_diagnostics = format!("{semantic_diagnostics}\n{formatted_lowering_diagnostics}");
     let error = verify_diagnostics_expectation(args, &combined_diagnostics);

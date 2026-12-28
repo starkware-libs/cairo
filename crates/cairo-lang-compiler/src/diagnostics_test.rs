@@ -6,7 +6,8 @@ use cairo_lang_filesystem::set_crate_config;
 use cairo_lang_utils::Intern;
 
 use crate::db::RootDatabase;
-use crate::diagnostics::get_diagnostics_as_string;
+use crate::diagnostics::{DiagnosticsReporter, get_diagnostics_as_string};
+use crate::{CompilerConfig, compile_prepared_db};
 
 #[test]
 fn test_diagnostics() {
@@ -42,7 +43,18 @@ fn diagnostics_for_virtual_crate(db: &mut RootDatabase, code: &str) -> String {
     };
     set_crate_config!(db, crate_id, Some(CrateConfiguration::default_for_root(root)));
     let crate_id = CrateId::plain(db, SmolStrId::from(db, "test_crate"));
-    get_diagnostics_as_string(db, Some(vec![crate_id]))
+    let crate_input = crate_id.long(db).clone().into_crate_input(db);
+    let mut diagnostics = String::new();
+    let _ = compile_prepared_db(
+        db,
+        vec![crate_id],
+        CompilerConfig {
+            diagnostics_reporter: DiagnosticsReporter::write_to_string(&mut diagnostics)
+                .with_crates(&[crate_input]),
+            ..CompilerConfig::default()
+        },
+    );
+    diagnostics
 }
 
 #[test]

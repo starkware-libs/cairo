@@ -159,8 +159,13 @@ pub fn compile_prepared_db<'db>(
 ) -> Result<SierraProgramWithDebug<'db>> {
     compiler_config.diagnostics_reporter.ensure(db)?;
 
+    let function_ids = find_all_free_function_ids(db, main_crate_ids)
+        .to_option()
+        .context("Compilation failed without any diagnostics")?;
+    compiler_config.diagnostics_reporter.ensure_concrete_lowering_diagnostics(db, &function_ids)?;
+
     let mut sierra_program_with_debug = db
-        .get_sierra_program(main_crate_ids)
+        .get_sierra_program_for_functions(function_ids)
         .to_option()
         .context("Compilation failed without any diagnostics")?
         .clone();
@@ -235,7 +240,6 @@ fn warmup_diagnostics_blocking(db: &dyn CloneableDatabase, crates: Vec<CrateInpu
                         let _ = db.module_lowering_diagnostics(*module_id);
                     },
                 );
-                let _ = db.crate_concrete_lowering_diagnostics(crate_id);
             });
         },
     );
@@ -364,8 +368,11 @@ pub fn compile_prepared_db_program_artifact<'db>(
 pub fn compile_prepared_db_program_artifact_for_functions<'db>(
     db: &'db dyn CloneableDatabase,
     requested_function_ids: Vec<ConcreteFunctionWithBodyId<'db>>,
-    compiler_config: CompilerConfig<'_>,
+    mut compiler_config: CompilerConfig<'_>,
 ) -> Result<ProgramArtifact> {
+    compiler_config
+        .diagnostics_reporter
+        .ensure_concrete_lowering_diagnostics(db, &requested_function_ids)?;
     let mut sierra_program_with_debug =
         get_sierra_program_for_functions(db, requested_function_ids)?.clone();
 

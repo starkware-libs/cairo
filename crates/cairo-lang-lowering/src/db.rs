@@ -8,7 +8,7 @@ use cairo_lang_defs::ids::{
 };
 use cairo_lang_diagnostics::{Diagnostics, DiagnosticsBuilder, Maybe, MaybeAsRef};
 use cairo_lang_filesystem::flag::FlagsGroup;
-use cairo_lang_filesystem::ids::{CrateId, FileId, Tracked};
+use cairo_lang_filesystem::ids::{FileId, Tracked};
 use cairo_lang_semantic::items::enm::SemanticEnumEx;
 use cairo_lang_semantic::items::imp::ImplSemantic;
 use cairo_lang_semantic::items::macro_call::MacroCallSemantic;
@@ -155,20 +155,12 @@ pub trait LoweringGroup: Database {
     ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
         concrete_function_with_body_lowering_diagnostics(self.as_dyn_database(), function_id)
     }
-    /// Collects concrete cycle lowering diagnostics reachable from a concrete function.
-    fn concrete_function_lowering_diagnostics<'db>(
+    /// Collects deduplicated concrete cycle lowering diagnostics reachable from `function_ids`.
+    fn concrete_functions_lowering_diagnostics<'db>(
         &'db self,
-        function_id: ids::ConcreteFunctionWithBodyId<'db>,
+        function_ids: &[ids::ConcreteFunctionWithBodyId<'db>],
     ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-        concrete_function_lowering_diagnostics(self.as_dyn_database(), function_id)
-    }
-    /// Collects deduplicated concrete cycle lowering diagnostics across all concrete roots in a
-    /// crate.
-    fn crate_concrete_lowering_diagnostics<'db>(
-        &'db self,
-        crate_id: CrateId<'db>,
-    ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-        crate_concrete_lowering_diagnostics(self.as_dyn_database(), (), crate_id)
+        concrete_functions_lowering_diagnostics(self.as_dyn_database(), function_ids)
     }
     /// Aggregates semantic function level lowering diagnostics - along with all its generated
     /// function.
@@ -781,13 +773,13 @@ fn concrete_function_with_body_lowering_diagnostics<'db>(
     diagnostics.build()
 }
 
-/// Iteratively collects concrete cycle lowering diagnostics reachable from `roots`, reusing
+/// Iteratively collects concrete cycle lowering diagnostics reachable from `function_ids`, reusing
 /// `lowered_direct_callees` and `concrete_function_with_body_lowering_diagnostics` while also
 /// following coupon targets, concretized borrow-check destructors, and `withdraw_gas` parameter
 /// destructors.
-fn collect_concrete_lowering_diagnostics<'db>(
+fn concrete_functions_lowering_diagnostics<'db>(
     db: &'db dyn Database,
-    roots: impl IntoIterator<Item = ids::ConcreteFunctionWithBodyId<'db>>,
+    function_ids: &[ids::ConcreteFunctionWithBodyId<'db>],
 ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
     let mut diagnostics = DiagnosticsBuilder::default();
     let mut visited = UnorderedHashSet::<ids::ConcreteFunctionWithBodyId<'db>>::default();
@@ -801,7 +793,7 @@ fn collect_concrete_lowering_diagnostics<'db>(
             worklist.push_back(target);
         }
     };
-    for root in roots {
+    for &root in function_ids {
         enqueue(&mut visited, &mut worklist, root);
     }
 
@@ -863,115 +855,6 @@ fn collect_concrete_lowering_diagnostics<'db>(
     }
 
     diagnostics.build()
-}
-
-/// Query implementation of [LoweringGroup::concrete_function_lowering_diagnostics].
-#[salsa::tracked(returns(clone))]
-fn concrete_function_lowering_diagnostics<'db>(
-    db: &'db dyn Database,
-    function_id: ids::ConcreteFunctionWithBodyId<'db>,
-) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-    collect_concrete_lowering_diagnostics(db, [function_id])
-}
-
-/// Collects all non-generic free functions and valid fully-concrete non-generic impl methods in
-/// `module_id` (including macro-call submodules) as concrete diagnostic roots.
-fn collect_module_concrete_roots<'db>(
-    db: &'db dyn Database,
-    module_id: ModuleId<'db>,
-    roots: &mut Vec<ids::ConcreteFunctionWithBodyId<'db>>,
-) {
-    let Ok(module_data) = module_id.module_data(db) else {
-        return;
-    };
-    for item in module_data.items(db).iter() {
-        match item {
-            ModuleItemId::FreeFunction(free_function) => {
-                if let Some(concrete_fn) =
-                    ConcreteFunctionWithBodyId::from_no_generics_free(db, *free_function)
-                {
-                    roots.push(concrete_fn);
-                }
-            }
-            ModuleItemId::Impl(impl_def_id) => {
-                if db.impl_semantic_declaration_diagnostics(*impl_def_id).check_error_free().is_ok()
-                    && db
-                        .impl_semantic_definition_diagnostics(*impl_def_id)
-                        .check_error_free()
-                        .is_ok()
-                    && db.impl_def_generic_params(*impl_def_id).is_ok_and(|p| p.is_empty())
-                    && let Ok(concrete_trait) = db.impl_def_concrete_trait(*impl_def_id)
-                    && concrete_trait.is_fully_concrete(db)
-                    && let Ok(trait_funcs) = db.trait_functions(concrete_trait.trait_id(db))
-                {
-                    let concrete_impl_id = semantic::ConcreteImplLongId {
-                        impl_def_id: *impl_def_id,
-                        generic_args: vec![],
-                    }
-                    .intern(db);
-                    for trait_func in trait_funcs.values() {
-                        let function_body = match concrete_impl_id
-                            .get_impl_function(db, *trait_func)
-                        {
-                            Ok(Some(impl_func))
-                                if db
-                                    .impl_function_generic_params(impl_func)
-                                    .is_ok_and(|p| p.is_empty()) =>
-                            {
-                                semantic::items::functions::ImplFunctionBodyId::Impl(impl_func)
-                            }
-                            Ok(None)
-                                if matches!(db.trait_function_body(*trait_func), Ok(Some(_)))
-                                    && db
-                                        .trait_function_generic_params(*trait_func)
-                                        .is_ok_and(|p| p.is_empty()) =>
-                            {
-                                semantic::items::functions::ImplFunctionBodyId::Trait(*trait_func)
-                            }
-                            _ => continue,
-                        };
-                        let concrete_fn = ConcreteFunctionWithBodyId::from_semantic(
-                            db,
-                            semantic::items::functions::ConcreteFunctionWithBody {
-                                generic_function:
-                                    semantic::items::functions::GenericFunctionWithBodyId::Impl(
-                                        semantic::items::functions::ImplGenericFunctionWithBodyId {
-                                            concrete_impl_id,
-                                            function_body,
-                                        },
-                                    ),
-                                generic_args: vec![],
-                            }
-                            .intern(db),
-                        );
-                        roots.push(concrete_fn);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    if let Ok(macro_calls) = db.module_macro_calls_ids(module_id) {
-        for macro_call in macro_calls.iter() {
-            if let Ok(macro_module_id) = db.macro_call_module_id(*macro_call) {
-                collect_module_concrete_roots(db, macro_module_id, roots);
-            }
-        }
-    }
-}
-
-/// Query implementation of [LoweringGroup::crate_concrete_lowering_diagnostics].
-#[salsa::tracked(returns(clone))]
-fn crate_concrete_lowering_diagnostics<'db>(
-    db: &'db dyn Database,
-    _tracked: Tracked,
-    crate_id: CrateId<'db>,
-) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
-    let mut roots = Vec::new();
-    for module_id in db.crate_modules(crate_id).iter() {
-        collect_module_concrete_roots(db, *module_id, &mut roots);
-    }
-    collect_concrete_lowering_diagnostics(db, roots)
 }
 
 #[salsa::tracked(returns(clone))]

@@ -87,7 +87,8 @@ fn run_test<'db>(
 
     let function_id =
         ConcreteFunctionWithBodyId::from_semantic(db, test_function.concrete_function_id);
-    let concrete_diagnostics = db.concrete_function_lowering_diagnostics(function_id);
+    let concrete_diagnostics =
+        db.concrete_functions_lowering_diagnostics(std::slice::from_ref(&function_id));
     let mut lowering_diagnostics =
         DiagnosticsBuilder::from(db.module_lowering_diagnostics(test_function.module_id).unwrap());
     lowering_diagnostics.extend(concrete_diagnostics.clone());
