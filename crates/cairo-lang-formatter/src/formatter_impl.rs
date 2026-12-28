@@ -1032,8 +1032,9 @@ impl<'a> FormatterImpl<'a> {
         // If we encounter a token tree node, i.e. a macro, we try to parse it as a
         // [ast::WrappedArgList] (the syntax kind of legacy macro calls). If successful, we
         // format the wrapped arg list according to the rules of wrapped arg lists, otherwise we
-        // treat it as a normal syntax node, and in practice no formatting is done.
+        // keep it as written.
         // TODO(Gil): Consider if we want to keep this behavior when general macro support is added.
+        let mut keep_as_written = false;
         if syntax_node.kind(self.db) == SyntaxKind::TokenTreeNode {
             let as_wrapped_arg_list = token_tree_as_wrapped_arg_list(
                 TokenTreeNode::from_syntax_node(self.db, *syntax_node),
@@ -1054,6 +1055,9 @@ impl<'a> FormatterImpl<'a> {
                 self.in_macro_token_tree = outer_in_macro_token_tree;
                 return;
             }
+            // Formatting its tokens one by one, without their syntax, mangles them (e.g.
+            // `foo::<u8>(1)` becomes `foo::< u8 > (1)`), so the token tree is kept as written.
+            keep_as_written = true;
         }
         if syntax_node.text(self.db).is_some() {
             panic!("Token reached before terminal.");
@@ -1067,7 +1071,15 @@ impl<'a> FormatterImpl<'a> {
         if syntax_node.force_no_space_before(self.db) {
             self.line_state.prevent_next_space = true;
         }
-        if let Some(spacing_data) = syntax_node.should_ignore_node_format(self.db) {
+        let ignore_format = if keep_as_written {
+            Some(IgnoreFormattingSpacingData {
+                add_space_before: false,
+                prevent_space_after: false,
+            })
+        } else {
+            syntax_node.should_ignore_node_format(self.db)
+        };
+        if let Some(spacing_data) = ignore_format {
             if spacing_data.add_space_before && !self.line_state.prevent_next_space {
                 self.line_state.line_buffer.push_space();
             }

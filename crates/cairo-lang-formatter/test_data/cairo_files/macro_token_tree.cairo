@@ -1,0 +1,11 @@
+fn foo() {
+      // Token trees that are not argument lists are kept as written.
+    expose!(let x = foo::<u8>(1); let y: Array<u8> = array![];   );
+    expose!(let s = S { a: 1 }; let z = *w; let b = c!(@y););
+    m!{
+        let a = 1;
+        let b = !a;
+    }   ;
+    // Argument lists are still formatted.
+    let c = some_macro!(1,    foo::<u8>(2), array![3]);
+}
