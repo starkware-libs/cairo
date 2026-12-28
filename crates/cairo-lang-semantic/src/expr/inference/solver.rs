@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use cairo_lang_debug::DebugWithDb;
 use cairo_lang_defs::ids::{GenericParamId, LanguageElementId, ModuleId};
 use cairo_lang_proc_macros::SemanticObject;
 use cairo_lang_utils::Intern;
@@ -88,12 +87,15 @@ impl<'db> Ambiguity<'db> {
             }
             Ambiguity::NegativeImplWithUnsupportedExtractedArgs(garg) => {
                 format!(
-                    "Negative impl has an unsupported generic argument {}.",
+                    "Negative impl has an unsupported generic argument `{}`.",
                     garg.contextualized_path(db, context_module),
                 )
             }
             Ambiguity::NegativeImplWithUnsupportedGenericParam(gparam) => {
-                format!("Negative impl has an unsupported generic argument {:?}.", gparam.debug(db),)
+                format!(
+                    "Negative impl has an unsupported generic argument `{}`.",
+                    gparam.format(db).long(db)
+                )
             }
         }
     }

@@ -331,7 +331,7 @@ fn generic_bar<const N: usize>() {
 }
 
 //! > expected_diagnostics
-error[E2313]: Negative impl has an unsupported generic argument GenericParamConst(test::generic_bar::N).
+error[E2313]: Negative impl has an unsupported generic argument `N`.
  --> lib.cairo:10:5
     bar::<[u32; N]>();
     ^^^
