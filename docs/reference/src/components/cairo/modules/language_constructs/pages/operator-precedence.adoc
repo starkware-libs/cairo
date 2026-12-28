@@ -12,18 +12,16 @@ Use parentheses to make evaluation order explicit when needed.
 | Method calls, struct member access    | `.`                           |
 | Postfix unary                         | `?` `[]`                      |
 | Prefix unary                          | `@` `*` `!` `~` `-`           |
+.2+| Arithmetic                         | `*` `/` `%`                   |
+                                        | `+` `-`                       |
 .4+| Bitwise                            | `<<` `>>`                     | Not yet supported.
                                         | `&`                           |
                                         | `^`                           |
                                         | `\|`                          |
-.2+| Arithmetic                         | `*` `/` `%`                   .2+| * Preceded by bitwise operators starting  +
-                                                                                from next major Cairo version (3).
-
-                                                                                See https://github.com/starkware-libs/cairo/discussions/3552[discussion].
-                                        | `+` `-`
 | Comparison                            | `==` `!=` `<` `\<=` `>` `>=`   |
 .2+| Logical                            | `&&`                          |
                                         | `\|\|`                        |
+| Range                                 | `..` `..=`                    |
 .2+| Assignment                         | `=` `+=` `-=` `*=` `/=` `%=`          |
                                         | `<<=` `>>=` `&=` `^=` `\|=`           | Shift and bitwise compound assignment operators are not supported.
 |===
@@ -54,6 +52,9 @@ let c = arr[0] + 1; // (arr[0]) + 1
 
 // Use parentheses to override default precedence.
 let d = (2 + 3) * 4;
+
+// Arithmetic binds tighter than bitwise operators.
+let e = 4_u8 & 6 + 1; // 4 & (6 + 1)
 ----
 
 == Chained comparisons

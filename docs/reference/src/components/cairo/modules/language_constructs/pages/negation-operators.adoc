@@ -79,7 +79,8 @@ fn main() {
 }
 ----
 
-The bitwise NOT operator is supported for all integer types:
+The bitwise NOT operator is supported for unsigned integer types (`u8`, `u16`, `u32`, `u64`, `u128`,
+`u256`). Signed integer types and `felt252` do not support it.
 
 [source,cairo]
 ----
@@ -105,7 +106,7 @@ appropriate trait:
 | Symbol | Operation   | Accepted types             | Overloading trait
 | `-`    | Arithmetic negation | `felt252`, `i*` family     | `core::traits::Neg`
 | `!`    | Logical NOT | `bool`                     | `core::traits::Not`
-| `~`    | Bitwise NOT | Integer types              | `core::traits::BitNot`
+| `~`    | Bitwise NOT | `u*` family                | `core::traits::BitNot`
 |===
 
 == Related
