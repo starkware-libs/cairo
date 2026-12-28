@@ -87,7 +87,7 @@ impl<'db> Ambiguity<'db> {
             }
             Ambiguity::NegativeImplWithUnsupportedExtractedArgs(garg) => {
                 format!(
-                    "Negative impl has an unsupported generic argument {}.",
+                    "Negative impl has an unsupported generic argument `{}`.",
                     garg.contextualized_path(db, context_module),
                 )
             }
