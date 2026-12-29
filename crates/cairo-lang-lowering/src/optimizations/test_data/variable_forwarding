@@ -1361,3 +1361,140 @@ End:
   Return()
 
 //! > lowering_diagnostics
+
+//! > ==========================================================================
+
+//! > Test use of a non-copy value that was freed in one branch does not allow a second use in another.
+
+//! > test_runner_name
+test_variable_forwarding
+
+//! > cairo_code
+#[derive(Drop)]
+struct NonCopy {
+    x: felt252,
+    arr: Array<felt252>,
+}
+#[allow(extern_outside_corelib)]
+extern fn sink_struct(s: NonCopy) -> felt252 nopanic;
+#[allow(extern_outside_corelib)]
+extern fn sink_arr(arr: Array<felt252>) -> felt252 nopanic;
+
+#[target_function]
+fn foo(flag: bool, other_flag: bool, x: felt252, arr: Array<felt252>) -> felt252 {
+    match flag {
+        // Removing the round trip leaves no use of `arr` in this branch.
+        false => {
+            let s = NonCopy { x, arr };
+            s.x
+        },
+        // `arr` is used by the construction, so `s.arr` must not be forwarded to it.
+        true => {
+            let s = NonCopy { x, arr };
+            match other_flag {
+                false => sink_arr(s.arr),
+                true => sink_struct(s),
+            }
+        },
+    }
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > before
+Parameters: v0: core::bool, v1: core::bool, v2: core::felt252, v3: core::array::Array::<core::felt252>
+blk0 (root):
+Statements:
+End:
+  Match(match_enum(v0) {
+    bool::False(v4) => blk1,
+    bool::True(v5) => blk2,
+  })
+
+blk1:
+Statements:
+  (v6: test::NonCopy) <- struct_construct(v2, v3)
+  (v7: core::felt252, v8: core::array::Array::<core::felt252>) <- struct_destructure(v6)
+End:
+  Goto(blk6, {v7 -> v9})
+
+blk2:
+Statements:
+  (v10: test::NonCopy) <- struct_construct(v2, v3)
+End:
+  Match(match_enum(v1) {
+    bool::False(v11) => blk3,
+    bool::True(v12) => blk4,
+  })
+
+blk3:
+Statements:
+  (v13: core::felt252, v14: core::array::Array::<core::felt252>) <- struct_destructure(v10)
+  (v15: core::felt252) <- test::sink_arr(v14)
+End:
+  Goto(blk5, {v15 -> v16})
+
+blk4:
+Statements:
+  (v17: core::felt252) <- test::sink_struct(v10)
+End:
+  Goto(blk5, {v17 -> v16})
+
+blk5:
+Statements:
+End:
+  Goto(blk6, {v16 -> v9})
+
+blk6:
+Statements:
+End:
+  Return(v9)
+
+//! > after
+Parameters: v0: core::bool, v1: core::bool, v2: core::felt252, v3: core::array::Array::<core::felt252>
+blk0 (root):
+Statements:
+End:
+  Match(match_enum(v0) {
+    bool::False(v4) => blk1,
+    bool::True(v5) => blk2,
+  })
+
+blk1:
+Statements:
+End:
+  Goto(blk6, {v2 -> v9})
+
+blk2:
+Statements:
+  (v10: test::NonCopy) <- struct_construct(v2, v3)
+End:
+  Match(match_enum(v1) {
+    bool::False(v11) => blk3,
+    bool::True(v12) => blk4,
+  })
+
+blk3:
+Statements:
+  (v13: core::felt252, v14: core::array::Array::<core::felt252>) <- struct_destructure(v10)
+  (v15: core::felt252) <- test::sink_arr(v14)
+End:
+  Goto(blk5, {v15 -> v16})
+
+blk4:
+Statements:
+  (v17: core::felt252) <- test::sink_struct(v10)
+End:
+  Goto(blk5, {v17 -> v16})
+
+blk5:
+Statements:
+End:
+  Goto(blk6, {v16 -> v9})
+
+blk6:
+Statements:
+End:
+  Return(v9)

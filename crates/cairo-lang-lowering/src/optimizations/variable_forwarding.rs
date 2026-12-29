@@ -37,8 +37,8 @@ struct CommittedState {
     renames: Vec<RenameDep>,
     /// Per-variable count of uses freed by committed removals.
     freed_count: UnorderedHashMap<VariableId, usize>,
-    /// Per-variable count of uses added by committed renames.
-    added_count: UnorderedHashMap<VariableId, usize>,
+    /// Per-variable uses added by committed renames, as locations with their multiplicity.
+    added_uses: UnorderedHashMap<VariableId, Vec<(UseLocation, usize)>>,
 }
 
 impl CommittedState {
@@ -57,8 +57,8 @@ impl CommittedState {
         for (v, delta) in txn.freed_delta {
             *self.freed_count.entry(v).or_default() += delta;
         }
-        for (v, delta) in txn.added_delta {
-            *self.added_count.entry(v).or_default() += delta;
+        for (v, uses) in txn.added_uses {
+            self.added_uses.entry(v).or_default().extend(uses);
         }
     }
 }
@@ -73,8 +73,9 @@ struct Transaction {
     renames: Vec<RenameDep>,
     /// Per-variable count of uses freed within this transaction.
     freed_delta: OrderedHashMap<VariableId, usize>,
-    /// Per-variable count of uses added by tentative renames within this transaction.
-    added_delta: OrderedHashMap<VariableId, usize>,
+    /// Per-variable uses added by tentative renames within this transaction, as locations with
+    /// their multiplicity.
+    added_uses: OrderedHashMap<VariableId, Vec<(UseLocation, usize)>>,
 }
 
 /// Applies variable forwarding optimization.
@@ -100,8 +101,9 @@ pub fn variable_forwarding<'db>(db: &'db dyn Database, lowered: &mut Lowered<'db
         def_sites,
         use_sites,
         equalities: &equalities,
+        topological_order,
     };
-    ctx.forward_all(topological_order);
+    ctx.forward_all();
 }
 
 /// Working context for the forwarding optimization.
@@ -118,10 +120,12 @@ struct ForwardingCtx<'a, 'db> {
     use_sites: UseSites,
     /// Per-block equality analysis state, used to find each variable's representative.
     equalities: &'a [Option<EqualityState<'db>>],
+    /// The reachable blocks in topological order.
+    topological_order: TopologicalOrder,
 }
 
 impl<'a, 'db> ForwardingCtx<'a, 'db> {
-    fn forward_all(mut self, topological_order: TopologicalOrder) {
+    fn forward_all(mut self) {
         // Phase 1: Forward copy+droppable types eagerly.
         self.prefill();
 
@@ -132,7 +136,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         // "rename-then-remove"). Relies on this order plus at-most-once, never-retried attempts.
         let mut committed = CommittedState::default();
         let mut tried: UnorderedHashSet<DefLocation> = UnorderedHashSet::default();
-        for block_id in topological_order.iter().rev() {
+        for block_id in self.topological_order.iter().rev() {
             for stmt_idx in (0..self.blocks[*block_id].statements.len()).rev() {
                 if self.blocks[*block_id].statements[stmt_idx].outputs().is_empty() {
                     continue;
@@ -219,7 +223,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         // Record removal within transaction.
         txn.removed.insert(def);
         for r in &deps {
-            *txn.added_delta.entry(r.to).or_default() += r.count;
+            txn.added_uses.entry(r.to).or_default().push((r.loc, r.count));
         }
         txn.renames.extend(deps);
 
@@ -315,25 +319,83 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         txn: &Transaction,
     ) -> usize {
         self.use_sites.use_count(v)
-            + committed.added_count.get(&v).copied().unwrap_or(0)
-            + txn.added_delta.get(&v).copied().unwrap_or(0)
+            + self.added_uses(v, committed, txn).map(|(_, count)| count).sum::<usize>()
             - committed.freed_count.get(&v).copied().unwrap_or(0)
             - txn.freed_delta.get(&v).copied().unwrap_or(0)
     }
 
-    /// Verifies that no non-copy variable ends up with more uses than it started
-    /// with. A rename `v → rep` adds a use of `rep`; this is only valid if `rep`'s
-    /// original use was freed (producer removed) in the same or earlier transaction.
+    /// Verifies that no non-copy variable ends up with more uses than it started with, both in
+    /// total and on any execution path. A rename `v → rep` adds a use of `rep`; this is only valid
+    /// if a use of `rep` on the same path was freed (producer removed) in the same or earlier
+    /// transaction.
     ///
-    /// TODO(eytan-starkware): This check is overly conservative. Uses in mutually
-    /// exclusive branches (neither dominates the other) are safe even if they
-    /// increase the total count — at runtime the variable is consumed at most once.
-    /// Relax this to check that uses form an antichain in the dominance tree.
+    /// The total is not enough, as a use that was freed in one branch would make up for a second
+    /// use in another branch.
+    ///
+    /// TODO(eytan-starkware): The bound on the total is overly conservative. Uses in mutually
+    /// exclusive branches are safe even if they increase the total count — at runtime the variable
+    /// is consumed at most once. Consider relying on the uses per path only.
     fn verify_non_copy_safety(&self, committed: &CommittedState, txn: &Transaction) -> bool {
-        txn.added_delta.iter().all(|(&v, _)| {
-            self.variables[v].info.copyable.is_ok()
-                || self.effective_use_count(v, committed, txn) <= self.use_sites.use_count(v)
+        txn.added_uses.keys().all(|&v| {
+            if self.variables[v].info.copyable.is_ok() {
+                return true;
+            }
+            let use_count = self.effective_use_count(v, committed, txn);
+            if use_count > self.use_sites.use_count(v) {
+                return false;
+            }
+            if use_count <= 1 {
+                return true;
+            }
+            let remaining_uses =
+                self.use_sites.use_locs(v).chain(self.added_uses(v, committed, txn)).filter(
+                    |(loc, _)| match loc {
+                        UseLocation::Statement(sl) => {
+                            !self.is_removed(DefLocation::Statement(*sl), committed, txn)
+                        }
+                        UseLocation::BlockEnd(_) => true,
+                    },
+                );
+            // This compares with the original uses instead of 1, as inlined core functions can
+            // duplicate values of a type that isn't copyable here, such as `EcState`.
+            self.max_uses_per_path(remaining_uses)
+                <= self.max_uses_per_path(self.use_sites.use_locs(v))
         })
+    }
+
+    /// Returns the largest number of the given uses that are on the same execution path.
+    fn max_uses_per_path(&self, uses: impl Iterator<Item = (UseLocation, usize)>) -> usize {
+        let mut block_uses = UnorderedHashMap::<BlockId, usize>::default();
+        for (loc, count) in uses {
+            *block_uses.entry(loc.block()).or_default() += count;
+        }
+
+        let mut max_uses = 0;
+        // The largest number of uses on a path to the start of each block, where it isn't 0.
+        let mut uses_before = UnorderedHashMap::<BlockId, usize>::default();
+        for block_id in self.topological_order.iter() {
+            if block_uses.is_empty() {
+                break;
+            }
+            let path_uses = uses_before.remove(block_id).unwrap_or_default()
+                + block_uses.remove(block_id).unwrap_or_default();
+            if path_uses == 0 {
+                continue;
+            }
+            max_uses = max_uses.max(path_uses);
+            let mut propagate = |target: BlockId| {
+                let target_uses = uses_before.entry(target).or_default();
+                *target_uses = path_uses.max(*target_uses);
+            };
+            match &self.blocks[*block_id].end {
+                BlockEnd::Goto(target, _) => propagate(*target),
+                BlockEnd::Match { info } => {
+                    info.arms().iter().for_each(|arm| propagate(arm.block_id))
+                }
+                BlockEnd::Return(..) | BlockEnd::Panic(_) | BlockEnd::NotSet => {}
+            }
+        }
+        max_uses
     }
 
     /// Rewrites all usages of `from` to `to` at the given location.
@@ -408,7 +470,17 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
     }
 
     fn has_added_uses(&self, v: VariableId, committed: &CommittedState, txn: &Transaction) -> bool {
-        committed.added_count.contains_key(&v) || txn.added_delta.contains_key(&v)
+        committed.added_uses.contains_key(&v) || txn.added_uses.contains_key(&v)
+    }
+
+    /// Returns the uses of `v` that renames added, with their multiplicity.
+    fn added_uses<'b>(
+        &self,
+        v: VariableId,
+        committed: &'b CommittedState,
+        txn: &'b Transaction,
+    ) -> impl Iterator<Item = (UseLocation, usize)> + 'b {
+        committed.added_uses.get(&v).into_iter().chain(txn.added_uses.get(&v)).flatten().copied()
     }
 
     fn definition(&self, var: VariableId) -> Option<DefLocation> {
