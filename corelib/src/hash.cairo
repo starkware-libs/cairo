@@ -8,6 +8,21 @@
 //! initiating a `HashState` corresponding to a hash function, updating it with the value, and then
 //! finalizing it to get the hash result.
 //!
+//! The result has the state's [`HashStateTrait::Output`] type. Code that is generic over the state
+//! either returns that type, or bounds it by what it needs:
+//!
+//! ```
+//! use core::hash::{Hash, HashStateExTrait, HashStateTrait};
+//!
+//! fn hash_to_felt252<
+//!     S, T, impl State: HashStateTrait<S>, +Into<State::Output, felt252>, +Hash<T, S>,
+//! >(
+//!     state: S, value: T,
+//! ) -> felt252 {
+//!     State::finalize(state.update_with(value)).into()
+//! }
+//! ```
+//!
 //! # Examples
 //!
 //! Basic usage with Pedersen and Poseidon hash:
@@ -50,6 +65,9 @@ use crate::traits::Into;
 ///
 /// Provides methods to update a hash state with new values and finalize it into a hash result.
 pub trait HashStateTrait<S> {
+    /// The result of finalizing the state.
+    type Output;
+
     /// Updates the current hash state `self` with the given `felt252` value and returns a new hash
     /// state.
     ///
@@ -77,7 +95,7 @@ pub trait HashStateTrait<S> {
     /// let hash = state.finalize();
     /// ```
     #[must_use]
-    fn finalize(self: S) -> felt252;
+    fn finalize(self: S) -> Self::Output;
 }
 
 /// A trait for values that can be hashed.

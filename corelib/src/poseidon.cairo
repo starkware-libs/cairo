@@ -66,6 +66,8 @@ impl HashStateDefault of Default<HashState> {
 }
 
 impl HashStateImpl of HashStateTrait<HashState> {
+    type Output = felt252;
+
     /// Takes the current state and updates it with a `felt252` value using the Hades permutation.
     ///
     /// # Examples

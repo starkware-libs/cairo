@@ -112,7 +112,7 @@ impl VecCopy<T> of Copy<Vec<T>> {}
 
 /// Implement `as_ptr` for `Vec`.
 pub(crate) impl VecAsPointer<
-    T, H, +Copy<H>, +HashStateTrait<H>,
+    T, H, +Copy<H>, +HashStateTrait<H>[Output: felt252],
 > of StorageAsPointer<StoragePath<Vec<T>, H>> {
     type Value = u64;
     fn as_ptr(self: @StoragePath<Vec<T>, H>) -> StoragePointer0Offset<u64> {
@@ -122,7 +122,7 @@ pub(crate) impl VecAsPointer<
 
 /// Implement `as_ptr` for `Mutable<Vec>`.
 pub(crate) impl MutableVecAsPointer<
-    T, H, +Copy<H>, +HashStateTrait<H>,
+    T, H, +Copy<H>, +HashStateTrait<H>[Output: felt252],
 > of StorageAsPointer<StoragePath<Mutable<Vec<T>>, H>> {
     type Value = Mutable<u64>;
     fn as_ptr(self: @StoragePath<Mutable<Vec<T>>, H>) -> StoragePointer0Offset<Mutable<u64>> {
@@ -177,7 +177,9 @@ pub(crate) fn at<
     vec.update(index)
 }
 
-pub(crate) fn pop<T, H, +Copy<H>, +Drop<H>, +HashStateTrait<H>, +Drop<T>, +starknet::Store<T>>(
+pub(crate) fn pop<
+    T, H, +Copy<H>, +Drop<H>, +HashStateTrait<H>[Output: felt252], +Drop<T>, +starknet::Store<T>,
+>(
     vec: StoragePath<Mutable<Vec<T>>, H>,
 ) -> Option<T> {
     let len_ptr = vec.as_ptr();

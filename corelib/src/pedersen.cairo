@@ -59,6 +59,8 @@ pub impl PedersenImpl of PedersenTrait {
 }
 
 impl HashStateImpl of crate::hash::HashStateTrait<HashState> {
+    type Output = felt252;
+
     /// Updates the hash state with a new value.
     ///
     /// Applies the Pedersen commitment function to the current state and new value.
