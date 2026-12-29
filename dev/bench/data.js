@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798504916906,
+  "lastUpdate": 1798505034828,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -60191,6 +60191,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/5d8ac0d26a6a79fce7d64483f5236b144ea9ba24"
         },
         "date": 1798418597318,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Olexandr88",
+            "username": "Olexandr88",
+            "email": "radole1203@gmail.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "55b9bfd4ef67223805efb3c7f553e4c62990291c",
+          "message": "(bug fix): Show the param name in the negative impl diagnostic (#10568)",
+          "timestamp": "2026-12-28T13:56:30Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/55b9bfd4ef67223805efb3c7f553e4c62990291c"
+        },
+        "date": 1798505034505,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
