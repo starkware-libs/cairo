@@ -2,6 +2,7 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
+use cairo_lang_utils::unordered_hash_set::UnorderedHashSet;
 use itertools::{chain, izip};
 use thiserror::Error;
 
@@ -16,8 +17,8 @@ use crate::extensions::{
 };
 use crate::ids::{ConcreteLibfuncId, ConcreteTypeId, FunctionId, GenericTypeId};
 use crate::program::{
-    BranchTarget, DeclaredTypeInfo, Function, FunctionSignature, GenericArg, Program, Statement,
-    StatementIdx, TypeDeclaration,
+    BranchTarget, DeclaredTypeInfo, Function, FunctionSignature, GenericArg, LibfuncDeclaration,
+    Program, Statement, StatementIdx, TypeDeclaration,
 };
 
 #[cfg(test)]
@@ -43,6 +44,8 @@ pub enum ProgramRegistryError {
     LibfuncSpecialization { concrete_id: ConcreteLibfuncId, error: ExtensionError },
     #[error("Used concrete libfunc id `{0}` twice.")]
     LibfuncConcreteIdAlreadyExists(ConcreteLibfuncId),
+    #[error("Declared concrete libfunc `{0}` twice.")]
+    LibfuncAlreadyDeclared(Box<LibfuncDeclaration>),
     #[error("Could not find requested libfunc `{0}`.")]
     MissingLibfunc(ConcreteLibfuncId),
     #[error("Type info declaration mismatch for `{0}`.")]
@@ -388,6 +391,7 @@ fn get_concrete_libfuncs<TType: GenericType, TLibfunc: GenericLibfunc>(
     context: &SpecializationContextForRegistry<'_, TType>,
 ) -> Result<LibfuncMap<TLibfunc::Concrete>, Box<ProgramRegistryError>> {
     let mut concrete_libfuncs = HashMap::with_capacity(program.libfunc_declarations.len());
+    let mut declared_long_ids = UnorderedHashSet::with_capacity(program.libfunc_declarations.len());
     for declaration in &program.libfunc_declarations {
         let concrete_libfunc = TLibfunc::specialize_by_id(
             context,
@@ -404,6 +408,11 @@ fn get_concrete_libfuncs<TType: GenericType, TLibfunc: GenericLibfunc>(
             }
             Entry::Vacant(entry) => Ok(entry.insert(concrete_libfunc)),
         }?;
+        if !declared_long_ids.insert(&declaration.long_id) {
+            return Err(Box::new(ProgramRegistryError::LibfuncAlreadyDeclared(Box::new(
+                declaration.clone(),
+            ))));
+        }
     }
     Ok(concrete_libfuncs)
 }

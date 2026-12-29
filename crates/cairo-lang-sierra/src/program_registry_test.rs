@@ -5,7 +5,9 @@ use test_case::test_case;
 use crate::ProgramParser;
 use crate::extensions::core::{CoreLibfunc, CoreType};
 use crate::extensions::{ExtensionError, SpecializationError};
-use crate::program::{ConcreteTypeLongId, TypeDeclaration};
+use crate::program::{
+    ConcreteLibfuncLongId, ConcreteTypeLongId, GenericArg, LibfuncDeclaration, TypeDeclaration,
+};
 use crate::program_registry::{ProgramRegistry, ProgramRegistryError};
 
 #[test]
@@ -181,6 +183,30 @@ fn libfunc_id_double_declaration() {
         )
         .map(|_| ()),
         Err(Box::new(ProgramRegistryError::LibfuncConcreteIdAlreadyExists("used_id".into())))
+    );
+}
+
+#[test]
+fn concrete_libfunc_double_declaration() {
+    let long_id = ConcreteLibfuncLongId {
+        generic_id: "rename".into(),
+        generic_args: vec![GenericArg::Type("u128".into())],
+    };
+    assert_eq!(
+        ProgramRegistry::<CoreType, CoreLibfunc>::new(
+            &ProgramParser::new()
+                .parse(indoc! {"
+                    type u128 = u128;
+                    libfunc rename1 = rename<u128>;
+                    libfunc rename2 = rename<u128>;
+                "})
+                .unwrap()
+        )
+        .map(|_| ()),
+        Err(Box::new(ProgramRegistryError::LibfuncAlreadyDeclared(Box::new(LibfuncDeclaration {
+            id: "rename2".into(),
+            long_id,
+        }))))
     );
 }
 

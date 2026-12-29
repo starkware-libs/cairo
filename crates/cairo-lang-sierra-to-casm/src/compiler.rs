@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::ops::Range;
 
 use cairo_lang_casm::assembler::AssembledCairoProgram;
 use cairo_lang_casm::instructions::{Instruction, InstructionBody, RetInstruction};
@@ -273,16 +274,18 @@ impl ConstsInfo {
         };
 
         let mut segments = OrderedHashMap::default();
+        let mut const_values = ConstValues::default();
 
         for id in libfunc_ids.clone() {
             if let CoreConcreteLibfunc::Const(ConstConcreteLibfunc::AsBox(as_box)) =
                 program_info.registry.get_libfunc(id).unwrap()
             {
+                add_const_values(program_info, &mut const_values, &as_box.const_type)?;
                 add_const(
                     &mut segments,
                     as_box.segment_id,
                     as_box.const_type.clone(),
-                    extract_const_value(program_info, &as_box.const_type).unwrap(),
+                    const_values.get(&as_box.const_type).to_vec(),
                 )?;
             }
         }
@@ -341,19 +344,52 @@ pub struct ConstSegment {
     pub segment_offset: usize,
 }
 
-/// Gets a concrete type, if it is a const type returns a vector of the values to be stored in the
-/// const segment.
-fn extract_const_value(
+/// The values of const types, as stored in the const segment.
+#[derive(Default)]
+pub struct ConstValues {
+    /// The values of all the added const types.
+    values: Vec<BigInt>,
+    /// The range within `values` of each added const type - set before its values are added.
+    ranges: UnorderedHashMap<ConcreteTypeId, Range<usize>>,
+}
+impl ConstValues {
+    /// Returns the values of an added const type.
+    pub fn get(&self, ty: &ConcreteTypeId) -> &[BigInt] {
+        &self.values[self.ranges[ty].clone()]
+    }
+}
+
+/// Adds the values of the given const type, and of the const types it contains, to `const_values`.
+fn add_const_values(
     program_info: &ProgramRegistryInfo,
+    const_values: &mut ConstValues,
     ty: &ConcreteTypeId,
-) -> Result<Vec<BigInt>, CompilationError> {
-    let mut values = Vec::new();
+) -> Result<(), CompilationError> {
+    let ConstValues { values, ranges } = const_values;
+    if ranges.contains_key(ty) {
+        return Ok(());
+    }
     let mut types_stack = vec![ty.clone()];
     while let Some(ty) = types_stack.pop() {
+        if let Some(range) = ranges.get(&ty) {
+            // The values are added in order, so the values of the range are ready only if it ends
+            // within the added values.
+            if values.len() < range.end {
+                return Err(CompilationError::UnsupportedConstType);
+            }
+            values.extend_from_within(range.clone());
+            continue;
+        }
         let CoreTypeConcrete::Const(const_type) = program_info.registry.get_type(&ty).unwrap()
         else {
             return Err(CompilationError::UnsupportedConstType);
         };
+        let size: usize = program_info
+            .type_sizes
+            .get(&const_type.inner_ty)
+            .ok_or(CompilationError::UnsupportedConstType)?
+            .into_or_panic();
+        ranges.insert(ty, values.len()..values.len() + size);
         let inner_type = program_info.registry.get_type(&const_type.inner_ty).unwrap();
         match inner_type {
             CoreTypeConcrete::Struct(_) => {
@@ -409,7 +445,7 @@ fn extract_const_value(
             },
         };
     }
-    Ok(values)
+    Ok(())
 }
 
 /// Ensure the basic structure of the invocation is the same as the library function.
@@ -479,6 +515,17 @@ pub fn compile(
         program.type_declarations.iter().map(|td| &td.id),
     )?;
 
+    let mut const_values = ConstValues::default();
+    for declaration in &program.libfunc_declarations {
+        if let CoreConcreteLibfunc::Const(ConstConcreteLibfunc::AsImmediate(libfunc)) = program_info
+            .registry
+            .get_libfunc(&declaration.id)
+            .map_err(CompilationError::ProgramRegistryError)?
+        {
+            add_const_values(program_info, &mut const_values, &libfunc.const_type)?;
+        }
+    }
+
     let mut program_offset: usize = 0;
     for (statement_id, statement) in program.statements.iter().enumerate() {
         let statement_idx = StatementIdx(statement_id);
@@ -504,7 +551,7 @@ pub fn compile(
                     .validate_final_annotations(
                         statement_idx,
                         &annotations,
-                        &program.funcs,
+                        &program_info.registry,
                         metadata,
                         &return_refs,
                     )
@@ -556,7 +603,7 @@ pub fn compile(
                         metadata,
                         type_sizes: &program_info.type_sizes,
                         circuits_info: &circuits_info,
-                        const_data_values: &|ty| extract_const_value(program_info, ty).unwrap(),
+                        const_data_values: &const_values,
                     },
                     invocation,
                     libfunc,
