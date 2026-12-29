@@ -269,9 +269,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
     ) -> Option<Vec<RenameDep>> {
         let mut deps = Vec::new();
         for (loc, count) in self.use_sites.use_locs(v) {
-            if let UseLocation::Statement(sl) = loc
-                && self.is_removed(DefLocation::Statement(sl), committed, txn)
-            {
+            if self.is_use_removed(loc, committed, txn) {
                 continue;
             }
             let eq_state = self.equalities[loc.block().0].as_ref()?;
@@ -329,9 +327,6 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
     /// if a use of `rep` on the same path was freed (producer removed) in the same or earlier
     /// transaction.
     ///
-    /// The total is not enough, as a use that was freed in one branch would make up for a second
-    /// use in another branch.
-    ///
     /// TODO(eytan-starkware): The bound on the total is overly conservative. Uses in mutually
     /// exclusive branches are safe even if they increase the total count — at runtime the variable
     /// is consumed at most once. Consider relying on the uses per path only.
@@ -347,15 +342,11 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
             if use_count <= 1 {
                 return true;
             }
-            let remaining_uses =
-                self.use_sites.use_locs(v).chain(self.added_uses(v, committed, txn)).filter(
-                    |(loc, _)| match loc {
-                        UseLocation::Statement(sl) => {
-                            !self.is_removed(DefLocation::Statement(*sl), committed, txn)
-                        }
-                        UseLocation::BlockEnd(_) => true,
-                    },
-                );
+            let remaining_uses = self
+                .use_sites
+                .use_locs(v)
+                .chain(self.added_uses(v, committed, txn))
+                .filter(|(loc, _)| !self.is_use_removed(*loc, committed, txn));
             // This compares with the original uses instead of 1, as inlined core functions can
             // duplicate values of a type that isn't copyable here, such as `EcState`.
             self.max_uses_per_path(remaining_uses)
@@ -467,6 +458,17 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
 
     fn is_removed(&self, def: DefLocation, committed: &CommittedState, txn: &Transaction) -> bool {
         self.is_committed(def, committed) || txn.removed.contains(&def)
+    }
+
+    /// Returns whether the statement that holds the use at `loc` is removed.
+    fn is_use_removed(
+        &self,
+        loc: UseLocation,
+        committed: &CommittedState,
+        txn: &Transaction,
+    ) -> bool {
+        let UseLocation::Statement(sl) = loc else { return false };
+        self.is_removed(DefLocation::Statement(sl), committed, txn)
     }
 
     fn has_added_uses(&self, v: VariableId, committed: &CommittedState, txn: &Transaction) -> bool {
