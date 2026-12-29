@@ -57,8 +57,12 @@ fn build_as_immediate(
     libfunc: &ConstAsImmediateConcreteLibfunc,
     builder: CompiledInvocationBuilder<'_>,
 ) -> Result<CompiledInvocation, InvocationError> {
-    let cells = (builder.program_info.const_data_values)(&libfunc.const_type)
-        .into_iter()
+    let cells = builder
+        .program_info
+        .const_data_values
+        .get(&libfunc.const_type)
+        .iter()
+        .cloned()
         .map(CellExpression::Immediate)
         .collect();
     Ok(builder.build_only_reference_changes([ReferenceExpression { cells }].into_iter()))

@@ -1,7 +1,9 @@
 use cairo_lang_casm::ap_change::{ApChangeError, ApplyApChange};
 use cairo_lang_sierra::edit_state::EditState;
+use cairo_lang_sierra::extensions::core::{CoreLibfunc, CoreType};
 use cairo_lang_sierra::ids::{ConcreteTypeId, FunctionId, VarId};
 use cairo_lang_sierra::program::{BranchInfo, Function, StatementIdx};
+use cairo_lang_sierra::program_registry::ProgramRegistry;
 use cairo_lang_sierra_type_size::TypeSizeMap;
 use cairo_lang_utils::unordered_hash_set::UnorderedHashSet;
 use itertools::{chain, zip_eq};
@@ -436,12 +438,11 @@ impl ProgramAnnotations {
         &self,
         statement_idx: StatementIdx,
         annotations: &StatementAnnotations,
-        functions: &[Function],
+        registry: &ProgramRegistry<CoreType, CoreLibfunc>,
         metadata: &Metadata,
         return_refs: &[ReferenceValue],
     ) -> Result<(), AnnotationError> {
-        // TODO(ilya): Don't use linear search.
-        let func = &functions.iter().find(|func| func.id == annotations.function_id).unwrap();
+        let func = registry.get_function(&annotations.function_id).unwrap();
 
         let expected_ap_tracking = match metadata.ap_change_info.function_ap_change.get(&func.id) {
             Some(x) => ApTracking::Enabled { ap_change: *x, base: ApTrackingBase::FunctionStart },
@@ -466,14 +467,14 @@ impl ProgramAnnotations {
         &self,
         statement_idx: StatementIdx,
         annotations: &StatementAnnotations,
-        functions: &[Function],
+        registry: &ProgramRegistry<CoreType, CoreLibfunc>,
         metadata: &Metadata,
         return_refs: &[ReferenceValue],
     ) -> Result<(), AnnotationError> {
         self.validate_return_properties(
             statement_idx,
             annotations,
-            functions,
+            registry,
             metadata,
             return_refs,
         )?;

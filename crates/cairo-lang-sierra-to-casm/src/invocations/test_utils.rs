@@ -250,7 +250,7 @@ pub fn compile_libfunc(libfunc: &str, refs: Vec<ReferenceExpression>) -> Reduced
         },
         circuits_info: &Default::default(),
         type_sizes: &type_sizes,
-        const_data_values: &|_| panic!("const_data_values not implemented for tests."),
+        const_data_values: &Default::default(),
     };
 
     let args: Vec<ReferenceValue> = zip_eq(refs, libfunc.param_signatures())
