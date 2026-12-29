@@ -51,7 +51,7 @@ pub(crate) trait StoragePathTrait<T, H> {
     fn finalize(self: StoragePath<T, H>) -> StorageBaseAddress;
 }
 
-impl StoragePathImpl<T, H, +HashStateTrait<H>> of StoragePathTrait<T, H> {
+impl StoragePathImpl<T, H, +HashStateTrait<H>[Output: felt252]> of StoragePathTrait<T, H> {
     fn finalize(self: StoragePath<T, H>) -> StorageBaseAddress {
         storage_base_address_from_felt252(self.__hash_state__.finalize())
     }
@@ -82,7 +82,7 @@ impl StoragePathSIntoStoragePathTImpl<
 /// An implementation of `StorageAsPointer` for any `StoragePath` with inner type that implements
 /// `Store`.
 impl StorableStoragePathAsPointer<
-    T, H, +Copy<H>, +HashStateTrait<H>, +starknet::Store<T>,
+    T, H, +Copy<H>, +HashStateTrait<H>[Output: felt252], +starknet::Store<T>,
 > of StorageAsPointer<StoragePath<T, H>> {
     type Value = T;
     fn as_ptr(self: @StoragePath<T, H>) -> StoragePointer0Offset<T> {
@@ -96,7 +96,7 @@ impl MutableStorableStoragePathAsPointer<
     T,
     H,
     +Copy<H>,
-    +HashStateTrait<H>,
+    +HashStateTrait<H>[Output: felt252],
     +MutableTrait<T>,
     +starknet::Store<MutableTrait::<T>::InnerType>,
 > of StorageAsPointer<StoragePath<T, H>> {
