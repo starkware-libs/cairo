@@ -3473,7 +3473,17 @@ fn validate_impl_function_signature<'db>(
                                             impl_function_id,
                                             trait_id,
                                             expected_trait,
+                                            expected_type_constraints:
+                                                rewritten_trait_param_type_constraints
+                                                    .iter()
+                                                    .map(|(trait_ty, ty)| (*trait_ty, *ty))
+                                                    .collect(),
                                             actual_trait,
+                                            actual_type_constraints: generic_param
+                                                .type_constraints
+                                                .iter()
+                                                .map(|(trait_ty, ty)| (*trait_ty, *ty))
+                                                .collect(),
                                         },
                                     );
                                 }

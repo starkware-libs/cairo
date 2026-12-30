@@ -1,12 +1,13 @@
 use std::fmt::Display;
 use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 
 use cairo_lang_debug::DebugWithDb;
 use cairo_lang_defs::diagnostic_utils::StableLocation;
 use cairo_lang_defs::ids::{
     EnumId, FunctionTitleId, GenericKind, ImplDefId, ImplFunctionId, ModuleId, ModuleItemId,
     NamedLanguageElementId, StructId, TopLevelLanguageElementId, TraitFunctionId, TraitId,
-    TraitImplId, TraitItemId, UseId,
+    TraitImplId, TraitItemId, TraitTypeId, UseId,
 };
 use cairo_lang_defs::plugin::PluginDiagnostic;
 use cairo_lang_diagnostics::{
@@ -416,18 +417,30 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
                 impl_function_id,
                 trait_id,
                 expected_trait,
+                expected_type_constraints,
                 actual_trait,
+                actual_type_constraints,
             } => {
                 let function_name = impl_function_id.name(db).long(db);
                 format!(
                     "Generic parameter trait of impl function `{}::{}` is incompatible with \
-                     `{}::{}`. Expected: `{:?}`, actual: `{:?}`.",
+                     `{}::{}`. Expected: `{}`, actual: `{}`.",
                     impl_def_id.name(db).long(db),
                     function_name,
                     trait_id.name(db).long(db),
                     function_name,
-                    expected_trait.debug(db),
-                    actual_trait.debug(db)
+                    format_constrained_trait(
+                        db,
+                        *expected_trait,
+                        expected_type_constraints,
+                        self.context_module
+                    ),
+                    format_constrained_trait(
+                        db,
+                        *actual_trait,
+                        actual_type_constraints,
+                        self.context_module
+                    ),
                 )
             }
             SemanticDiagnosticKind::WrongGenericParamKindForImplFunction {
@@ -1560,6 +1573,31 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
     }
 }
 
+/// Formats an impl generic param's trait with its associated item constraints, e.g.
+/// `MyTrait[ty: u32]`, as the constraints may be the only difference between two such params.
+fn format_constrained_trait<'db>(
+    db: &'db dyn Database,
+    concrete_trait: ConcreteTraitId<'db>,
+    type_constraints: &[(TraitTypeId<'db>, semantic::TypeId<'db>)],
+    context_module: ModuleId<'db>,
+) -> String {
+    let concrete_trait = concrete_trait.contextualized_path(db, context_module);
+    if type_constraints.is_empty() {
+        return concrete_trait;
+    }
+    let constraints = type_constraints
+        .iter()
+        .map(|(trait_type, ty)| {
+            format!(
+                "{}: {}",
+                trait_type.name(db).long(db),
+                ty.contextualized_path(db, context_module)
+            )
+        })
+        .join(", ");
+    format!("{concrete_trait}[{constraints}]")
+}
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq, salsa::SalsaValue)]
 pub enum SemanticDiagnosticKind<'db> {
     ModuleFileNotFound(String),
@@ -1651,7 +1689,9 @@ pub enum SemanticDiagnosticKind<'db> {
         impl_function_id: ImplFunctionId<'db>,
         trait_id: TraitId<'db>,
         expected_trait: ConcreteTraitId<'db>,
+        expected_type_constraints: Arc<[(TraitTypeId<'db>, semantic::TypeId<'db>)]>,
         actual_trait: ConcreteTraitId<'db>,
+        actual_type_constraints: Arc<[(TraitTypeId<'db>, semantic::TypeId<'db>)]>,
     },
     WrongGenericParamKindForImplFunction {
         impl_def_id: ImplDefId<'db>,
