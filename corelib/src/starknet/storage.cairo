@@ -54,11 +54,11 @@
 //! with the `StoragePointer` traits to read and write in these entries.
 //! - [`VecTrait`] and [`MutableVecTrait`] allow for interacting with storage [`Vec`]s.
 //!
-//! [`VecTrait`]: starknet::storage::vec::VecTrait
-//! [`MutableVecTrait`]: starknet::storage::vec::MutableVecTrait
-//! [`StorageMapReadAccess`]: starknet::storage::map::StorageMapReadAccess
-//! [`StorageMapWriteAccess`]: starknet::storage::map::StorageMapWriteAccess
-//! [`StoragePathEntry`]: starknet::storage::map::StoragePathEntry
+//! [`VecTrait`]: starknet::storage::VecTrait
+//! [`MutableVecTrait`]: starknet::storage::MutableVecTrait
+//! [`StorageMapReadAccess`]: starknet::storage::StorageMapReadAccess
+//! [`StorageMapWriteAccess`]: starknet::storage::StorageMapWriteAccess
+//! [`StoragePathEntry`]: starknet::storage::StoragePathEntry
 //!
 //! ## Examples
 //!
@@ -141,7 +141,7 @@
 //! See their respective module documentation for more details.
 
 mod map;
-pub use map::{Map, StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry};
+pub use map::{Map, StorageMapReadAccess, StorageMapWriteAccess};
 
 mod path;
 pub use path::{PendingStoragePath, StorageNodeDeref, StorageNodeMutDeref, StoragePath};
@@ -154,10 +154,7 @@ pub use pointer::{
 };
 
 mod storage_base;
-pub use storage_base::{FlattenedStorage, StorageBase, StorageTrait, StorageTraitMut};
-
-mod storage_node;
-pub use storage_node::{StorageNode, StorageNodeMut};
+pub use storage_base::{FlattenedStorage, StorageBase};
 
 mod sub_pointers;
 pub use sub_pointers::{SubPointers, SubPointersForward, SubPointersMut, SubPointersMutForward};
@@ -166,56 +163,12 @@ mod types;
 use types::MutableTrait;
 pub use types::{Mutable, ValidStorageTypeTrait};
 
+mod v1;
+use v1::StoragePathHashState;
+pub use v1::{
+    MutableVecTrait, PendingStoragePathTrait, StorageAsPath, StorageNode, StorageNodeMut,
+    StoragePathEntry, StoragePathMutableConversion, StorageTrait, StorageTraitMut, VecTrait,
+};
+
 mod vec;
-pub use vec::{MutableVecTrait, Vec, VecIter, VecTrait};
-use vec::{PathableMutableVecIntoIterRange, PathableVecIntoIterRange};
-
-/// The hash state of a storage path.
-type StoragePathHashState = core::pedersen::HashState;
-
-/// Trait for creating a new `StoragePath` from a storage member.
-pub trait StorageAsPath<TMemberState> {
-    type Value;
-    fn as_path(self: @TMemberState) -> StoragePath<Self::Value>;
-}
-
-/// An implementation of 'StorageAsPath' for `PendingStoragePath`.
-impl PendingStoragePathAsPath<T> of StorageAsPath<PendingStoragePath<T>> {
-    type Value = T;
-    fn as_path(self: @PendingStoragePath<T>) -> StoragePath<T> {
-        path::resolve_pending(self)
-    }
-}
-
-/// A trait for creating a `PendingStoragePath` from a `StoragePath` hash state and a key.
-pub trait PendingStoragePathTrait<T, S> {
-    fn new(storage_path: @StoragePath<S>, pending_key: felt252) -> PendingStoragePath<T>;
-}
-
-impl PendingStoragePathImpl<T, S> of PendingStoragePathTrait<T, S> {
-    fn new(storage_path: @StoragePath<S>, pending_key: felt252) -> PendingStoragePath<T> {
-        path::pending(storage_path, pending_key)
-    }
-}
-
-pub trait StoragePathMutableConversion<T> {
-    /// Converts a `StoragePath<Mutable<T>>` to a `StoragePath<T>`. This is useful to expose
-    /// functions implemented for `StoragePath<T>` on a `StoragePath<Mutable<T>>`.
-    fn as_non_mut(self: StoragePath<Mutable<T>>) -> StoragePath<T>;
-}
-
-impl StoragePathAsNonMutImpl<T> of StoragePathMutableConversion<T> {
-    fn as_non_mut(self: StoragePath<Mutable<T>>) -> StoragePath<T> {
-        self.into()
-    }
-}
-
-/// Trait for turning collection of values into an iterator over a specific range.
-pub trait IntoIterRange<T> {
-    type IntoIter;
-    impl Iterator: Iterator<Self::IntoIter>;
-    /// Creates an iterator over a range from a collection.
-    fn into_iter_range(self: T, range: core::ops::Range<u64>) -> Self::IntoIter;
-    /// Creates an iterator over the full range of a collection.
-    fn into_iter_full_range(self: T) -> Self::IntoIter;
-}
+pub use vec::{IntoIterRange, Vec, VecIter};

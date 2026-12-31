@@ -90,10 +90,10 @@
 //! }
 //! ```
 
-#[allow(unused_imports)]
 use super::{
-    Mutable, MutableTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathHashState,
-    StoragePathTrait, StoragePathUpdateTrait, StoragePointerReadAccess, StoragePointerWriteAccess,
+    Mutable, MutableTrait, StorageAsPath, StorageAsPointer, StoragePath, StoragePathEntry,
+    StoragePathHashState, StoragePathUpdateTrait, StoragePointerReadAccess,
+    StoragePointerWriteAccess,
 };
 
 /// Provides direct read access to values in a storage [`Map`].
@@ -152,32 +152,6 @@ pub trait StorageMapWriteAccess<TMemberState> {
     fn write(self: TMemberState, key: Self::Key, value: Self::Value);
 }
 
-/// Computes storage paths for accessing [`Map`] entries.
-///
-/// The storage path combines the variable's base path with the key's hash to create a unique
-/// identifier for the storage slot. This path can then be used for subsequent read or write
-/// operations, or advanced further by chaining the `entry` method.
-///
-/// # Examples
-///
-/// ```
-/// use starknet::ContractAddress;
-/// use starknet::storage::{Map, StoragePathEntry};
-///
-/// #[storage]
-/// struct Storage {
-///     balances: Map<ContractAddress, u256>,
-/// }
-///
-/// // Get the storage path for the balance of a specific address
-/// let balance_path = self.balances.entry(address);
-/// ```
-pub trait StoragePathEntry<C> {
-    type Key;
-    type Value;
-    fn entry(self: C, key: Self::Key) -> StoragePath<Self::Value>;
-}
-
 /// A persistent key-value store in contract storage.
 ///
 /// This type cannot be instantiated as it is marked with `#[phantom]`. This is by design:
@@ -199,7 +173,7 @@ impl EntryInfoImpl<K, V> of EntryInfo<Map<K, V>> {
 }
 
 /// Implement `StoragePathEntry` for any `EntryInfo` type if their key implements `Hash`.
-impl EntryInfoStoragePathEntry<
+pub(crate) impl EntryInfoStoragePathEntry<
     T, +EntryInfo<T>, +core::hash::Hash<EntryInfo::<T>::Key, StoragePathHashState>,
 > of StoragePathEntry<StoragePath<T>> {
     type Key = EntryInfo::<T>::Key;
@@ -211,7 +185,7 @@ impl EntryInfoStoragePathEntry<
 
 /// Same as `StoragePathEntryMap`, but for `Mutable<T>`, forwards the Mutable wrapper onto the value
 /// type.
-impl MutableEntryStoragePathEntry<
+pub(crate) impl MutableEntryStoragePathEntry<
     T,
     +MutableTrait<T>,
     impl EntryImpl: EntryInfo<MutableTrait::<T>::InnerType>,
@@ -310,8 +284,8 @@ impl StorageAsPathWriteForward<
     }
 }
 
-/// Implement `StoragePathEntry` for any type that implements `StoragePath` and `StoragePathEntry`.
-impl PathableStorageEntryImpl<
+/// Forward entry access through the member's path.
+pub(crate) impl PathableStorageEntryImpl<
     T,
     impl PathImpl: StorageAsPath<T>,
     impl EntryImpl: StoragePathEntry<StoragePath<PathImpl::Value>>,
