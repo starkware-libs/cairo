@@ -37,8 +37,8 @@ struct CommittedState {
     renames: Vec<RenameDep>,
     /// Per-variable count of uses freed by committed removals.
     freed_count: UnorderedHashMap<VariableId, usize>,
-    /// Per-variable count of uses added by committed renames.
-    added_count: UnorderedHashMap<VariableId, usize>,
+    /// Per-variable uses added by committed renames, as locations with their multiplicity.
+    added_uses: UnorderedHashMap<VariableId, Vec<(UseLocation, usize)>>,
 }
 
 impl CommittedState {
@@ -57,8 +57,8 @@ impl CommittedState {
         for (v, delta) in txn.freed_delta {
             *self.freed_count.entry(v).or_default() += delta;
         }
-        for (v, delta) in txn.added_delta {
-            *self.added_count.entry(v).or_default() += delta;
+        for (v, uses) in txn.added_uses {
+            self.added_uses.entry(v).or_default().extend(uses);
         }
     }
 }
@@ -73,8 +73,9 @@ struct Transaction {
     renames: Vec<RenameDep>,
     /// Per-variable count of uses freed within this transaction.
     freed_delta: OrderedHashMap<VariableId, usize>,
-    /// Per-variable count of uses added by tentative renames within this transaction.
-    added_delta: OrderedHashMap<VariableId, usize>,
+    /// Per-variable uses added by tentative renames within this transaction, as locations with
+    /// their multiplicity.
+    added_uses: OrderedHashMap<VariableId, Vec<(UseLocation, usize)>>,
 }
 
 /// Applies variable forwarding optimization.
@@ -100,8 +101,9 @@ pub fn variable_forwarding<'db>(db: &'db dyn Database, lowered: &mut Lowered<'db
         def_sites,
         use_sites,
         equalities: &equalities,
+        topological_order,
     };
-    ctx.forward_all(topological_order);
+    ctx.forward_all();
 }
 
 /// Working context for the forwarding optimization.
@@ -118,10 +120,12 @@ struct ForwardingCtx<'a, 'db> {
     use_sites: UseSites,
     /// Per-block equality analysis state, used to find each variable's representative.
     equalities: &'a [Option<EqualityState<'db>>],
+    /// The reachable blocks in topological order.
+    topological_order: TopologicalOrder,
 }
 
 impl<'a, 'db> ForwardingCtx<'a, 'db> {
-    fn forward_all(mut self, topological_order: TopologicalOrder) {
+    fn forward_all(mut self) {
         // Phase 1: Forward copy+droppable types eagerly.
         self.prefill();
 
@@ -132,7 +136,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         // "rename-then-remove"). Relies on this order plus at-most-once, never-retried attempts.
         let mut committed = CommittedState::default();
         let mut tried: UnorderedHashSet<DefLocation> = UnorderedHashSet::default();
-        for block_id in topological_order.iter().rev() {
+        for block_id in self.topological_order.iter().rev() {
             for stmt_idx in (0..self.blocks[*block_id].statements.len()).rev() {
                 if self.blocks[*block_id].statements[stmt_idx].outputs().is_empty() {
                     continue;
@@ -219,7 +223,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         // Record removal within transaction.
         txn.removed.insert(def);
         for r in &deps {
-            *txn.added_delta.entry(r.to).or_default() += r.count;
+            txn.added_uses.entry(r.to).or_default().push((r.loc, r.count));
         }
         txn.renames.extend(deps);
 
@@ -265,9 +269,7 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
     ) -> Option<Vec<RenameDep>> {
         let mut deps = Vec::new();
         for (loc, count) in self.use_sites.use_locs(v) {
-            if let UseLocation::Statement(sl) = loc
-                && self.is_removed(DefLocation::Statement(sl), committed, txn)
-            {
+            if self.is_use_removed(loc, committed, txn) {
                 continue;
             }
             let eq_state = self.equalities[loc.block().0].as_ref()?;
@@ -315,25 +317,67 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         txn: &Transaction,
     ) -> usize {
         self.use_sites.use_count(v)
-            + committed.added_count.get(&v).copied().unwrap_or(0)
-            + txn.added_delta.get(&v).copied().unwrap_or(0)
+            + self.added_uses(v, committed, txn).map(|(_, count)| count).sum::<usize>()
             - committed.freed_count.get(&v).copied().unwrap_or(0)
             - txn.freed_delta.get(&v).copied().unwrap_or(0)
     }
 
-    /// Verifies that no non-copy variable ends up with more uses than it started
-    /// with. A rename `v → rep` adds a use of `rep`; this is only valid if `rep`'s
-    /// original use was freed (producer removed) in the same or earlier transaction.
-    ///
-    /// TODO(eytan-starkware): This check is overly conservative. Uses in mutually
-    /// exclusive branches (neither dominates the other) are safe even if they
-    /// increase the total count — at runtime the variable is consumed at most once.
-    /// Relax this to check that uses form an antichain in the dominance tree.
+    /// Verifies that no non-copy variable gains a use on any execution path. A rename `v → rep`
+    /// adds a use of `rep`; this is only valid if a use of `rep` on the same path was freed
+    /// (producer removed) in the same or earlier transaction.
     fn verify_non_copy_safety(&self, committed: &CommittedState, txn: &Transaction) -> bool {
-        txn.added_delta.iter().all(|(&v, _)| {
+        txn.added_uses.keys().all(|&v| {
             self.variables[v].info.copyable.is_ok()
-                || self.effective_use_count(v, committed, txn) <= self.use_sites.use_count(v)
+                || self.effective_use_count(v, committed, txn) <= 1
+                || !self.gains_use_on_a_path(v, committed, txn)
         })
+    }
+
+    /// Returns whether some execution path has more uses of `v` than it originally had.
+    fn gains_use_on_a_path(
+        &self,
+        v: VariableId,
+        committed: &CommittedState,
+        txn: &Transaction,
+    ) -> bool {
+        // The change in the number of uses of `v` in each block.
+        let mut delta = UnorderedHashMap::<BlockId, isize>::default();
+        for (loc, count) in self.use_sites.use_locs(v) {
+            if self.is_use_removed(loc, committed, txn) {
+                *delta.entry(loc.block()).or_default() -= count as isize;
+            }
+        }
+        for (loc, count) in self.added_uses(v, committed, txn) {
+            if !self.is_use_removed(loc, committed, txn) {
+                *delta.entry(loc.block()).or_default() += count as isize;
+            }
+        }
+
+        let def_block = self.definition(v).map(|def| def.block());
+        // The largest gain on a path from the start of each block to the end of the function.
+        let mut gains = vec![0; self.blocks.len()];
+        // No uses change after the last block with a change, so the gain there is 0.
+        let changed_blocks = self
+            .topological_order
+            .iter()
+            .rev()
+            .skip_while(|block_id| !delta.contains_key(block_id));
+        for block_id in changed_blocks {
+            let gain_after = match &self.blocks[*block_id].end {
+                BlockEnd::Goto(target, _) => gains[target.0],
+                BlockEnd::Match { info } => {
+                    info.arms().iter().map(|arm| gains[arm.block_id.0]).max().unwrap_or(0)
+                }
+                BlockEnd::Return(..) | BlockEnd::Panic(_) | BlockEnd::NotSet => 0,
+            };
+            let gain = delta.get(block_id).copied().unwrap_or(0) + gain_after;
+            // All uses of `v` are dominated by its definition.
+            if def_block == Some(*block_id) {
+                return gain > 0;
+            }
+            gains[block_id.0] = gain;
+        }
+        gains[BlockId::root().0] > 0
     }
 
     /// Rewrites all usages of `from` to `to` at the given location.
@@ -407,8 +451,29 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
         self.is_committed(def, committed) || txn.removed.contains(&def)
     }
 
+    /// Returns whether the statement that holds the use at `loc` is removed.
+    fn is_use_removed(
+        &self,
+        loc: UseLocation,
+        committed: &CommittedState,
+        txn: &Transaction,
+    ) -> bool {
+        let UseLocation::Statement(sl) = loc else { return false };
+        self.is_removed(DefLocation::Statement(sl), committed, txn)
+    }
+
     fn has_added_uses(&self, v: VariableId, committed: &CommittedState, txn: &Transaction) -> bool {
-        committed.added_count.contains_key(&v) || txn.added_delta.contains_key(&v)
+        committed.added_uses.contains_key(&v) || txn.added_uses.contains_key(&v)
+    }
+
+    /// Returns the uses of `v` that renames added, with their multiplicity.
+    fn added_uses<'b>(
+        &self,
+        v: VariableId,
+        committed: &'b CommittedState,
+        txn: &'b Transaction,
+    ) -> impl Iterator<Item = (UseLocation, usize)> + 'b {
+        committed.added_uses.get(&v).into_iter().chain(txn.added_uses.get(&v)).flatten().copied()
     }
 
     fn definition(&self, var: VariableId) -> Option<DefLocation> {
