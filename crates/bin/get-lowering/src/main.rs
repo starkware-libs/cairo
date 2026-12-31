@@ -64,18 +64,18 @@ fn test_lowering_consistency() {
     PhasesDisplay { db, function_id }.to_string();
 }
 
-/// Prints the lowering of a concrete function:
+/// Lists function paths or prints the lowering of a concrete function.
 ///
-/// Usage example:
-///     cargo run --bin get-lowering corelib/ core::poseidon::poseidon_hash_span
+///     cargo run --bin get-lowering -- examples/
+///     cargo run --bin get-lowering -- examples/ examples::fib::fib
 ///
-/// Exits with 0/1 if the input is formatted correctly/incorrectly.
+/// Exits with status 1 if the requested function cannot be found or lowered.
 #[derive(Parser, Debug)]
 #[command(version, verbatim_doc_comment)]
 struct Args {
     /// The crate to compile.
     path: PathBuf,
-    /// The concrete functions fully qualified path, if None print all functions.
+    /// The fully qualified function path. Omit it to list paths only, even with --all.
     function_path: Option<String>,
     /// Whether path is a single file.
     #[arg(short, long)]
