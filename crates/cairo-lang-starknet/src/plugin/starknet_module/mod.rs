@@ -10,6 +10,7 @@ use cairo_lang_syntax::node::ast::MaybeModuleBody;
 use cairo_lang_syntax::node::helpers::QueryAttrs;
 use cairo_lang_syntax::node::{SyntaxNode, Terminal, TypedSyntaxNode, ast};
 use cairo_lang_utils::extract_matches;
+use itertools::Itertools;
 use salsa::Database;
 
 use self::component::generate_component_specific_code;
@@ -123,6 +124,23 @@ pub(super) fn handle_module<'db>(
     PluginResult::default()
 }
 
+/// Returns the `Storage` structs of a contract or a component body, among the items that are active
+/// under the cfg set, as only they are generated.
+fn storage_structs<'db>(
+    db: &'db dyn Database,
+    body: &ast::ModuleBody<'db>,
+    cfg_set: &CfgSet,
+) -> impl Iterator<Item = ast::ItemStruct<'db>> {
+    body.iter_items_in_cfg(db, cfg_set).filter_map(|item| match item {
+        ast::ModuleItem::Struct(struct_ast)
+            if struct_ast.name(db).text(db).long(db) == STORAGE_STRUCT_NAME =>
+        {
+            Some(struct_ast)
+        }
+        _ => None,
+    })
+}
+
 /// Validates the contract/component module (has body with storage named 'Storage').
 ///
 /// Only the items active under the cfg set are checked, as only they are generated.
@@ -142,20 +160,19 @@ fn validate_module<'db>(
             remove_original_item: false,
         };
     };
-    let Some(storage_struct_ast) = body.iter_items_in_cfg(db, cfg_set).find(|item| {
-        matches!(item, ast::ModuleItem::Struct(struct_ast) if struct_ast.name(db).text(db).long(db) == STORAGE_STRUCT_NAME)
-    }) else {
+    let structs = storage_structs(db, &body, cfg_set).collect_vec();
+    if structs.is_empty() {
         return PluginResult {
             code: None,
             diagnostics: vec![PluginDiagnostic::error(
-                 module_ast.stable_ptr(db),
-                 format!("{module_kind_str}s must define a '{STORAGE_STRUCT_NAME}' struct."),
+                module_ast.stable_ptr(db),
+                format!("{module_kind_str}s must define a '{STORAGE_STRUCT_NAME}' struct."),
             )],
             remove_original_item: false,
         };
-    };
+    }
 
-    if !storage_struct_ast.has_attr(db, STORAGE_ATTR) {
+    if let Some(storage_struct_ast) = structs.iter().find(|ast| !ast.has_attr(db, STORAGE_ATTR)) {
         return PluginResult {
             code: None,
             diagnostics: vec![PluginDiagnostic::error(
@@ -180,6 +197,12 @@ pub(super) fn handle_module_by_storage<'db>(
         grand_grand_parent_starknet_module(struct_ast.as_syntax_node(), db)?;
 
     let body = extract_matches!(module_ast.body(db), MaybeModuleBody::Some);
+    // `validate_module` reports an unannotated `Storage`, so nothing is generated.
+    if storage_structs(db, &body, metadata.cfg_set)
+        .any(|struct_ast| !struct_ast.has_attr(db, STORAGE_ATTR))
+    {
+        return None;
+    }
     let mut diagnostics = vec![];
     let mut common_data = StarknetModuleCommonGenerationData::default();
 
