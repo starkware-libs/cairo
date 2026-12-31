@@ -205,18 +205,17 @@ impl VecIterator<T, impl VecTraitImpl: VecAccess<T>, +Drop<T>, +Copy<T>> of Iter
     }
 }
 
-// Implement `IntoIterRange` for `StoragePath<Vec<T>>`
-pub impl VecIntoIterRange<
-    T, impl VecTraitImpl: VecTrait<StoragePath<Vec<T>>>,
-> of IntoIterRange<StoragePath<Vec<T>>> {
-    type IntoIter = VecIter<StoragePath<Vec<T>>, ReadVec<StoragePath<Vec<T>>, VecTraitImpl>>;
+pub(crate) impl VecIntoIterRange<
+    T, +VecInfo<T>, impl VecTraitImpl: VecAccess<StoragePath<T>>,
+> of IntoIterRange<StoragePath<T>> {
+    type IntoIter = VecIter<StoragePath<T>, VecTraitImpl>;
     #[inline]
-    fn into_iter_range(self: StoragePath<Vec<T>>, range: Range<u64>) -> Self::IntoIter {
+    fn into_iter_range(self: StoragePath<T>, range: Range<u64>) -> Self::IntoIter {
         VecIter { current_index: range.into_iter(), vec: self }
     }
     #[inline]
-    fn into_iter_full_range(self: StoragePath<Vec<T>>) -> Self::IntoIter {
-        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec: self }
+    fn into_iter_full_range(self: StoragePath<T>) -> Self::IntoIter {
+        self.into_iter_range(0..core::num::traits::Bounded::MAX)
     }
 }
 
@@ -238,24 +237,6 @@ impl PathableVecIntoIterRange<
     fn into_iter_full_range(self: T) -> Self::IntoIter {
         let vec = self.as_path();
         VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec }
-    }
-}
-
-// Implement `IntoIterRange` for `StoragePath<Mutable<Vec<T>>>`
-pub impl MutableVecIntoIterRange<
-    T, impl MutVecTraitImpl: MutableVecTrait<StoragePath<Mutable<Vec<T>>>>,
-> of IntoIterRange<StoragePath<Mutable<Vec<T>>>> {
-    type IntoIter =
-        VecIter<
-            StoragePath<Mutable<Vec<T>>>, WriteVec<StoragePath<Mutable<Vec<T>>>, MutVecTraitImpl>,
-        >;
-    #[inline]
-    fn into_iter_range(self: StoragePath<Mutable<Vec<T>>>, range: Range<u64>) -> Self::IntoIter {
-        VecIter { current_index: range.into_iter(), vec: self }
-    }
-    #[inline]
-    fn into_iter_full_range(self: StoragePath<Mutable<Vec<T>>>) -> Self::IntoIter {
-        VecIter { current_index: (0..core::num::traits::Bounded::MAX).into_iter(), vec: self }
     }
 }
 
