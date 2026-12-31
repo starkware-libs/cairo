@@ -322,71 +322,62 @@ impl<'a, 'db> ForwardingCtx<'a, 'db> {
             - txn.freed_delta.get(&v).copied().unwrap_or(0)
     }
 
-    /// Verifies that no non-copy variable ends up with more uses than it started with, both in
-    /// total and on any execution path. A rename `v → rep` adds a use of `rep`; this is only valid
-    /// if a use of `rep` on the same path was freed (producer removed) in the same or earlier
-    /// transaction.
-    ///
-    /// TODO(eytan-starkware): The bound on the total is overly conservative. Uses in mutually
-    /// exclusive branches are safe even if they increase the total count — at runtime the variable
-    /// is consumed at most once. Consider relying on the uses per path only.
+    /// Verifies that no non-copy variable gains a use on any execution path. A rename `v → rep`
+    /// adds a use of `rep`; this is only valid if a use of `rep` on the same path was freed
+    /// (producer removed) in the same or earlier transaction.
     fn verify_non_copy_safety(&self, committed: &CommittedState, txn: &Transaction) -> bool {
         txn.added_uses.keys().all(|&v| {
-            if self.variables[v].info.copyable.is_ok() {
-                return true;
-            }
-            let use_count = self.effective_use_count(v, committed, txn);
-            if use_count > self.use_sites.use_count(v) {
-                return false;
-            }
-            if use_count <= 1 {
-                return true;
-            }
-            let remaining_uses = self
-                .use_sites
-                .use_locs(v)
-                .chain(self.added_uses(v, committed, txn))
-                .filter(|(loc, _)| !self.is_use_removed(*loc, committed, txn));
-            // This compares with the original uses instead of 1, as inlined core functions can
-            // duplicate values of a type that isn't copyable here, such as `EcState`.
-            self.max_uses_per_path(remaining_uses)
-                <= self.max_uses_per_path(self.use_sites.use_locs(v))
+            self.variables[v].info.copyable.is_ok()
+                || self.effective_use_count(v, committed, txn) <= 1
+                || !self.gains_use_on_a_path(v, committed, txn)
         })
     }
 
-    /// Returns the largest number of the given uses that are on the same execution path.
-    fn max_uses_per_path(&self, uses: impl Iterator<Item = (UseLocation, usize)>) -> usize {
-        let mut block_uses = UnorderedHashMap::<BlockId, usize>::default();
-        for (loc, count) in uses {
-            *block_uses.entry(loc.block()).or_default() += count;
+    /// Returns whether some execution path has more uses of `v` than it originally had.
+    fn gains_use_on_a_path(
+        &self,
+        v: VariableId,
+        committed: &CommittedState,
+        txn: &Transaction,
+    ) -> bool {
+        // The change in the number of uses of `v` in each block.
+        let mut delta = UnorderedHashMap::<BlockId, isize>::default();
+        for (loc, count) in self.use_sites.use_locs(v) {
+            if self.is_use_removed(loc, committed, txn) {
+                *delta.entry(loc.block()).or_default() -= count as isize;
+            }
+        }
+        for (loc, count) in self.added_uses(v, committed, txn) {
+            if !self.is_use_removed(loc, committed, txn) {
+                *delta.entry(loc.block()).or_default() += count as isize;
+            }
         }
 
-        let mut max_uses = 0;
-        // The largest number of uses on a path to the start of each block, where it isn't 0.
-        let mut uses_before = UnorderedHashMap::<BlockId, usize>::default();
-        for block_id in self.topological_order.iter() {
-            if block_uses.is_empty() {
-                break;
-            }
-            let path_uses = uses_before.remove(block_id).unwrap_or_default()
-                + block_uses.remove(block_id).unwrap_or_default();
-            if path_uses == 0 {
-                continue;
-            }
-            max_uses = max_uses.max(path_uses);
-            let mut propagate = |target: BlockId| {
-                let target_uses = uses_before.entry(target).or_default();
-                *target_uses = path_uses.max(*target_uses);
-            };
-            match &self.blocks[*block_id].end {
-                BlockEnd::Goto(target, _) => propagate(*target),
+        let def_block = self.definition(v).map(|def| def.block());
+        // The largest gain on a path from the start of each block to the end of the function.
+        let mut gains = vec![0; self.blocks.len()];
+        // No uses change after the last block with a change, so the gain there is 0.
+        let changed_blocks = self
+            .topological_order
+            .iter()
+            .rev()
+            .skip_while(|block_id| !delta.contains_key(block_id));
+        for block_id in changed_blocks {
+            let gain_after = match &self.blocks[*block_id].end {
+                BlockEnd::Goto(target, _) => gains[target.0],
                 BlockEnd::Match { info } => {
-                    info.arms().iter().for_each(|arm| propagate(arm.block_id))
+                    info.arms().iter().map(|arm| gains[arm.block_id.0]).max().unwrap_or(0)
                 }
-                BlockEnd::Return(..) | BlockEnd::Panic(_) | BlockEnd::NotSet => {}
+                BlockEnd::Return(..) | BlockEnd::Panic(_) | BlockEnd::NotSet => 0,
+            };
+            let gain = delta.get(block_id).copied().unwrap_or(0) + gain_after;
+            // All uses of `v` are dominated by its definition.
+            if def_block == Some(*block_id) {
+                return gain > 0;
             }
+            gains[block_id.0] = gain;
         }
-        max_uses
+        gains[BlockId::root().0] > 0
     }
 
     /// Rewrites all usages of `from` to `to` at the given location.

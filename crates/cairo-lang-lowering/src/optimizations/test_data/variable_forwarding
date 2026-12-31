@@ -1162,7 +1162,7 @@ End:
 
 //! > ==========================================================================
 
-//! > Test non-copy value consumed in both match arms is not forwarded (count would grow 1 -> 2).
+//! > Test non-copy value consumed in both match arms is forwarded, as each path has a single use.
 
 //! > test_runner_name
 test_variable_forwarding
@@ -1218,8 +1218,6 @@ End:
 Parameters: v0: core::bool, v1: core::array::Array::<core::felt252>
 blk0 (root):
 Statements:
-  (v2: (core::array::Array::<core::felt252>,)) <- struct_construct(v1)
-  (v3: core::array::Array::<core::felt252>) <- struct_destructure(v2)
 End:
   Match(match_enum(v0) {
     bool::False(v4) => blk1,
@@ -1228,13 +1226,13 @@ End:
 
 blk1:
 Statements:
-  (v6: core::felt252) <- test::sink(v3)
+  (v6: core::felt252) <- test::sink(v1)
 End:
   Goto(blk3, {v6 -> v7})
 
 blk2:
 Statements:
-  (v8: core::felt252) <- test::sink(v3)
+  (v8: core::felt252) <- test::sink(v1)
 End:
   Goto(blk3, {v8 -> v7})
 
