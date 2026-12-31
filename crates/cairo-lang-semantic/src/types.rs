@@ -1161,83 +1161,152 @@ fn growing_member_types_tracked<'db>(
     _tracked: Tracked,
     generic_type: GenericTypeId<'db>,
 ) -> OrderedHashSet<TypeId<'db>> {
-    let mut flows = OrderedHashMap::<GenericParamId<'db>, Vec<TypeParamFlow<'db>>>::default();
-    // The arguments given to each parameter, looked into only once the parameter is held.
-    let mut args =
-        OrderedHashMap::<GenericParamId<'db>, Vec<(TypeId<'db>, TypeId<'db>)>>::default();
-    let mut held_params = OrderedHashSet::<GenericParamId<'db>>::default();
-    let mut visited_types = OrderedHashSet::<GenericTypeId<'db>>::from_iter([generic_type]);
-    let mut visited = OrderedHashSet::<(TypeId<'db>, TypeId<'db>)>::default();
-    let members = |ty| generic_member_types(db, ty).unwrap_or_default().into_iter().map(|m| (m, m));
-    let mut pending: Vec<(TypeId<'db>, TypeId<'db>)> = members(generic_type).collect();
-    while let Some((member_ty, ty)) = pending.pop() {
-        if !visited.insert((member_ty, ty)) {
-            continue;
-        }
-        match ty.long(db) {
-            TypeLongId::GenericParameter(param) => {
-                if held_params.insert(*param) {
-                    pending.extend(args.get(param).into_iter().flatten().copied());
-                }
+    let flows = &ParamFlowCollector::collect(db, generic_type);
+    let params = db.generic_type_generic_params(generic_type).unwrap_or_default();
+    params
+        .iter()
+        .flat_map(|param| {
+            let param = param.id();
+            flows.from(param).filter(move |flow| flows.returns_grown(param, flow))
+        })
+        .map(|flow| flow.member_ty)
+        .collect()
+}
+
+/// A type parameter being passed on to a type parameter of a struct or an enum. See
+/// [growing_member_types].
+struct TypeParamFlow<'db> {
+    /// The type of the member the flow is through.
+    member_ty: TypeId<'db>,
+    /// The parameter flowed into.
+    to: GenericParamId<'db>,
+    /// Whether the argument is larger than the parameter it mentions.
+    grows: bool,
+}
+
+/// The flows out of each type parameter. See [growing_member_types].
+#[derive(Default)]
+struct ParamFlows<'db>(OrderedHashMap<GenericParamId<'db>, Vec<TypeParamFlow<'db>>>);
+impl<'db> ParamFlows<'db> {
+    /// The flows out of `param`.
+    fn from(&self, param: GenericParamId<'db>) -> impl Iterator<Item = &TypeParamFlow<'db>> {
+        self.0.get(&param).into_iter().flatten()
+    }
+
+    /// Whether `param` flows back into itself through `first`, having grown on the way.
+    fn returns_grown(&self, param: GenericParamId<'db>, first: &TypeParamFlow<'db>) -> bool {
+        // Each state is a parameter reached, and whether it has grown so far.
+        let mut visited = OrderedHashSet::<(GenericParamId<'db>, bool)>::default();
+        let mut pending = vec![(first.to, first.grows)];
+        while let Some((reached, grown)) = pending.pop() {
+            if (reached, grown) == (param, true) {
+                return true;
             }
-            TypeLongId::Concrete(ConcreteTypeId::Extern(id)) => pending.extend(
+            if visited.insert((reached, grown)) {
+                pending.extend(self.from(reached).map(|next| (next.to, grown || next.grows)));
+            }
+        }
+        false
+    }
+}
+
+/// Collects the [ParamFlows] of a generic type, by walking its member types, and those of the
+/// structs and enums they reach.
+struct ParamFlowCollector<'db> {
+    db: &'db dyn Database,
+    flows: ParamFlows<'db>,
+    /// The parameters that some member holds a value of. Only the arguments given to these are
+    /// walked into.
+    held_params: OrderedHashSet<GenericParamId<'db>>,
+    /// The type arguments given to each parameter, with the member type they are given in.
+    args: OrderedHashMap<GenericParamId<'db>, Vec<(TypeId<'db>, TypeId<'db>)>>,
+    /// The structs and enums whose members were already added to the walk.
+    visited_types: OrderedHashSet<GenericTypeId<'db>>,
+    /// The types to walk, each with the member type it is found in.
+    pending: Vec<(TypeId<'db>, TypeId<'db>)>,
+    visited: OrderedHashSet<(TypeId<'db>, TypeId<'db>)>,
+}
+impl<'db> ParamFlowCollector<'db> {
+    fn collect(db: &'db dyn Database, generic_type: GenericTypeId<'db>) -> ParamFlows<'db> {
+        let mut collector = Self {
+            db,
+            flows: ParamFlows::default(),
+            held_params: Default::default(),
+            args: Default::default(),
+            visited_types: Default::default(),
+            pending: vec![],
+            visited: Default::default(),
+        };
+        collector.add_members(generic_type);
+        while let Some((member_ty, ty)) = collector.pending.pop() {
+            if collector.visited.insert((member_ty, ty)) {
+                collector.visit(member_ty, ty);
+            }
+        }
+        collector.flows
+    }
+
+    /// Adds the member types of `generic_type` to the walk, if not added already.
+    fn add_members(&mut self, generic_type: GenericTypeId<'db>) {
+        if self.visited_types.insert(generic_type) {
+            let members = generic_member_types(self.db, generic_type).unwrap_or_default();
+            self.pending.extend(members.into_iter().map(|member_ty| (member_ty, member_ty)));
+        }
+    }
+
+    /// Visits `ty`, found in the member of type `member_ty`.
+    fn visit(&mut self, member_ty: TypeId<'db>, ty: TypeId<'db>) {
+        let db = self.db;
+        match ty.long(db) {
+            TypeLongId::GenericParameter(param) => self.hold(*param),
+            TypeLongId::Concrete(ConcreteTypeId::Extern(id)) => self.pending.extend(
                 id.long(db)
                     .generic_args
                     .iter()
                     .filter_map(|arg| try_extract_matches!(arg, GenericArgumentId::Type))
                     .map(|arg| (member_ty, *arg)),
             ),
-            TypeLongId::Concrete(concrete_type) => {
-                let to_type = concrete_type.generic_type(db);
-                let params = db.generic_type_generic_params(to_type).unwrap_or_default();
-                let mut any = false;
-                for (param, arg) in params.iter().zip(concrete_type.generic_args(db)) {
-                    let to = param.id();
-                    for (from, grows) in mentioned_params(db, arg) {
-                        any = true;
-                        flows.entry(from).or_default().push(TypeParamFlow { member_ty, to, grows });
-                    }
-                    if let GenericArgumentId::Type(arg_ty) = arg {
-                        args.entry(to).or_default().push((member_ty, arg_ty));
-                        if held_params.contains(&to) {
-                            pending.push((member_ty, arg_ty));
-                        }
-                    }
-                }
-                if any && visited_types.insert(to_type) {
-                    pending.extend(members(to_type));
-                }
+            TypeLongId::Concrete(concrete_type) => self.visit_concrete(member_ty, concrete_type),
+            TypeLongId::Tuple(types) => {
+                self.pending.extend(types.iter().map(|ty| (member_ty, *ty)))
             }
-            TypeLongId::Tuple(types) => pending.extend(types.iter().map(|ty| (member_ty, *ty))),
-            TypeLongId::Snapshot(inner) => pending.push((member_ty, *inner)),
-            TypeLongId::FixedSizeArray { type_id, .. } => pending.push((member_ty, *type_id)),
+            TypeLongId::Snapshot(inner) => self.pending.push((member_ty, *inner)),
+            TypeLongId::FixedSizeArray { type_id, .. } => self.pending.push((member_ty, *type_id)),
             _ => {}
         }
     }
 
-    let mut res = OrderedHashSet::default();
-    for param in db.generic_type_generic_params(generic_type).unwrap_or_default() {
-        for flow in flows.get(&param.id()).into_iter().flatten() {
-            // Follow the parameter from this flow, along with whether it has grown so far.
-            let mut visited = OrderedHashSet::<(GenericParamId<'db>, bool)>::default();
-            let mut pending = vec![(flow.to, flow.grows)];
-            while let Some(state) = pending.pop() {
-                if visited.insert(state) {
-                    pending.extend(
-                        flows
-                            .get(&state.0)
-                            .into_iter()
-                            .flatten()
-                            .map(|next| (next.to, state.1 || next.grows)),
-                    );
+    /// Records the flows into the parameters of a struct or an enum, and walks into its members if
+    /// any parameter flows into it.
+    fn visit_concrete(&mut self, member_ty: TypeId<'db>, concrete_type: &ConcreteTypeId<'db>) {
+        let db = self.db;
+        let generic_type = concrete_type.generic_type(db);
+        let params = db.generic_type_generic_params(generic_type).unwrap_or_default();
+        let mut has_flows = false;
+        for (param, arg) in params.iter().zip(concrete_type.generic_args(db)) {
+            let to = param.id();
+            for (from, grows) in mentioned_params(db, arg) {
+                has_flows = true;
+                self.flows.0.entry(from).or_default().push(TypeParamFlow { member_ty, to, grows });
+            }
+            if let GenericArgumentId::Type(arg_ty) = arg {
+                self.args.entry(to).or_default().push((member_ty, arg_ty));
+                if self.held_params.contains(&to) {
+                    self.pending.push((member_ty, arg_ty));
                 }
             }
-            if visited.contains(&(param.id(), true)) {
-                res.insert(flow.member_ty);
-            }
+        }
+        if has_flows {
+            self.add_members(generic_type);
         }
     }
-    res
+
+    /// Marks `param` as held by a member, and walks into the arguments given to it.
+    fn hold(&mut self, param: GenericParamId<'db>) {
+        if self.held_params.insert(param) {
+            self.pending.extend(self.args.get(&param).into_iter().flatten().copied());
+        }
+    }
 }
 
 /// Returns the generic parameters mentioned in `arg`, and whether `arg` is larger than each.
@@ -1279,17 +1348,6 @@ fn mentioned_params<'db>(
         }
     }
     res
-}
-
-/// A type parameter being passed on to a type parameter of a struct or an enum. See
-/// [growing_member_types].
-struct TypeParamFlow<'db> {
-    /// The type of the member the flow is through.
-    member_ty: TypeId<'db>,
-    /// The parameter flowed into.
-    to: GenericParamId<'db>,
-    /// Whether the argument is larger than the parameter it mentions.
-    grows: bool,
 }
 
 /// Returns the types of the members of a struct, or of the variants of an enum, as written in the
