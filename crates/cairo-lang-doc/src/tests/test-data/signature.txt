@@ -185,6 +185,13 @@ impl GenericFnImpl<T, +Drop<T>> of GenericFnTrait<T> {
     }
 }
 
+enum GenericEnum<T, +Drop<T>> {
+    Empty,
+    Value: T,
+}
+
+impl GenericImplAlias<T, +Drop<T>> = GenericFnImpl<T>;
+
 //! > Item signature #1
 
 //! > Item documentation #1
@@ -752,3 +759,34 @@ fn generic_fn<U, +Drop<U>>(self: T, value: U) -> U
 //! > Item documentation #75
 
 //! > Item documentation tokens #75
+
+//! > Item signature #76
+enum GenericEnum<T, +Drop<T>> {
+    Empty,
+    Value: T,
+}
+
+//! > Item documentation #76
+
+//! > Item documentation tokens #76
+
+//! > Item signature #77
+Empty
+
+//! > Item documentation #77
+
+//! > Item documentation tokens #77
+
+//! > Item signature #78
+Value: T
+
+//! > Item documentation #78
+
+//! > Item documentation tokens #78
+
+//! > Item signature #79
+impl GenericImplAlias<T, +Drop<T>> = GenericFnImpl<T>;
+
+//! > Item documentation #79
+
+//! > Item documentation tokens #79
