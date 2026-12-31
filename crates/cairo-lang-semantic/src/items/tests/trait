@@ -1076,7 +1076,7 @@ fn foo() -> felt252 {
 }
 
 //! > expected_diagnostics
-error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `core::traits::Destruct::<T>`, actual: `core::traits::Drop::<T>`.
+error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `Destruct::<T>`, actual: `Drop::<T>`.
  --> lib.cairo:6:15
     fn foo<T, +Drop<T>>(x: T) {}
               ^^^^^^^^
@@ -1101,7 +1101,7 @@ fn foo() -> felt252 {
 }
 
 //! > expected_diagnostics
-error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `core::traits::Destruct::<T>`, actual: `core::traits::Destruct::<S>`.
+error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `Destruct::<T>`, actual: `Destruct::<S>`.
  --> lib.cairo:6:18
     fn foo<T, S, +Destruct<S>>(x: T) {}
                  ^^^^^^^^^^^^

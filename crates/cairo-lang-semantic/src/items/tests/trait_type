@@ -2644,6 +2644,41 @@ error[E2313]: Trait `OtherTrait::<u32>` has multiple implementations, in: `+Othe
 
 //! > ==========================================================================
 
+//! > impl function with a missing or extra generic associated item constraint.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+mod inner {
+    pub struct S {}
+}
+trait MyTrait {
+    type ty;
+    type ty2;
+}
+trait Tr {
+    fn foo<+MyTrait[ty: inner::S, ty2: u8]>();
+    fn bar<+MyTrait>();
+}
+impl I of Tr {
+    fn foo<impl I1: MyTrait[ty: inner::S]>() {}
+    fn bar<impl I1: MyTrait[ty2: u8]>() {}
+}
+
+//! > expected_diagnostics
+error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `MyTrait[ty: inner::S, ty2: u8]`, actual: `MyTrait[ty: inner::S]`.
+ --> lib.cairo:13:12
+    fn foo<impl I1: MyTrait[ty: inner::S]>() {}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E2037]: Generic parameter trait of impl function `I::bar` is incompatible with `Tr::bar`. Expected: `MyTrait`, actual: `MyTrait[ty2: u8]`.
+ --> lib.cairo:14:12
+    fn bar<impl I1: MyTrait[ty2: u8]>() {}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
 //! > impl function with wrong generic associated item constraint.
 
 //! > test_runner_name
@@ -2662,7 +2697,7 @@ impl I of Tr {
 }
 
 //! > expected_diagnostics
-error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `test::MyTrait`, actual: `test::MyTrait`.
+error[E2037]: Generic parameter trait of impl function `I::foo` is incompatible with `Tr::foo`. Expected: `MyTrait[ty: i32]`, actual: `MyTrait[ty: u64]`.
  --> lib.cairo:9:12
     fn foo<impl I1: MyTrait[ty: u64]>() {}
            ^^^^^^^^^^^^^^^^^^^^^^^^^
