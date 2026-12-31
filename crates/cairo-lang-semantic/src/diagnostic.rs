@@ -1585,16 +1585,13 @@ fn format_constrained_trait<'db>(
     if type_constraints.is_empty() {
         return concrete_trait;
     }
-    let constraints = type_constraints
-        .iter()
-        .map(|(trait_type, ty)| {
-            format!(
-                "{}: {}",
-                trait_type.name(db).long(db),
-                ty.contextualized_path(db, context_module)
-            )
-        })
-        .join(", ");
+    let constraints = type_constraints.iter().format_with(", ", |(trait_type, ty), f| {
+        f(&format_args!(
+            "{}: {}",
+            trait_type.name(db).long(db),
+            ty.contextualized_path(db, context_module)
+        ))
+    });
     format!("{concrete_trait}[{constraints}]")
 }
 
