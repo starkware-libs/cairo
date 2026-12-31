@@ -1093,6 +1093,14 @@ impl<'a> SyntaxNodeFormat for SyntaxNode<'a> {
                 add_space_before: true,
                 prevent_space_after: false,
             });
+        } else if self.kind(db) == SyntaxKind::TokenTreeNode {
+            // A token tree reaching here is not an argument list (those are formatted before).
+            // Formatting its tokens one by one, without their syntax, mangles them (e.g.
+            // `foo::<u8>(1)` becomes `foo::< u8 > (1)`), so it is kept as written.
+            return Some(IgnoreFormattingSpacingData {
+                add_space_before: false,
+                prevent_space_after: false,
+            });
         }
         None
     }

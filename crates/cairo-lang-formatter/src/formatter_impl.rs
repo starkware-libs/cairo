@@ -332,7 +332,9 @@ enum LineComponent {
 impl LineComponent {
     pub fn width(&self) -> usize {
         match self {
-            Self::Token(s) => s.len(),
+            // A multi-line token (e.g. a token tree kept as written) only takes the line up to its
+            // first newline.
+            Self::Token(s) => s.find('\n').unwrap_or(s.len()),
             Self::ProtectedZone { builder, .. } => builder.width(),
             Self::Space => 1,
             Self::Indent(n) => *n,
@@ -1032,9 +1034,10 @@ impl<'a> FormatterImpl<'a> {
         // If we encounter a token tree node, i.e. a macro, we try to parse it as a
         // [ast::WrappedArgList] (the syntax kind of legacy macro calls). If successful, we
         // format the wrapped arg list according to the rules of wrapped arg lists, otherwise we
-        // treat it as a normal syntax node, and in practice no formatting is done.
+        // keep it as written.
         // TODO(Gil): Consider if we want to keep this behavior when general macro support is added.
-        if syntax_node.kind(self.db) == SyntaxKind::TokenTreeNode {
+        let is_token_tree = syntax_node.kind(self.db) == SyntaxKind::TokenTreeNode;
+        if is_token_tree {
             let as_wrapped_arg_list = token_tree_as_wrapped_arg_list(
                 TokenTreeNode::from_syntax_node(self.db, *syntax_node),
                 self.db,
@@ -1073,10 +1076,19 @@ impl<'a> FormatterImpl<'a> {
             }
             // The trailing trivia is formatted separately, so a trailing comment ends the line
             // instead of swallowing the tokens that follow it.
-            let text_span = TextSpan {
+            let mut text_span = TextSpan {
                 end: syntax_node.span_end_without_trivia(self.db),
                 ..syntax_node.span(self.db)
             };
+            // A token tree's leading trivia (e.g. a comment between `!` and the delimiter) is
+            // formatted as such, so it is separated from the preceding token.
+            if is_token_tree && let Some(first_terminal) = syntax_node.tokens(self.db).next() {
+                let [leading, _, _] = first_terminal.get_children(self.db) else {
+                    panic!("Terminal node should have 3 children.");
+                };
+                self.format_trivia(ast::Trivia::from_syntax_node(self.db, *leading), true);
+                text_span.start = syntax_node.span_start_without_trivia(self.db);
+            }
             self.line_state
                 .line_buffer
                 .push_str(syntax_node.get_text_of_span(self.db, text_span).trim());

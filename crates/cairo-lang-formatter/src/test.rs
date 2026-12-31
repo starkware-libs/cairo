@@ -219,6 +219,15 @@ use crate::{FormatterConfig, get_formatted_file};
     true,
     false
 )]
+#[test_case(
+    "test_data/cairo_files/macro_token_tree.cairo",
+    "test_data/expected_results/macro_token_tree.cairo",
+    false,
+    false,
+    false,
+    false,
+    false
+)]
 fn format_and_compare_file(
     unformatted_filename: &str,
     expected_filename: &str,
