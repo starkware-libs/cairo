@@ -101,6 +101,38 @@ fn test_user_defined_hash() {
     );
 }
 
+/// A hash state that finalizes to what it absorbed, not to a felt.
+#[derive(Copy, Drop)]
+struct CountingState {
+    count: u32,
+    sum: felt252,
+}
+
+impl CountingStateHashState of HashStateTrait<CountingState> {
+    type Output = (u32, felt252);
+
+    fn update(self: CountingState, value: felt252) -> CountingState {
+        CountingState { count: self.count + 1, sum: self.sum + value }
+    }
+
+    fn finalize(self: CountingState) -> (u32, felt252) {
+        (self.count, self.sum)
+    }
+}
+
+/// Hashes `value` from `state`, for any hash state.
+fn hash_value<S, T, impl State: HashStateTrait<S>, +crate::hash::Hash<T, S>, +Drop<T>>(
+    state: S, value: T,
+) -> State::Output {
+    State::finalize(state.update_with(value))
+}
+
+#[test]
+fn test_hash_state_with_a_non_felt_output() {
+    let state = CountingState { count: 0, sum: 0 };
+    assert_eq!(state.update(3).update(4).finalize(), (2, 7));
+    assert_eq!(hash_value(state, (3, 4, 5)), (3, 12));
+}
 
 #[test]
 fn test_blake2s() {
