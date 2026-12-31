@@ -1698,7 +1698,7 @@ pub(crate) enum SignedIntegerResult<T> {
 
 impl SignedIntegerResultDrop<T, +Drop<T>> of Drop<SignedIntegerResult<T>>;
 
-/// Impls for signed int addition and subtraction.
+/// Impls for signed int addition, subtraction and multiplication.
 mod signed_int_impls {
     use super::SignedIntegerResult;
 
@@ -1709,6 +1709,9 @@ mod signed_int_impls {
 
         /// The wrapper for the subtraction libfunc.
         fn sub(lhs: T, rhs: T) -> SignedIntegerResult<T> nopanic;
+
+        /// The multiplication, with the result wrapped to the range of `T` when out of range.
+        fn mul(lhs: T, rhs: T) -> SignedIntegerResult<T>;
     }
 
     impl SignedIntegerHelperI8 of SignedIntegerHelper<i8> {
@@ -1718,6 +1721,10 @@ mod signed_int_impls {
 
         fn sub(lhs: i8, rhs: i8) -> SignedIntegerResult<i8> nopanic {
             super::i8_overflowing_sub_impl(lhs, rhs)
+        }
+
+        fn mul(lhs: i8, rhs: i8) -> SignedIntegerResult<i8> {
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1729,6 +1736,10 @@ mod signed_int_impls {
         fn sub(lhs: i16, rhs: i16) -> SignedIntegerResult<i16> nopanic {
             super::i16_overflowing_sub_impl(lhs, rhs)
         }
+
+        fn mul(lhs: i16, rhs: i16) -> SignedIntegerResult<i16> {
+            mul_via_wide_mul(lhs, rhs)
+        }
     }
 
     impl SignedIntegerHelperI32 of SignedIntegerHelper<i32> {
@@ -1738,6 +1749,10 @@ mod signed_int_impls {
 
         fn sub(lhs: i32, rhs: i32) -> SignedIntegerResult<i32> nopanic {
             super::i32_overflowing_sub_impl(lhs, rhs)
+        }
+
+        fn mul(lhs: i32, rhs: i32) -> SignedIntegerResult<i32> {
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1749,6 +1764,10 @@ mod signed_int_impls {
         fn sub(lhs: i64, rhs: i64) -> SignedIntegerResult<i64> nopanic {
             super::i64_overflowing_sub_impl(lhs, rhs)
         }
+
+        fn mul(lhs: i64, rhs: i64) -> SignedIntegerResult<i64> {
+            mul_via_wide_mul(lhs, rhs)
+        }
     }
 
     impl SignedIntegerHelperI128 of SignedIntegerHelper<i128> {
@@ -1758,6 +1777,79 @@ mod signed_int_impls {
 
         fn sub(lhs: i128, rhs: i128) -> SignedIntegerResult<i128> nopanic {
             super::i128_overflowing_sub_impl(lhs, rhs)
+        }
+
+        fn mul(lhs: i128, rhs: i128) -> SignedIntegerResult<i128> {
+            let (lhs_abs, lhs_neg) = super::AbsAndSign::<i128, u128>::abs_and_sign(lhs);
+            let (rhs_abs, rhs_neg) = super::AbsAndSign::<i128, u128>::abs_and_sign(rhs);
+            let negative = lhs_neg != rhs_neg;
+            let (high, low) = super::u128_wide_mul(lhs_abs, rhs_abs);
+            // The two's complement representation of the product, modulo `2**128`.
+            let bits = if negative {
+                crate::num::traits::WrappingSub::wrapping_sub(0, low)
+            } else {
+                low
+            };
+            let wrapped: i128 = if bits < 0x80000000000000000000000000000000 {
+                bits.try_into().unwrap()
+            } else {
+                let bits: felt252 = bits.into();
+                (bits - 0x100000000000000000000000000000000).try_into().unwrap()
+            };
+            if high != 0 {
+                return if negative {
+                    SignedIntegerResult::Underflow(wrapped)
+                } else {
+                    SignedIntegerResult::Overflow(wrapped)
+                };
+            }
+            if negative {
+                if low <= 0x80000000000000000000000000000000 {
+                    SignedIntegerResult::InRange(wrapped)
+                } else {
+                    SignedIntegerResult::Underflow(wrapped)
+                }
+            } else if low < 0x80000000000000000000000000000000 {
+                SignedIntegerResult::InRange(wrapped)
+            } else {
+                SignedIntegerResult::Overflow(wrapped)
+            }
+        }
+    }
+
+    /// Multiplies signed integers up to `i64` using `WideMul`, wrapping an out-of-range product to
+    /// the range of `T`.
+    fn mul_via_wide_mul<
+        T,
+        impl M: crate::num::traits::WideMul<T, T>,
+        +Into<M::Target, i128>,
+        +Into<T, felt252>,
+        +TryInto<felt252, T>,
+        +TryInto<i128, T>,
+        impl B: crate::num::traits::Bounded<T>,
+        +Drop<T>,
+    >(
+        lhs: T, rhs: T,
+    ) -> SignedIntegerResult<T> {
+        let product: i128 = M::wide_mul(lhs, rhs).into();
+        if let Some(result) = product.try_into() {
+            return SignedIntegerResult::InRange(result);
+        }
+        let min: felt252 = B::MIN.into();
+        let max: felt252 = B::MAX.into();
+        let modulus: u128 = (max - min + 1).try_into().unwrap();
+        let product_felt: felt252 = product.into();
+        // Adding `2**127`, a multiple of `modulus`, makes the value non-negative.
+        let shifted: u128 = (product_felt - min + 0x80000000000000000000000000000000)
+            .try_into()
+            .unwrap();
+        let (_, rem) = DivRem::div_rem(shifted, modulus.try_into().unwrap());
+        let rem: felt252 = rem.into();
+        let wrapped = (rem + min).try_into().unwrap();
+        if product < 0 {
+            SignedIntegerResult::Underflow(wrapped)
+        } else {
+            SignedIntegerResult::Overflow(wrapped)
         }
     }
 
@@ -1776,6 +1868,15 @@ mod signed_int_impls {
     > of crate::num::traits::CheckedSub<T> {
         fn checked_sub(self: T, v: T) -> Option<T> {
             as_checked(H::sub(self, v))
+        }
+    }
+
+    /// Impl for `CheckedMul` based on `SignedIntegerHelper`.
+    pub impl CheckedMulImpl<
+        T, impl H: SignedIntegerHelper<T>, +Drop<T>,
+    > of crate::num::traits::CheckedMul<T> {
+        fn checked_mul(self: T, v: T) -> Option<T> {
+            as_checked(H::mul(self, v))
         }
     }
 
@@ -1803,6 +1904,15 @@ mod signed_int_impls {
     > of crate::num::traits::SaturatingSub<T> {
         fn saturating_sub(self: T, other: T) -> T {
             as_saturating(H::sub(self, other))
+        }
+    }
+
+    /// Impl for `SaturatingMul` based on `SignedIntegerHelper`.
+    pub impl SaturatingMulImpl<
+        T, impl H: SignedIntegerHelper<T>, +Drop<T>, +crate::num::traits::Bounded<T>,
+    > of crate::num::traits::SaturatingMul<T> {
+        fn saturating_mul(self: T, other: T) -> T {
+            as_saturating(H::mul(self, other))
         }
     }
 
@@ -1835,6 +1945,15 @@ mod signed_int_impls {
         }
     }
 
+    /// Impl for `OverflowingMul` based on `SignedIntegerHelper`.
+    pub impl OverflowingMulImpl<
+        T, impl H: SignedIntegerHelper<T>, +Drop<T>,
+    > of crate::num::traits::OverflowingMul<T> {
+        fn overflowing_mul(self: T, v: T) -> (T, bool) {
+            as_overflowing(H::mul(self, v))
+        }
+    }
+
     /// Converts `SignedIntegerResult` to a tuple of the result and a boolean indicating overflow.
     fn as_overflowing<T>(result: SignedIntegerResult<T>) -> (T, bool) {
         match result {
@@ -1862,6 +1981,15 @@ mod signed_int_impls {
         }
     }
 
+    /// Impl for `WrappingMul` based on `SignedIntegerHelper`.
+    pub impl WrappingMulImpl<
+        T, impl H: SignedIntegerHelper<T>, +Drop<T>,
+    > of crate::num::traits::WrappingMul<T> {
+        fn wrapping_mul(self: T, v: T) -> T {
+            as_wrapping(H::mul(self, v))
+        }
+    }
+
     /// Converts `SignedIntegerResult` to a wrapping value.
     fn as_wrapping<T>(result: SignedIntegerResult<T>) -> T {
         match result {
@@ -1879,6 +2007,10 @@ impl I8OverflowingAdd = signed_int_impls::OverflowingAddImpl<i8>;
 impl I8OverflowingSub = signed_int_impls::OverflowingSubImpl<i8>;
 impl I8WrappingAdd = signed_int_impls::WrappingAddImpl<i8>;
 impl I8WrappingSub = signed_int_impls::WrappingSubImpl<i8>;
+impl I8CheckedMul = signed_int_impls::CheckedMulImpl<i8>;
+impl I8SaturatingMul = signed_int_impls::SaturatingMulImpl<i8>;
+impl I8OverflowingMul = signed_int_impls::OverflowingMulImpl<i8>;
+impl I8WrappingMul = signed_int_impls::WrappingMulImpl<i8>;
 
 impl I16CheckedAdd = signed_int_impls::CheckedAddImpl<i16>;
 impl I16CheckedSub = signed_int_impls::CheckedSubImpl<i16>;
@@ -1888,6 +2020,10 @@ impl I16OverflowingAdd = signed_int_impls::OverflowingAddImpl<i16>;
 impl I16OverflowingSub = signed_int_impls::OverflowingSubImpl<i16>;
 impl I16WrappingAdd = signed_int_impls::WrappingAddImpl<i16>;
 impl I16WrappingSub = signed_int_impls::WrappingSubImpl<i16>;
+impl I16CheckedMul = signed_int_impls::CheckedMulImpl<i16>;
+impl I16SaturatingMul = signed_int_impls::SaturatingMulImpl<i16>;
+impl I16OverflowingMul = signed_int_impls::OverflowingMulImpl<i16>;
+impl I16WrappingMul = signed_int_impls::WrappingMulImpl<i16>;
 
 impl I32CheckedAdd = signed_int_impls::CheckedAddImpl<i32>;
 impl I32CheckedSub = signed_int_impls::CheckedSubImpl<i32>;
@@ -1897,6 +2033,10 @@ impl I32OverflowingAdd = signed_int_impls::OverflowingAddImpl<i32>;
 impl I32OverflowingSub = signed_int_impls::OverflowingSubImpl<i32>;
 impl I32WrappingAdd = signed_int_impls::WrappingAddImpl<i32>;
 impl I32WrappingSub = signed_int_impls::WrappingSubImpl<i32>;
+impl I32CheckedMul = signed_int_impls::CheckedMulImpl<i32>;
+impl I32SaturatingMul = signed_int_impls::SaturatingMulImpl<i32>;
+impl I32OverflowingMul = signed_int_impls::OverflowingMulImpl<i32>;
+impl I32WrappingMul = signed_int_impls::WrappingMulImpl<i32>;
 
 impl I64CheckedAdd = signed_int_impls::CheckedAddImpl<i64>;
 impl I64CheckedSub = signed_int_impls::CheckedSubImpl<i64>;
@@ -1906,6 +2046,10 @@ impl I64OverflowingAdd = signed_int_impls::OverflowingAddImpl<i64>;
 impl I64OverflowingSub = signed_int_impls::OverflowingSubImpl<i64>;
 impl I64WrappingAdd = signed_int_impls::WrappingAddImpl<i64>;
 impl I64WrappingSub = signed_int_impls::WrappingSubImpl<i64>;
+impl I64CheckedMul = signed_int_impls::CheckedMulImpl<i64>;
+impl I64SaturatingMul = signed_int_impls::SaturatingMulImpl<i64>;
+impl I64OverflowingMul = signed_int_impls::OverflowingMulImpl<i64>;
+impl I64WrappingMul = signed_int_impls::WrappingMulImpl<i64>;
 
 impl I128CheckedAdd = signed_int_impls::CheckedAddImpl<i128>;
 impl I128CheckedSub = signed_int_impls::CheckedSubImpl<i128>;
@@ -1915,6 +2059,10 @@ impl I128OverflowingAdd = signed_int_impls::OverflowingAddImpl<i128>;
 impl I128OverflowingSub = signed_int_impls::OverflowingSubImpl<i128>;
 impl I128WrappingAdd = signed_int_impls::WrappingAddImpl<i128>;
 impl I128WrappingSub = signed_int_impls::WrappingSubImpl<i128>;
+impl I128CheckedMul = signed_int_impls::CheckedMulImpl<i128>;
+impl I128SaturatingMul = signed_int_impls::SaturatingMulImpl<i128>;
+impl I128OverflowingMul = signed_int_impls::OverflowingMulImpl<i128>;
+impl I128WrappingMul = signed_int_impls::WrappingMulImpl<i128>;
 
 /// The 8-bit signed integer type.
 pub extern type i8;
