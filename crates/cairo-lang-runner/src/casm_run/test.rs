@@ -13,7 +13,7 @@ use num_traits::ToPrimitive;
 use starknet_types_core::felt::Felt as Felt252;
 use test_case::test_case;
 
-use super::format_for_debug;
+use super::{format_for_debug, storage_v2_address};
 use crate::casm_run::contract_address::calculate_contract_address;
 use crate::casm_run::{RunFunctionResult, run_function};
 use crate::short_string::{as_cairo_short_string, as_cairo_short_string_ex};
@@ -511,4 +511,15 @@ fn test_calculate_contract_address() {
         .unwrap(),
         deployed_contract_address
     );
+}
+
+#[test_case([0, 0, 0, 0, 0, 0, 0, 0], 0, [0, 0, 0, 0, 0, 0, 0, 0]; "zero")]
+#[test_case([1, 2, 3, 4, 5, 6, 7, 8], 9, [10, 2, 3, 4, 5, 6, 7, 8]; "offset")]
+#[test_case([5, 0, 0, 0, 0, 0, 0, 0xfc000000], 0, [5, 0, 0, 0, 0, 0, 0, 0]; "the top 6 bits are ignored")]
+#[test_case([0, 0, 0, 0, 0, 0, 0, 0x4000000], 0, [0, 0, 0, 0, 0, 0, 0, 0]; "2 to the 250")]
+#[test_case([0, 0, 0, 0, 0, 0, 0x11, 0x8000000], 0, [0, 0, 0, 0, 0, 0, 0x11, 0]; "prime minus 1")]
+#[test_case([0xffffffff, 0, 0, 0, 0, 0, 0, 0], 1, [0, 1, 0, 0, 0, 0, 0, 0]; "carry into the next word")]
+#[test_case([0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff], 255, [254, 0, 0, 0, 0, 0, 0, 0x4000000]; "largest address")]
+fn test_storage_v2_address(base: [u32; 8], offset: u8, expected: [u32; 8]) {
+    assert_eq!(storage_v2_address(base, offset), expected);
 }
