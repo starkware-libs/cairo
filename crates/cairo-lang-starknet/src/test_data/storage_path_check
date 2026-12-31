@@ -281,17 +281,17 @@ struct InvalidMapStorage {
 }
 
 //! > diagnostics
-warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<Array::<felt252>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
+warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::types::ValidStorageTypeTrait::<Array::<felt252>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
  --> lib.cairo:10:24
     pub invalid_array: Array<felt252>,
                        ^^^^^^^^^^^^^^
 
-warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<starknet::storage::vec::Vec::<InvalidStorageStruct>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
+warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::types::ValidStorageTypeTrait::<starknet::storage::vec::Vec::<InvalidStorageStruct>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
  --> lib.cairo:21:22
     pub invalid_vec: Vec<InvalidStorageStruct>,
                      ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<starknet::storage::map::Map::<felt252, InvalidStorageStruct>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
+warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::types::ValidStorageTypeTrait::<starknet::storage::map::Map::<felt252, InvalidStorageStruct>>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
  --> lib.cairo:31:22
     pub invalid_map: Map<felt252, InvalidStorageStruct>,
                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -360,7 +360,7 @@ warning[E2200]: Plugin diagnostic: The path `b` collides with existing path `a`.
     pub b: felt252,
         ^
 
-warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::ValidStorageTypeTrait::<InvalidStorageStruct>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
+warning[E2200]: Plugin diagnostic: Missing `ValidStorageTypeTrait` for member type. Inference failed with: `Trait has no implementation in context: starknet::storage::types::ValidStorageTypeTrait::<InvalidStorageStruct>.`. Possible solutions: implement `Store`, mark type with `#[storage_node]`, or use valid args for `Vec` or `Map` library types. To suppress this warning, use `#[allow(starknet::invalid_storage_member_types)]`.
  --> lib.cairo:16:12
     pub a: InvalidStorageStruct,
            ^^^^^^^^^^^^^^^^^^^^
@@ -1436,12 +1436,12 @@ warning[E2200]: Plugin diagnostic: The path `n.x` collides with existing path `x
     pub n: Node,
         ^
 
-error[E2313]: Trait `Into::<starknet::storage::StoragePath::<Node>, starknet::storage::StoragePath::<Node>>` has multiple implementations, in: `starknet::storage::StoragePathSIntoStoragePathTImpl::<Node, Node>`, `traits::TIntoT::<starknet::storage::StoragePath::<Node>>`
+error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<Node>, starknet::storage::path::StoragePath::<Node>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<Node, Node>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<Node>>`
  --> lib.cairo:1:1
 #[starknet::storage_node]
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-error[E2313]: Trait `Into::<starknet::storage::StoragePath::<starknet::storage::Mutable::<Node>>, starknet::storage::StoragePath::<starknet::storage::Mutable::<Node>>>` has multiple implementations, in: `starknet::storage::StoragePathSIntoStoragePathTImpl::<starknet::storage::Mutable::<Node>, starknet::storage::Mutable::<Node>>`, `traits::TIntoT::<starknet::storage::StoragePath::<starknet::storage::Mutable::<Node>>>`
+error[E2313]: Trait `Into::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>, starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>>` has multiple implementations, in: `starknet::storage::path::StoragePathSIntoStoragePathTImpl::<starknet::storage::types::Mutable::<Node>, starknet::storage::types::Mutable::<Node>>`, `traits::TIntoT::<starknet::storage::path::StoragePath::<starknet::storage::types::Mutable::<Node>>>`
  --> lib.cairo:1:1
 #[starknet::storage_node]
 ^^^^^^^^^^^^^^^^^^^^^^^^^

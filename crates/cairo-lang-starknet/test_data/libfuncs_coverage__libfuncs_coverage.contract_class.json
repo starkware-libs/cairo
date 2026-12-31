@@ -312,9 +312,9 @@
     "0x11d",
     "0x26d",
     "0x30",
-    "0x7e4621e01c1acc41883ac1e084237742756de8c1659ee7bf893bb560837ced",
+    "0x225c6690451bd71aacf722e0fa7b7a12bb9f265f07aa88b44007f158c0a8af4",
     "0x1b1a0649752af1b28b3dc29a1556eee781e4a4c3a1f7f53f90fa834de098c4d",
-    "0x2ecc19720cac124bf57d12b451ce180dac73fe2f32da9d53f9dc1b476570fad",
+    "0x1d494c69c996945299fa2378970453c1879bceb1f375666918df8fcf1632ef8",
     "0x1ab6bf8b2d37052b3fc65bd4ab2cc70c4943b961009e87e94df4df0392fad8f",
     "0x526573756c743a3a756e77726170206661696c65642e",
     "0x130",
@@ -10012,7 +10012,7 @@
       ],
       [
         289,
-        "core::starknet::storage::StoragePointer::<core::integer::u128>"
+        "core::starknet::storage::pointer::StoragePointer::<core::integer::u128>"
       ],
       [
         290,
@@ -10040,7 +10040,7 @@
       ],
       [
         296,
-        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::byte_array::ByteArray>>"
+        "core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>"
       ],
       [
         297,
@@ -15594,19 +15594,19 @@
       ],
       [
         996,
-        "struct_construct<core::starknet::storage::StoragePointer::<core::integer::u128>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer::<core::integer::u128>>"
       ],
       [
         997,
-        "snapshot_take<core::starknet::storage::StoragePointer::<core::integer::u128>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer::<core::integer::u128>>"
       ],
       [
         998,
-        "drop<core::starknet::storage::StoragePointer::<core::integer::u128>>"
+        "drop<core::starknet::storage::pointer::StoragePointer::<core::integer::u128>>"
       ],
       [
         999,
-        "struct_deconstruct<core::starknet::storage::StoragePointer::<core::integer::u128>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer::<core::integer::u128>>"
       ],
       [
         1000,
@@ -15634,15 +15634,15 @@
       ],
       [
         1006,
-        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::byte_array::ByteArray>>>"
+        "snapshot_take<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
       ],
       [
         1007,
-        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::byte_array::ByteArray>>>"
+        "drop<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
       ],
       [
         1008,
-        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::Mutable::<core::byte_array::ByteArray>>>"
+        "struct_deconstruct<core::starknet::storage::storage_base::StorageBase::<core::starknet::storage::types::Mutable::<core::byte_array::ByteArray>>>"
       ],
       [
         1009,

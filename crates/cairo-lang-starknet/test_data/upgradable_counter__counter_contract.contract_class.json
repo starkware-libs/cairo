@@ -27,7 +27,7 @@
     "0x537472756374",
     "0x800000000000000700000000000000000000000000000002",
     "0x0",
-    "0x183200a6a4152123baa1b81f196782c91f5482916ec49fad15123907b10a497",
+    "0x6221dbc4b4b38f80e7a3b473178d7085952189c595cef2fd5561730154640d",
     "0x7",
     "0x66656c74323532",
     "0x4e6f6e5a65726f",
@@ -65,7 +65,7 @@
     "0xc",
     "0xb",
     "0x1a",
-    "0x183a1b309b77fa43aa409ee3681db27df849965d2e5d22fb671795a0d00c912",
+    "0x2c5d07f0b5382a7f116db597754588f6653706433411ee87f3b0defa7ab0b22",
     "0x4661696c656420746f20646573657269616c697a6520706172616d202331",
     "0x800000000000000f00000000000000000000000000000001",
     "0x2ee1e2b1b89f8c495f200e4956278a4d47395fe262f27b52e5865c9524c08c3",
@@ -89,7 +89,7 @@
     "0x27",
     "0x26",
     "0x25",
-    "0x330bc4fb943fc6036614c64a5fb1775d20740933e74c3e25fed8b02d97ab351",
+    "0x24f6f88d37c2e306306c349c48db9ad9c050f828f3676fc99baf0467a4f9042",
     "0x4f7574206f6620676173",
     "0x53746f726555313238202d206e6f6e2075313238",
     "0x496e70757420746f6f206c6f6e6720666f7220617267756d656e7473",
@@ -110,7 +110,7 @@
     "0x3a4a68f7df265c7de0967bc3dbe3e852244fe46df29ddad2d76de8aabb32ddf",
     "0x35",
     "0x53746f7261676541646472657373",
-    "0x1fd6cdfbe06b64c5329bdd6053ff2ecd941cf10c762964f479af5cba976aef0",
+    "0x120e88d2f83ae6e9a8d31f3314d50831795617e4d93b3e5cdf5391af7dffd94",
     "0x53797374656d",
     "0x9931c641b913035ae674b400b61a51476d506bbe8bba2ff8a6272790aba9e6",
     "0x37",
@@ -714,7 +714,7 @@
       ],
       [
         8,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::starknet::class_hash::ClassHash>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::starknet::class_hash::ClassHash>>"
       ],
       [
         9,
@@ -794,7 +794,7 @@
       ],
       [
         28,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>"
       ],
       [
         29,
@@ -850,7 +850,7 @@
       ],
       [
         42,
-        "core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>"
       ],
       [
         43,
@@ -914,7 +914,7 @@
       ],
       [
         58,
-        "core::starknet::storage::StoragePointer0Offset::<core::integer::u128>"
+        "core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>"
       ],
       [
         59,
@@ -992,19 +992,19 @@
       ],
       [
         14,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         15,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         16,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         17,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::integer::u128>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::integer::u128>>"
       ],
       [
         18,
@@ -1196,19 +1196,19 @@
       ],
       [
         65,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         66,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         67,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         68,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::integer::u128>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::integer::u128>>>"
       ],
       [
         69,
@@ -1360,19 +1360,19 @@
       ],
       [
         106,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
       ],
       [
         107,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
       ],
       [
         108,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
       ],
       [
         109,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::contract_address::ContractAddress>>"
       ],
       [
         110,
@@ -1436,19 +1436,19 @@
       ],
       [
         125,
-        "struct_construct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::starknet::class_hash::ClassHash>>>"
+        "struct_construct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::starknet::class_hash::ClassHash>>>"
       ],
       [
         126,
-        "snapshot_take<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::starknet::class_hash::ClassHash>>>"
+        "snapshot_take<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::starknet::class_hash::ClassHash>>>"
       ],
       [
         127,
-        "drop<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::starknet::class_hash::ClassHash>>>"
+        "drop<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::starknet::class_hash::ClassHash>>>"
       ],
       [
         128,
-        "struct_deconstruct<core::starknet::storage::StoragePointer0Offset::<core::starknet::storage::Mutable::<core::starknet::class_hash::ClassHash>>>"
+        "struct_deconstruct<core::starknet::storage::pointer::StoragePointer0Offset::<core::starknet::storage::types::Mutable::<core::starknet::class_hash::ClassHash>>>"
       ],
       [
         129,
