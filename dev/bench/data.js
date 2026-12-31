@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798678460855,
+  "lastUpdate": 1798678616217,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -60791,6 +60791,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/1bb12e5ef2a5f069be844a6e7d62514723937f30"
         },
         "date": 1798591862352,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "eytan-starkware",
+            "username": "eytan-starkware",
+            "email": "eytan.s@starkware.co"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "1bb12e5ef2a5f069be844a6e7d62514723937f30",
+          "message": "Stop emitting the LegacyMap diagnostics TODO in generated Cairo (#10519)",
+          "timestamp": "2026-12-29T09:37:39Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/1bb12e5ef2a5f069be844a6e7d62514723937f30"
+        },
+        "date": 1798678615953,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
