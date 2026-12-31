@@ -146,7 +146,7 @@ pub fn compile_test_prepared_db<'db>(
     );
     let all_tests = find_all_tests(db, test_crate_ids);
 
-    let func_ids = chain!(
+    let func_ids: Vec<_> = chain!(
         executable_functions.keys().cloned(),
         all_entry_points.iter().cloned(),
         // TODO(maciektr): Remove test entrypoints after migration to executable attr.
@@ -155,6 +155,8 @@ pub fn compile_test_prepared_db<'db>(
         })
     )
     .collect();
+
+    diagnostics_reporter.ensure_concrete_lowering_diagnostics(db, &func_ids)?;
 
     let SierraProgramWithDebug { program: sierra_program, debug_info } =
         get_sierra_program_for_functions(db, func_ids)?;

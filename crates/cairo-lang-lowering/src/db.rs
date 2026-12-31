@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use cairo_lang_debug::DebugWithDb;
 use cairo_lang_defs as defs;
 use cairo_lang_defs::db::DefsGroup;
@@ -24,14 +26,20 @@ use num_traits::ToPrimitive;
 use salsa::{Database, Setter};
 
 use crate::add_withdraw_gas::add_withdraw_gas;
-use crate::borrow_check::{BorrowCheckResult, borrow_check, borrow_check_possible_withdraw_gas};
+use crate::borrow_check::{
+    BorrowCheckResult, borrow_check, borrow_check_concrete_possible_withdraw_gas,
+    borrow_check_possible_withdraw_gas, collect_withdraw_gas_parameter_destruct_callees,
+};
 use crate::cache::load_cached_crate_functions;
-use crate::concretize::concretize_lowered;
+use crate::concretize::{concretize_function, concretize_lowered};
 use crate::destructs::add_destructs;
 use crate::diagnostic::{LoweringDiagnostic, LoweringDiagnosticKind};
-use crate::ids::{ConcreteFunctionWithBodyId, FunctionId, FunctionLongId, GenericOrSpecialized};
-use crate::inline::get_inline_diagnostics;
+use crate::ids::{
+    ConcreteFunctionWithBodyId, ConcreteFunctionWithBodyLongId, FunctionId, FunctionLongId,
+    GenericOrSpecialized,
+};
 use crate::inline::statements_weights::{ApproxCasmInlineWeight, InlineWeight};
+use crate::inline::{get_concrete_inline_diagnostics, get_inline_diagnostics};
 use crate::lower::{MultiLowering, lower_semantic_function};
 use crate::optimizations::config::Optimizations;
 use crate::optimizations::scrub_units::scrub_units;
@@ -139,6 +147,20 @@ pub trait LoweringGroup: Database {
         function_id: ids::FunctionWithBodyId<'db>,
     ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
         function_with_body_lowering_diagnostics(self.as_dyn_database(), function_id)
+    }
+    /// Computes concrete cycle lowering diagnostics for a single concrete function.
+    fn concrete_function_with_body_lowering_diagnostics<'db>(
+        &'db self,
+        function_id: ids::ConcreteFunctionWithBodyId<'db>,
+    ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
+        concrete_function_with_body_lowering_diagnostics(self.as_dyn_database(), function_id)
+    }
+    /// Collects deduplicated concrete cycle lowering diagnostics reachable from `function_ids`.
+    fn concrete_functions_lowering_diagnostics<'db>(
+        &'db self,
+        function_ids: &[ids::ConcreteFunctionWithBodyId<'db>],
+    ) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
+        concrete_functions_lowering_diagnostics(self.as_dyn_database(), function_ids)
     }
     /// Aggregates semantic function level lowering diagnostics - along with all its generated
     /// function.
@@ -485,6 +507,9 @@ fn lowered_body<'db>(
             }
         },
         LoweringStage::PreOptimizations => {
+            if !matches!(function.long(db), ConcreteFunctionWithBodyLongId::Specialized(_)) {
+                db.concrete_function_with_body_lowering_diagnostics(function).check_error_free()?;
+            }
             let mut lowered = db.lowered_body(function, LoweringStage::Monomorphized)?.clone();
             add_withdraw_gas(db, function, &mut lowered)?;
             lower_panics(db, function, &mut lowered)?;
@@ -692,6 +717,141 @@ fn function_with_body_lowering_diagnostics<'db>(
 
     if let Ok(diag) = get_inline_diagnostics(db, function_id) {
         diagnostics.extend(diag);
+    }
+
+    diagnostics.build()
+}
+
+/// Computes lowering diagnostics for a single concrete function in a concrete call/cost cycle
+/// missed by the generic cycle graph.
+#[salsa::tracked(returns(clone))]
+fn concrete_function_with_body_lowering_diagnostics<'db>(
+    db: &'db dyn Database,
+    function_id: ids::ConcreteFunctionWithBodyId<'db>,
+) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
+    let mut diagnostics = DiagnosticsBuilder::default();
+    let GenericOrSpecialized::Generic(generic_function_id) = function_id.generic_or_specialized(db)
+    else {
+        return diagnostics.build();
+    };
+    let Ok(lowered) = db.lowered_body(function_id, LoweringStage::Monomorphized) else {
+        return diagnostics.build();
+    };
+
+    if db.flag_add_withdraw_gas()
+        && matches!(
+            db.concrete_in_cycle(function_id, DependencyType::Cost, LoweringStage::Monomorphized),
+            Ok(true)
+        )
+        && !matches!(db.in_cycle(generic_function_id, DependencyType::Cost), Ok(true))
+        && let Ok(stable_location) = function_id.stable_location(db)
+    {
+        let location = Location::new(stable_location);
+        if !lowered.signature.panicable {
+            diagnostics.add(LoweringDiagnostic {
+                location: location.clone(),
+                kind: LoweringDiagnosticKind::NoPanicFunctionCycle,
+            });
+        }
+        let context_module =
+            function_id.base_semantic_function(db).function_with_body_id(db).parent_module(db);
+        borrow_check_concrete_possible_withdraw_gas(
+            db,
+            context_module,
+            location.intern(db),
+            lowered,
+            &mut diagnostics,
+        );
+    }
+
+    if let Ok(diag) = get_concrete_inline_diagnostics(db, function_id, generic_function_id)
+        && !diag.is_empty()
+    {
+        diagnostics.extend(diag);
+    }
+
+    diagnostics.build()
+}
+
+/// Iteratively collects concrete cycle lowering diagnostics reachable from `function_ids`, reusing
+/// `lowered_direct_callees` and `concrete_function_with_body_lowering_diagnostics` while also
+/// following coupon targets, concretized borrow-check destructors, and `withdraw_gas` parameter
+/// destructors.
+fn concrete_functions_lowering_diagnostics<'db>(
+    db: &'db dyn Database,
+    function_ids: &[ids::ConcreteFunctionWithBodyId<'db>],
+) -> Diagnostics<'db, LoweringDiagnostic<'db>> {
+    let mut diagnostics = DiagnosticsBuilder::default();
+    let mut visited = UnorderedHashSet::<ids::ConcreteFunctionWithBodyId<'db>>::default();
+    let mut worklist = VecDeque::new();
+    let enqueue = |visited: &mut UnorderedHashSet<_>,
+                   worklist: &mut VecDeque<_>,
+                   target: ids::ConcreteFunctionWithBodyId<'db>| {
+        if !matches!(target.long(db), ConcreteFunctionWithBodyLongId::Specialized(_))
+            && visited.insert(target)
+        {
+            worklist.push_back(target);
+        }
+    };
+    for &root in function_ids {
+        enqueue(&mut visited, &mut worklist, root);
+    }
+
+    let flag_add_withdraw_gas = db.flag_add_withdraw_gas();
+    while let Some(func) = worklist.pop_front() {
+        let diag = db.concrete_function_with_body_lowering_diagnostics(func);
+        if !diag.is_empty() {
+            diagnostics.extend(diag);
+        }
+
+        if let Ok(callees) =
+            db.lowered_direct_callees(func, DependencyType::Call, LoweringStage::Monomorphized)
+        {
+            for &callee in callees {
+                if let Ok(Some(body)) = callee.body(db) {
+                    enqueue(&mut visited, &mut worklist, body);
+                } else if let Ok(Some(coupon_body)) = extract_coupon_function(db, callee) {
+                    enqueue(&mut visited, &mut worklist, coupon_body);
+                }
+            }
+        }
+
+        if let Some(gen_id) = func.generic(db) {
+            if let Ok(bc) = db.borrow_check(gen_id)
+                && !bc.block_extra_calls.is_empty()
+                && let Ok(lowered) = db.function_with_body_lowering(gen_id)
+                && let Ok(substitution) = func.substitution(db)
+            {
+                for (block_id, _) in lowered.blocks.iter() {
+                    if let Some(extra_calls) = bc.block_extra_calls.get(&block_id) {
+                        for extra_call in extra_calls {
+                            if let Ok(concretized) =
+                                concretize_function(db, &substitution, *extra_call)
+                                && let Ok(Some(body)) = concretized.body(db)
+                            {
+                                enqueue(&mut visited, &mut worklist, body);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if flag_add_withdraw_gas
+                && matches!(
+                    db.concrete_in_cycle(func, DependencyType::Cost, LoweringStage::Monomorphized),
+                    Ok(true)
+                )
+                && let Ok(lowered) = db.lowered_body(func, LoweringStage::Monomorphized)
+            {
+                let context_module =
+                    func.base_semantic_function(db).function_with_body_id(db).parent_module(db);
+                for body in
+                    collect_withdraw_gas_parameter_destruct_callees(db, context_module, lowered)
+                {
+                    enqueue(&mut visited, &mut worklist, body);
+                }
+            }
+        }
     }
 
     diagnostics.build()

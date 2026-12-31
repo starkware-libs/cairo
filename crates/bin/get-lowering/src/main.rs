@@ -302,9 +302,10 @@ fn main() -> anyhow::Result<()> {
 
         let Ok(lowered) = db.lowered_body(function_id, LoweringStage::Final) else {
             // Run DiagnosticsReporter only in case of failure.
-            DiagnosticsReporter::default()
-                .with_crates(&main_crate_inputs)
-                .ensure(db)
+            let mut reporter = DiagnosticsReporter::default().with_crates(&main_crate_inputs);
+            reporter.ensure(db).with_context(|| "Failed to compile")?;
+            reporter
+                .ensure_concrete_lowering_diagnostics(db, std::slice::from_ref(&function_id))
                 .with_context(|| "Failed to compile")?;
             anyhow::bail!("Failed to get lowered function.")
         };

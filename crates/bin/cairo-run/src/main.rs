@@ -13,7 +13,9 @@ use cairo_lang_runner::casm_run::format_next_item;
 use cairo_lang_runner::profiling::ProfilingInfoProcessor;
 use cairo_lang_runner::{ProfilingInfoCollectionConfig, SierraCasmRunner, StarknetState};
 use cairo_lang_sierra_generator::db::SierraGenGroup;
-use cairo_lang_sierra_generator::program_generator::SierraProgramWithDebug;
+use cairo_lang_sierra_generator::program_generator::{
+    SierraProgramWithDebug, find_all_free_function_ids,
+};
 use cairo_lang_sierra_generator::replace_ids::{DebugReplacer, SierraIdReplacer};
 use cairo_lang_starknet::contract::{find_contracts, get_contracts_info};
 use clap::Parser;
@@ -72,8 +74,14 @@ fn main() -> anyhow::Result<()> {
     }
 
     let main_crate_ids = CrateInput::into_crate_ids(db, main_crate_inputs);
+    let function_ids = find_all_free_function_ids(db, main_crate_ids.clone())
+        .to_option()
+        .context("Compilation failed without any diagnostics.")?;
+    if reporter.check_concrete_lowering_diagnostics(db, &function_ids) {
+        anyhow::bail!("failed to compile: {}", args.path.display());
+    }
     let SierraProgramWithDebug { program: mut sierra_program, debug_info } = db
-        .get_sierra_program(main_crate_ids.clone())
+        .get_sierra_program_for_functions(function_ids)
         .to_option()
         .context("Compilation failed without any diagnostics.")?
         .clone();

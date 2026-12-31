@@ -96,3 +96,172 @@ End:
   Return(v1)
 
 //! > lowering_diagnostics
+
+//! > ==========================================================================
+
+//! > Test inlining mutually recursive default trait methods.
+
+//! > test_runner_name
+test_function_inlining
+
+//! > cairo_code
+trait A<T> {
+    #[inline(always)]
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    #[inline(always)]
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+impl AFelt of A<felt252> {}
+
+#[target_function]
+fn main() -> felt252 {
+    A::f(1_felt252)
+}
+
+//! > semantic_diagnostics
+
+//! > before
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > after
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > lowering_diagnostics
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:2:5-5:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:7:5-10:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+//! > ==========================================================================
+
+//! > Test inlining default trait method cycle created by impl override.
+
+//! > test_runner_name
+test_function_inlining
+
+//! > cairo_code
+trait A<T> {
+    #[inline(always)]
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    #[inline(always)]
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<felt252>::f(1)
+}
+
+//! > semantic_diagnostics
+
+//! > before
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > after
+<Failed lowering function - run with RUST_LOG=warn (or less) to see diagnostics>
+
+//! > lowering_diagnostics
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:2:5-5:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+error[E3005]: Cannot inline a function that might call itself.
+ --> lib.cairo:11:5-14:5
+      #[inline(always)]
+ _____^
+| ...
+|     }
+|_____^
+
+//! > ==========================================================================
+
+//! > Test inlining mutually recursive default trait methods with impl override.
+
+//! > test_runner_name
+test_function_inlining
+
+//! > cairo_code
+trait A<T> {
+    #[inline(always)]
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    #[inline(always)]
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+impl AFelt of A<felt252> {
+    #[inline(always)]
+    fn g(x: felt252) -> felt252 {
+        x
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    A::f(1_felt252)
+}
+
+//! > semantic_diagnostics
+
+//! > before
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+  (v1: core::felt252) <- test::AFelt::f(v0)
+End:
+  Return(v1)
+
+//! > after
+Parameters:
+blk0 (root):
+Statements:
+  (v0: core::felt252) <- 1
+End:
+  Goto(blk1, {})
+
+blk1:
+Statements:
+End:
+  Goto(blk2, {v0 -> v1})
+
+blk2:
+Statements:
+End:
+  Return(v1)
+
+//! > lowering_diagnostics

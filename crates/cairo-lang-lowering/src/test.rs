@@ -84,8 +84,12 @@ fn test_function_lowering(
             "There should not be any unset flat blocks"
         );
     }
-    let diagnostics = db.module_lowering_diagnostics(test_function.module_id).unwrap_or_default();
-    let formatted_lowering_diagnostics = diagnostics.format(db);
+    let mut diagnostics = DiagnosticsBuilder::from(
+        db.module_lowering_diagnostics(test_function.module_id).unwrap_or_default(),
+    );
+    diagnostics
+        .extend(db.concrete_functions_lowering_diagnostics(std::slice::from_ref(&function_id)));
+    let formatted_lowering_diagnostics = diagnostics.build().format(db);
     let combined_diagnostics = format!("{semantic_diagnostics}\n{formatted_lowering_diagnostics}");
     let error = verify_diagnostics_expectation(args, &combined_diagnostics);
     TestRunnerResult {

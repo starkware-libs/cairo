@@ -8,7 +8,7 @@ use crate::ids::{FunctionId, FunctionLongId, GeneratedFunction, SemanticFunction
 use crate::{BlockEnd, Lowered, MatchArm, Statement};
 
 /// Rewrites a [FunctionId] with a [GenericSubstitution].
-fn concretize_function<'db>(
+pub(crate) fn concretize_function<'db>(
     db: &'db dyn Database,
     substitution: &GenericSubstitution<'db>,
     function: FunctionId<'db>,

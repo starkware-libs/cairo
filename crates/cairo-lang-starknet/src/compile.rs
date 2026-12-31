@@ -23,7 +23,7 @@ use cairo_lang_starknet_classes::contract_class::{
 use cairo_lang_utils::CloneableDatabase;
 use cairo_lang_utils::casts::IntoOrPanic;
 use itertools::{Itertools, chain};
-use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use salsa::Database;
 
 use crate::abi::AbiBuilder;
@@ -119,10 +119,26 @@ pub fn compile_prepared_db<'db>(
     mut compiler_config: CompilerConfig<'_>,
 ) -> Result<Vec<ContractClass>> {
     ensure_diagnostics(db, &mut compiler_config.diagnostics_reporter)?;
-    contracts
-        .par_iter()
-        .map_with(db.dyn_clone(), |db, contract| {
-            compile_contract_with_prepared_and_checked_db(db.as_ref(), contract, &compiler_config)
+    let contracts_with_entry_points = contracts
+        .iter()
+        .map(|contract| Ok((*contract, extract_semantic_entrypoints(db, contract)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let entry_points: Vec<_> = contracts_with_entry_points
+        .iter()
+        .flat_map(|(_, SemanticEntryPoints { external, l1_handler, constructor })| {
+            chain!(external, l1_handler, constructor).map(|f| f.value)
+        })
+        .collect();
+    compiler_config.diagnostics_reporter.ensure_concrete_lowering_diagnostics(db, &entry_points)?;
+    contracts_with_entry_points
+        .into_par_iter()
+        .map_with(db.dyn_clone(), |db, (contract, entry_points)| {
+            compile_contract_with_prepared_and_checked_db(
+                db.as_ref(),
+                contract,
+                entry_points,
+                &compiler_config,
+            )
         })
         .collect()
 }
@@ -135,10 +151,9 @@ pub fn compile_prepared_db<'db>(
 fn compile_contract_with_prepared_and_checked_db<'db>(
     db: &'db dyn CloneableDatabase,
     contract: &ContractDeclaration<'db>,
+    SemanticEntryPoints { external, l1_handler, constructor }: SemanticEntryPoints<'db>,
     compiler_config: &CompilerConfig<'_>,
 ) -> Result<ContractClass> {
-    let SemanticEntryPoints { external, l1_handler, constructor } =
-        extract_semantic_entrypoints(db, contract)?;
     let SierraProgramWithDebug { program: mut sierra_program, debug_info } = db
         .get_sierra_program_for_functions(
             chain!(&external, &l1_handler, &constructor).map(|f| f.value).collect(),

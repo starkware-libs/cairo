@@ -495,6 +495,9 @@ fn scc_may_panic_tracked<'db>(
     let scc_functions = db.lowered_scc(rep, DependencyType::Call, LoweringStage::Monomorphized);
     for function in scc_functions {
         if db.needs_withdraw_gas(function)? {
+            if !function.signature(db, LoweringStage::Monomorphized)?.panicable {
+                db.concrete_function_with_body_lowering_diagnostics(function).check_error_free()?;
+            }
             return Ok(true);
         }
         if db.has_direct_panic(function)? {

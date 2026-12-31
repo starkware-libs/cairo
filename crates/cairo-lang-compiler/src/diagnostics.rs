@@ -8,6 +8,7 @@ use cairo_lang_diagnostics::{
 use cairo_lang_filesystem::db::FilesGroup;
 use cairo_lang_filesystem::ids::{CrateId, CrateInput, FileLongId};
 use cairo_lang_lowering::db::LoweringGroup;
+use cairo_lang_lowering::ids::ConcreteFunctionWithBodyId;
 use cairo_lang_parser::db::ParserGroup;
 use cairo_lang_semantic::db::SemanticGroup;
 use cairo_lang_utils::Intern;
@@ -228,6 +229,46 @@ impl<'a> DiagnosticsReporter<'a> {
             }
         }
         found_diagnostics
+    }
+
+    /// Checks if there are concrete lowering diagnostics reachable from `function_ids` and reports
+    /// them to the provided callback as strings. Returns `true` if diagnostics were found.
+    pub fn check_concrete_lowering_diagnostics<'db>(
+        &mut self,
+        db: &'db dyn Database,
+        function_ids: &[ConcreteFunctionWithBodyId<'db>],
+    ) -> bool {
+        if self.skip_lowering_diagnostics || function_ids.is_empty() {
+            return false;
+        }
+        let group = db.concrete_functions_lowering_diagnostics(function_ids);
+        if group.is_empty() {
+            return false;
+        }
+        let mut file_notes = PluginFileDiagnosticNotes::default();
+        for crate_id in db.crates() {
+            for module_id in db.crate_modules(*crate_id).iter() {
+                if let Ok(data) = module_id.module_data(db) {
+                    file_notes
+                        .extend(data.diagnostics_notes(db).iter().map(|(k, v)| (*k, v.clone())));
+                }
+            }
+        }
+        self.check_diag_group(db, group, self.ignore_all_warnings, &file_notes)
+    }
+
+    /// Checks if there are concrete lowering diagnostics reachable from `function_ids` and reports
+    /// them to the provided callback as strings. Returns `Err` if diagnostics were found.
+    pub fn ensure_concrete_lowering_diagnostics<'db>(
+        &mut self,
+        db: &'db dyn Database,
+        function_ids: &[ConcreteFunctionWithBodyId<'db>],
+    ) -> Result<(), DiagnosticsError> {
+        if self.check_concrete_lowering_diagnostics(db, function_ids) {
+            Err(DiagnosticsError)
+        } else {
+            Ok(())
+        }
     }
 
     /// Checks if a diagnostics group contains any diagnostics and reports them to the provided

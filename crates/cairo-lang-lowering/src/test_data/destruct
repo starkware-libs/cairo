@@ -410,3 +410,523 @@ Statements:
   (v16: core::panics::PanicResult::<((),)>) <- PanicResult::Err(v11)
 End:
   Return(v12, v13, v14, v16)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with Destruct-only type.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+struct D {}
+
+impl DDestruct of Destruct<D> {
+    #[inline(never)]
+    fn destruct(self: D) nopanic {
+        let D { } = self;
+        core::pedersen::pedersen(0, 0);
+    }
+}
+
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<D>::f(D {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::D) <- struct_construct()
+  (v4: core::RangeCheck, v5: core::gas::GasBuiltin, v6: core::pedersen::Pedersen, v7: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<test::D>::f(v0, v1, v2, v3)
+End:
+  Return(v4, v5, v6, v7)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with PanicDestruct-only type.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+struct P {}
+
+impl PPanicDestruct of PanicDestruct<P> {
+    #[inline(never)]
+    fn panic_destruct(self: P, ref panic: Panic) nopanic {
+        let P { } = self;
+        core::pedersen::pedersen(0, 0);
+    }
+}
+
+trait A<T> {
+    fn f(x: T) -> felt252 {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> felt252;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<P>::f(P {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::P) <- struct_construct()
+  (v4: core::RangeCheck, v5: core::gas::GasBuiltin, v6: core::pedersen::Pedersen, v7: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<test::P>::f(v0, v1, v2, v3)
+End:
+  Return(v4, v5, v6, v7)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with compound Destruct type across modules.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: false)
+
+//! > cairo_code
+mod types {
+    pub struct D {}
+
+    pub impl DDestruct of Destruct<D> {
+        #[inline(never)]
+        fn destruct(self: D) nopanic {
+            let D { } = self;
+            core::pedersen::pedersen(0, 0);
+        }
+    }
+}
+
+mod trt {
+    pub trait A<T> {
+        fn f(x: T) -> felt252 {
+            Self::g(x)
+        }
+
+        fn g(x: T) -> felt252;
+    }
+}
+
+use types::D;
+
+impl AGen<T> of trt::A<T> {
+    fn g(x: T) -> felt252 {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> felt252 {
+    AGen::<Option<D>>::f(Some(D {}))
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::RangeCheck, v1: core::gas::GasBuiltin, v2: core::pedersen::Pedersen
+blk0 (root):
+Statements:
+  (v3: test::types::D) <- struct_construct()
+  (v4: core::option::Option::<test::types::D>) <- Option::Some(v3)
+  (v5: core::RangeCheck, v6: core::gas::GasBuiltin, v7: core::pedersen::Pedersen, v8: core::panics::PanicResult::<(core::felt252,)>) <- test::AGen::<core::option::Option::<test::types::D>>::f(v0, v1, v2, v4)
+End:
+  Return(v5, v6, v7, v8)
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with undroppable type reports diagnostic.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+struct S {}
+
+trait A<T> {
+    fn f(x: T) -> S {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> S;
+}
+
+impl AGen<T> of A<T> {
+    fn g(x: T) -> S {
+        Self::f(x)
+    }
+}
+
+#[target_function]
+fn main() -> S {
+    AGen::<S>::f(S {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:4:10
+    fn f(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:4:5-6:5
+      fn f(x: T) -> S {
+ _____^
+|         Self::g(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:12:10
+    fn g(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:12:5-14:5
+      fn g(x: T) -> S {
+ _____^
+|         Self::f(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+//! > lowering_flat
+Parameters:
+
+//! > ==========================================================================
+
+//! > Test concrete cycle of mutual defaults with undroppable type reports diagnostic.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+struct S {}
+
+trait A<T> {
+    fn f(x: T) -> S {
+        Self::g(x)
+    }
+
+    fn g(x: T) -> S {
+        Self::f(x)
+    }
+}
+
+impl AS of A<S> {}
+
+#[target_function]
+fn main() -> S {
+    AS::f(S {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:4:10
+    fn f(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:4:5-6:5
+      fn f(x: T) -> S {
+ _____^
+|         Self::g(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:8:10
+    fn g(x: T) -> S {
+         ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:8:5-10:5
+      fn g(x: T) -> S {
+ _____^
+|         Self::f(x)
+|     }
+|_____^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<S>.
+note: Trait has no implementation in context: Destruct::<S>.
+note: Trait has no implementation in context: PanicDestruct::<S>.
+
+//! > lowering_flat
+Parameters:
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with call-site-only Destruct impl reports diagnostic.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+mod types {
+    pub struct D {}
+}
+
+mod impls {
+    pub impl DDestruct of Destruct<super::types::D> {
+        fn destruct(self: super::types::D) nopanic {
+            let super::types::D { } = self;
+        }
+    }
+}
+
+mod tr {
+    pub trait A<T> {
+        fn f(x: T) -> felt252 {
+            Self::g(x)
+        }
+
+        fn g(x: T) -> felt252;
+    }
+
+    pub impl AGen<T> of A<T> {
+        fn g(x: T) -> felt252 {
+            Self::f(x)
+        }
+    }
+}
+
+use impls::DDestruct;
+
+#[target_function]
+fn main() -> felt252 {
+    tr::AGen::<types::D>::f(types::D {})
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:15:14
+        fn f(x: T) -> felt252 {
+             ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:15:9-17:9
+          fn f(x: T) -> felt252 {
+ _________^
+|             Self::g(x)
+|         }
+|_________^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<crate::types::D>.
+note: Trait has no implementation in context: Destruct::<crate::types::D>.
+note: Trait has no implementation in context: PanicDestruct::<crate::types::D>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:23:14
+        fn g(x: T) -> felt252 {
+             ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:23:9-25:9
+          fn g(x: T) -> felt252 {
+ _________^
+|             Self::f(x)
+|         }
+|_________^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<crate::types::D>.
+note: Trait has no implementation in context: Destruct::<crate::types::D>.
+note: Trait has no implementation in context: PanicDestruct::<crate::types::D>.
+
+//! > lowering_flat
+Parameters:
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with closure capturing generic PanicDestruct type instantiated with Destruct reports diagnostic.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+#[derive(Drop)]
+struct NonCopy {}
+
+struct D {}
+
+impl DDestruct of Destruct<D> {
+    #[inline(never)]
+    fn destruct(self: D) nopanic {
+        let D { } = self;
+    }
+}
+
+fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+    f()
+}
+
+fn z_foo<T, +PanicDestruct<T>>(x: T) {
+    let nc = NonCopy {};
+    a_apply(|| {
+        let _ = nc;
+        z_foo(x);
+    });
+}
+
+#[target_function]
+fn main() {
+    z_foo(D {});
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:13:49
+fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+                                                ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:13:1-15:1
+  fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+ _^
+|     f()
+| }
+|_^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:19:13-22:5
+      a_apply(|| {
+ _____________^
+| ...
+|     });
+|_____^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:19:13
+    a_apply(|| {
+            ^^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D, core::traits::PanicDestructForDestruct::<test::D, test::DDestruct>>::{closure#0}>.
+
+//! > lowering_flat
+Parameters:
+
+//! > ==========================================================================
+
+//! > Test concrete cycle with closure capturing unbounded generic Destruct type reports diagnostic.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+#[derive(Drop)]
+struct NonCopy {}
+
+struct D {}
+
+impl DDestruct of Destruct<D> {
+    #[inline(never)]
+    fn destruct(self: D) nopanic {
+        let D { } = self;
+    }
+}
+
+fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+    f()
+}
+
+fn z_foo<T>(x: T) {
+    let nc = NonCopy {};
+    a_apply(|| {
+        let _ = nc;
+        z_foo(x);
+    });
+}
+
+#[target_function]
+fn main() {
+    z_foo(D {});
+}
+
+//! > semantic_diagnostics
+
+//! > lowering_diagnostics
+error[E3002]: Variable not dropped.
+ --> lib.cairo:13:49
+fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+                                                ^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:13:1-15:1
+  fn a_apply<F, impl I: core::ops::FnOnce<F, ()>>(f: F) -> I::Output {
+ _^
+|     f()
+| }
+|_^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D>::{closure#0}>.
+
+error[E3002]: Variable not dropped.
+ --> lib.cairo:19:13-22:5
+      a_apply(|| {
+ _____________^
+| ...
+|     });
+|_____^
+note: the variable needs to be dropped due to the potential panic here:
+  --> lib.cairo:19:13
+    a_apply(|| {
+            ^^
+note: this error originates in auto-generated withdraw_gas logic.
+note: Trait has no implementation in context: Drop::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: Destruct::<test::z_foo::<test::D>::{closure#0}>.
+note: Trait has no implementation in context: PanicDestruct::<test::z_foo::<test::D>::{closure#0}>.
+
+//! > lowering_flat
+Parameters:

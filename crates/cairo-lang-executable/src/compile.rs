@@ -136,7 +136,11 @@ pub fn compile_executable_in_prepared_db<'db>(
     let executables = find_executable_functions(db, main_crate_ids, executable_path);
 
     match executables.iter().exactly_one() {
-        Ok(executable) => compile_executable_function_in_prepared_db(db, *executable, config),
+        Ok(executable) => {
+            diagnostics_reporter
+                .ensure_concrete_lowering_diagnostics(db, std::slice::from_ref(executable))?;
+            compile_executable_function_in_prepared_db(db, *executable, config)
+        }
         Err(_) if executables.is_empty() => {
             anyhow::bail!("Requested `#[executable]` not found.");
         }
@@ -196,8 +200,9 @@ pub fn originating_function_path<'db>(
 
 /// Runs the executable compiler on the specified function in a prepared database.
 ///
-/// Diagnostics are expected to have been checked by the caller (for example via
-/// [`compile_executable_in_prepared_db`]).
+/// Diagnostics (including concrete lowering diagnostics via
+/// [`DiagnosticsReporter::ensure_concrete_lowering_diagnostics`]) are expected to have been
+/// checked by the caller (for example via [`compile_executable_in_prepared_db`]).
 ///
 /// # Arguments
 /// * `db` - Preloaded compilation database.

@@ -87,3 +87,23 @@ fn can_collect_executables_from_macro_generated_modules() {
     let f_ids = executables.get("some").unwrap();
     assert_eq!(f_ids.len(), 1);
 }
+
+#[test]
+fn ignores_uncompiled_polymorphic_recursion_when_compiling_executables() {
+    let content = indoc! {r#"
+        fn blowup<T, +Drop<T>, +Copy<T>>(x: T) { blowup((x, x)); }
+        fn unused() { blowup(1_felt252); }
+
+        #[some]
+        fn entry() -> felt252 { 1 }
+    "#};
+    let mut suite = PluginSuite::default();
+    suite.add_plugin::<MockExecutablePlugin>();
+    let db =
+        RootDatabase::builder().detect_corelib().with_default_plugin_suite(suite).build().unwrap();
+    let crate_id = setup_test_crate(&db, content);
+    let config = CompilerConfig { replace_ids: true, ..CompilerConfig::default() };
+    let artifact = compile_prepared_db_program_artifact(&db, vec![crate_id], config).unwrap();
+    assert_eq!(artifact.program.funcs.len(), 1);
+    assert_eq!(artifact.program.funcs[0].id.debug_name, Some(SmolStr::new("test::entry")));
+}
