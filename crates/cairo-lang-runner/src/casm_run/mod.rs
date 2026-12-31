@@ -92,7 +92,7 @@ type L2ToL1Message = (Felt252, Vec<Felt252>);
 #[derive(Clone, Default)]
 pub struct StarknetState {
     /// The values of addresses in the simulated storage per contract.
-    storage: UnorderedHashMap<Felt252, UnorderedHashMap<Felt252, Felt252>>,
+    storage: SimulatedStorage,
     /// A mapping from contract address to class hash.
     deployed_contracts: UnorderedHashMap<Felt252, Felt252>,
     /// A mapping from contract address to logs.
@@ -185,6 +185,51 @@ macro_rules! fail_syscall {
         $existing.push(Felt252::from_bytes_be_slice($reason));
         return Ok(SyscallResult::Failure($existing))
     };
+}
+
+/// The simulated storage of contracts.
+#[derive(Clone, Default)]
+struct SimulatedStorage {
+    /// The values of the addresses, per contract.
+    contracts: UnorderedHashMap<Felt252, UnorderedHashMap<Felt252, Felt252>>,
+}
+
+impl SimulatedStorage {
+    /// Writes `value` to an address of the storage of `contract`.
+    fn write(
+        &mut self,
+        contract: Felt252,
+        addr_domain: Felt252,
+        addr: Felt252,
+        value: Felt252,
+    ) -> Result<SyscallResult, HintError> {
+        if !addr_domain.is_zero() {
+            // Only address_domain 0 is currently supported.
+            fail_syscall!(b"Unsupported address domain");
+        }
+        self.contracts.entry(contract).or_default().insert(addr, value);
+        Ok(SyscallResult::Success(vec![]))
+    }
+
+    /// Reads an address of the storage of `contract`, which holds zero if it was never written.
+    fn read(
+        &self,
+        contract: Felt252,
+        addr_domain: Felt252,
+        addr: Felt252,
+    ) -> Result<SyscallResult, HintError> {
+        if !addr_domain.is_zero() {
+            // Only address_domain 0 is currently supported.
+            fail_syscall!(b"Unsupported address domain");
+        }
+        let value = self
+            .contracts
+            .get(&contract)
+            .and_then(|contract_storage| contract_storage.get(&addr))
+            .cloned()
+            .unwrap_or_else(|| Felt252::from(0));
+        Ok(SyscallResult::Success(vec![value.into()]))
+    }
 }
 
 /// Gas costs for syscalls.
@@ -543,13 +588,8 @@ impl CairoHintProcessor<'_> {
         value: Felt252,
     ) -> Result<SyscallResult, HintError> {
         deduct_gas!(gas_counter, STORAGE_WRITE);
-        if !addr_domain.is_zero() {
-            // Only address_domain 0 is currently supported.
-            fail_syscall!(b"Unsupported address domain");
-        }
         let contract = self.starknet_state.exec_info.call_info.contract_address;
-        self.starknet_state.storage.entry(contract).or_default().insert(addr, value);
-        Ok(SyscallResult::Success(vec![]))
+        self.starknet_state.storage.write(contract, addr_domain, addr, value)
     }
 
     /// Executes the `storage_read_syscall` syscall.
@@ -560,18 +600,8 @@ impl CairoHintProcessor<'_> {
         addr: Felt252,
     ) -> Result<SyscallResult, HintError> {
         deduct_gas!(gas_counter, STORAGE_READ);
-        if !addr_domain.is_zero() {
-            // Only address_domain 0 is currently supported.
-            fail_syscall!(b"Unsupported address domain");
-        }
-        let value = self
-            .starknet_state
-            .storage
-            .get(&self.starknet_state.exec_info.call_info.contract_address)
-            .and_then(|contract_storage| contract_storage.get(&addr))
-            .cloned()
-            .unwrap_or_else(|| Felt252::from(0));
-        Ok(SyscallResult::Success(vec![value.into()]))
+        let contract = self.starknet_state.exec_info.call_info.contract_address;
+        self.starknet_state.storage.read(contract, addr_domain, addr)
     }
 
     /// Executes the `get_block_hash_syscall` syscall.
