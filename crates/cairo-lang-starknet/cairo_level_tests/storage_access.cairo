@@ -366,6 +366,31 @@ fn test_wrapped_map_access() {
     assert_eq!(map.entry(23).read(), 42);
 }
 
+// A type with its own `entry`, which doubles the key.
+#[phantom]
+struct Doubled {}
+
+impl DoubledEntry of StoragePathEntry<StoragePath<Mutable<Doubled>>> {
+    type Key = felt252;
+    type Value = Mutable<felt252>;
+    fn entry(self: StoragePath<Mutable<Doubled>>, key: felt252) -> StoragePath<Mutable<felt252>> {
+        let map: StoragePath<Mutable<Map<felt252, felt252>>> = self.into();
+        map.entry(key * 2)
+    }
+}
+
+#[test]
+fn test_wrapped_custom_entry() {
+    let doubled = WrappedPath::<
+        Mutable<Doubled>,
+    > { base: StorageBase { __base_address__: selector!("doubled") } };
+    doubled.entry(3).write(5);
+    let map = StorageBase::<
+        Mutable<Map<felt252, felt252>>,
+    > { __base_address__: selector!("doubled") };
+    assert_eq!(map.entry(6).read(), 5);
+}
+
 #[test]
 fn test_wrapped_pointer_access() {
     let value = WrappedPath::<
