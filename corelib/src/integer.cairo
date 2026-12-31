@@ -1724,7 +1724,7 @@ mod signed_int_impls {
         }
 
         fn mul(lhs: i8, rhs: i8) -> SignedIntegerResult<i8> {
-            mul_via_i128(lhs, rhs)
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1738,7 +1738,7 @@ mod signed_int_impls {
         }
 
         fn mul(lhs: i16, rhs: i16) -> SignedIntegerResult<i16> {
-            mul_via_i128(lhs, rhs)
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1752,7 +1752,7 @@ mod signed_int_impls {
         }
 
         fn mul(lhs: i32, rhs: i32) -> SignedIntegerResult<i32> {
-            mul_via_i128(lhs, rhs)
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1766,7 +1766,7 @@ mod signed_int_impls {
         }
 
         fn mul(lhs: i64, rhs: i64) -> SignedIntegerResult<i64> {
-            mul_via_i128(lhs, rhs)
+            mul_via_wide_mul(lhs, rhs)
         }
     }
 
@@ -1817,26 +1817,35 @@ mod signed_int_impls {
         }
     }
 
-    /// Multiplies signed integers whose exact product fits in `i128` (i.e. up to `i64`), wrapping
-    /// an out-of-range product to the range of `T`.
-    fn mul_via_i128<
-        T, +Into<T, i128>, +TryInto<i128, T>, impl B: crate::num::traits::Bounded<T>, +Drop<T>,
+    /// Multiplies signed integers up to `i64` using `WideMul`, wrapping an out-of-range product to
+    /// the range of `T`.
+    fn mul_via_wide_mul<
+        T,
+        impl M: crate::num::traits::WideMul<T, T>,
+        +Into<M::Target, i128>,
+        +Into<T, felt252>,
+        +TryInto<felt252, T>,
+        +TryInto<i128, T>,
+        impl B: crate::num::traits::Bounded<T>,
+        +Drop<T>,
     >(
         lhs: T, rhs: T,
     ) -> SignedIntegerResult<T> {
-        let lhs: i128 = lhs.into();
-        let rhs: i128 = rhs.into();
-        // Cannot overflow, as `|lhs * rhs| <= 2**126`.
-        let product = lhs * rhs;
+        let product: i128 = M::wide_mul(lhs, rhs).into();
         if let Some(result) = product.try_into() {
             return SignedIntegerResult::InRange(result);
         }
-        let min: i128 = B::MIN.into();
-        let max: i128 = B::MAX.into();
-        let modulus = max - min + 1;
-        let wrapped = ((product - min) % modulus + modulus) % modulus + min;
-        // In range by construction.
-        let wrapped = wrapped.try_into().unwrap();
+        let min: felt252 = B::MIN.into();
+        let max: felt252 = B::MAX.into();
+        let modulus: u128 = (max - min + 1).try_into().unwrap();
+        let product_felt: felt252 = product.into();
+        // Adding `2**127`, a multiple of `modulus`, makes the value non-negative.
+        let shifted: u128 = (product_felt - min + 0x80000000000000000000000000000000)
+            .try_into()
+            .unwrap();
+        let (_, rem) = DivRem::div_rem(shifted, modulus.try_into().unwrap());
+        let rem: felt252 = rem.into();
+        let wrapped = (rem + min).try_into().unwrap();
         if product < 0 {
             SignedIntegerResult::Underflow(wrapped)
         } else {

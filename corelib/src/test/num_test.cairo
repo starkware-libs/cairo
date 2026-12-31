@@ -130,23 +130,41 @@ fn test_overflowing_mul_unsigned_integers() {
 #[test]
 fn test_overflowing_mul_signed_integers() {
     assert!((-2_i8).overflowing_mul(3) == (-6, false));
+    assert!((-0x40_i8).overflowing_mul(2) == (Bounded::<i8>::MIN, false));
+    assert!(Bounded::<i8>::MIN.overflowing_mul(1) == (Bounded::<i8>::MIN, false));
     assert!(Bounded::<i8>::MAX.overflowing_mul(2) == (-2, true));
+    assert!(Bounded::<i8>::MAX.overflowing_mul(-3) == (Bounded::<i8>::MIN + 3, true));
     assert!(Bounded::<i8>::MIN.overflowing_mul(2) == (0, true));
     assert!(Bounded::<i8>::MIN.overflowing_mul(-1) == (Bounded::<i8>::MIN, true));
     assert!((-2_i16).overflowing_mul(3) == (-6, false));
+    assert!((-0x4000_i16).overflowing_mul(2) == (Bounded::<i16>::MIN, false));
+    assert!(Bounded::<i16>::MIN.overflowing_mul(1) == (Bounded::<i16>::MIN, false));
     assert!(Bounded::<i16>::MAX.overflowing_mul(2) == (-2, true));
+    assert!(Bounded::<i16>::MAX.overflowing_mul(-3) == (Bounded::<i16>::MIN + 3, true));
     assert!(Bounded::<i16>::MIN.overflowing_mul(2) == (0, true));
     assert!(Bounded::<i16>::MIN.overflowing_mul(-1) == (Bounded::<i16>::MIN, true));
     assert!((-2_i32).overflowing_mul(3) == (-6, false));
+    assert!((-0x40000000_i32).overflowing_mul(2) == (Bounded::<i32>::MIN, false));
+    assert!(Bounded::<i32>::MIN.overflowing_mul(1) == (Bounded::<i32>::MIN, false));
     assert!(Bounded::<i32>::MAX.overflowing_mul(2) == (-2, true));
+    assert!(Bounded::<i32>::MAX.overflowing_mul(-3) == (Bounded::<i32>::MIN + 3, true));
     assert!(Bounded::<i32>::MIN.overflowing_mul(2) == (0, true));
     assert!(Bounded::<i32>::MIN.overflowing_mul(-1) == (Bounded::<i32>::MIN, true));
     assert!((-2_i64).overflowing_mul(3) == (-6, false));
+    assert!((-0x4000000000000000_i64).overflowing_mul(2) == (Bounded::<i64>::MIN, false));
+    assert!(Bounded::<i64>::MIN.overflowing_mul(1) == (Bounded::<i64>::MIN, false));
     assert!(Bounded::<i64>::MAX.overflowing_mul(2) == (-2, true));
+    assert!(Bounded::<i64>::MAX.overflowing_mul(-3) == (Bounded::<i64>::MIN + 3, true));
     assert!(Bounded::<i64>::MIN.overflowing_mul(2) == (0, true));
     assert!(Bounded::<i64>::MIN.overflowing_mul(-1) == (Bounded::<i64>::MIN, true));
     assert!((-2_i128).overflowing_mul(3) == (-6, false));
+    assert!(
+        (-0x40000000000000000000000000000000_i128)
+            .overflowing_mul(2) == (Bounded::<i128>::MIN, false)
+    );
+    assert!(Bounded::<i128>::MIN.overflowing_mul(1) == (Bounded::<i128>::MIN, false));
     assert!(Bounded::<i128>::MAX.overflowing_mul(2) == (-2, true));
+    assert!(Bounded::<i128>::MAX.overflowing_mul(-3) == (Bounded::<i128>::MIN + 3, true));
     assert!(Bounded::<i128>::MIN.overflowing_mul(2) == (0, true));
     assert!(Bounded::<i128>::MIN.overflowing_mul(-1) == (Bounded::<i128>::MIN, true));
 }
@@ -260,23 +278,38 @@ fn test_wrapping_mul_unsigned_integers() {
 #[test]
 fn test_wrapping_mul_signed_integers() {
     assert!((-2_i8).wrapping_mul(3) == -6);
+    assert!((-0x40_i8).wrapping_mul(2) == Bounded::<i8>::MIN);
+    assert!(Bounded::<i8>::MIN.wrapping_mul(1) == Bounded::<i8>::MIN);
     assert!(Bounded::<i8>::MAX.wrapping_mul(2) == -2);
+    assert!(Bounded::<i8>::MAX.wrapping_mul(-3) == Bounded::<i8>::MIN + 3);
     assert!(Bounded::<i8>::MIN.wrapping_mul(2) == 0);
     assert!(Bounded::<i8>::MIN.wrapping_mul(-1) == Bounded::<i8>::MIN);
     assert!((-2_i16).wrapping_mul(3) == -6);
+    assert!((-0x4000_i16).wrapping_mul(2) == Bounded::<i16>::MIN);
+    assert!(Bounded::<i16>::MIN.wrapping_mul(1) == Bounded::<i16>::MIN);
     assert!(Bounded::<i16>::MAX.wrapping_mul(2) == -2);
+    assert!(Bounded::<i16>::MAX.wrapping_mul(-3) == Bounded::<i16>::MIN + 3);
     assert!(Bounded::<i16>::MIN.wrapping_mul(2) == 0);
     assert!(Bounded::<i16>::MIN.wrapping_mul(-1) == Bounded::<i16>::MIN);
     assert!((-2_i32).wrapping_mul(3) == -6);
+    assert!((-0x40000000_i32).wrapping_mul(2) == Bounded::<i32>::MIN);
+    assert!(Bounded::<i32>::MIN.wrapping_mul(1) == Bounded::<i32>::MIN);
     assert!(Bounded::<i32>::MAX.wrapping_mul(2) == -2);
+    assert!(Bounded::<i32>::MAX.wrapping_mul(-3) == Bounded::<i32>::MIN + 3);
     assert!(Bounded::<i32>::MIN.wrapping_mul(2) == 0);
     assert!(Bounded::<i32>::MIN.wrapping_mul(-1) == Bounded::<i32>::MIN);
     assert!((-2_i64).wrapping_mul(3) == -6);
+    assert!((-0x4000000000000000_i64).wrapping_mul(2) == Bounded::<i64>::MIN);
+    assert!(Bounded::<i64>::MIN.wrapping_mul(1) == Bounded::<i64>::MIN);
     assert!(Bounded::<i64>::MAX.wrapping_mul(2) == -2);
+    assert!(Bounded::<i64>::MAX.wrapping_mul(-3) == Bounded::<i64>::MIN + 3);
     assert!(Bounded::<i64>::MIN.wrapping_mul(2) == 0);
     assert!(Bounded::<i64>::MIN.wrapping_mul(-1) == Bounded::<i64>::MIN);
     assert!((-2_i128).wrapping_mul(3) == -6);
+    assert!((-0x40000000000000000000000000000000_i128).wrapping_mul(2) == Bounded::<i128>::MIN);
+    assert!(Bounded::<i128>::MIN.wrapping_mul(1) == Bounded::<i128>::MIN);
     assert!(Bounded::<i128>::MAX.wrapping_mul(2) == -2);
+    assert!(Bounded::<i128>::MAX.wrapping_mul(-3) == Bounded::<i128>::MIN + 3);
     assert!(Bounded::<i128>::MIN.wrapping_mul(2) == 0);
     assert!(Bounded::<i128>::MIN.wrapping_mul(-1) == Bounded::<i128>::MIN);
 }
@@ -388,24 +421,41 @@ fn test_checked_mul_unsigned_integers() {
 
 #[test]
 fn test_checked_mul_signed_integers() {
-    assert!((-2_i8).checked_mul(3) == Some(-6));
+    assert_eq!((-2_i8).checked_mul(3), Some(-6));
+    assert_eq!((-0x40_i8).checked_mul(2), Some(Bounded::<i8>::MIN));
+    assert_eq!(Bounded::<i8>::MIN.checked_mul(1), Some(Bounded::<i8>::MIN));
     assert!(Bounded::<i8>::MAX.checked_mul(2).is_none());
+    assert!(Bounded::<i8>::MAX.checked_mul(-3).is_none());
     assert!(Bounded::<i8>::MIN.checked_mul(2).is_none());
     assert!(Bounded::<i8>::MIN.checked_mul(-1).is_none());
-    assert!((-2_i16).checked_mul(3) == Some(-6));
+    assert_eq!((-2_i16).checked_mul(3), Some(-6));
+    assert_eq!((-0x4000_i16).checked_mul(2), Some(Bounded::<i16>::MIN));
+    assert_eq!(Bounded::<i16>::MIN.checked_mul(1), Some(Bounded::<i16>::MIN));
     assert!(Bounded::<i16>::MAX.checked_mul(2).is_none());
+    assert!(Bounded::<i16>::MAX.checked_mul(-3).is_none());
     assert!(Bounded::<i16>::MIN.checked_mul(2).is_none());
     assert!(Bounded::<i16>::MIN.checked_mul(-1).is_none());
-    assert!((-2_i32).checked_mul(3) == Some(-6));
+    assert_eq!((-2_i32).checked_mul(3), Some(-6));
+    assert_eq!((-0x40000000_i32).checked_mul(2), Some(Bounded::<i32>::MIN));
+    assert_eq!(Bounded::<i32>::MIN.checked_mul(1), Some(Bounded::<i32>::MIN));
     assert!(Bounded::<i32>::MAX.checked_mul(2).is_none());
+    assert!(Bounded::<i32>::MAX.checked_mul(-3).is_none());
     assert!(Bounded::<i32>::MIN.checked_mul(2).is_none());
     assert!(Bounded::<i32>::MIN.checked_mul(-1).is_none());
-    assert!((-2_i64).checked_mul(3) == Some(-6));
+    assert_eq!((-2_i64).checked_mul(3), Some(-6));
+    assert_eq!((-0x4000000000000000_i64).checked_mul(2), Some(Bounded::<i64>::MIN));
+    assert_eq!(Bounded::<i64>::MIN.checked_mul(1), Some(Bounded::<i64>::MIN));
     assert!(Bounded::<i64>::MAX.checked_mul(2).is_none());
+    assert!(Bounded::<i64>::MAX.checked_mul(-3).is_none());
     assert!(Bounded::<i64>::MIN.checked_mul(2).is_none());
     assert!(Bounded::<i64>::MIN.checked_mul(-1).is_none());
-    assert!((-2_i128).checked_mul(3) == Some(-6));
+    assert_eq!((-2_i128).checked_mul(3), Some(-6));
+    assert_eq!(
+        (-0x40000000000000000000000000000000_i128).checked_mul(2), Some(Bounded::<i128>::MIN)
+    );
+    assert_eq!(Bounded::<i128>::MIN.checked_mul(1), Some(Bounded::<i128>::MIN));
     assert!(Bounded::<i128>::MAX.checked_mul(2).is_none());
+    assert!(Bounded::<i128>::MAX.checked_mul(-3).is_none());
     assert!(Bounded::<i128>::MIN.checked_mul(2).is_none());
     assert!(Bounded::<i128>::MIN.checked_mul(-1).is_none());
 }
@@ -516,26 +566,41 @@ fn test_saturating_mul_unsigned_integers() {
 
 #[test]
 fn test_saturating_mul_signed_integers() {
-    assert!((-2_i8).saturating_mul(3) == -6);
-    assert!(Bounded::<i8>::MAX.saturating_mul(2) == Bounded::<i8>::MAX);
-    assert!(Bounded::<i8>::MIN.saturating_mul(2) == Bounded::<i8>::MIN);
-    assert!(Bounded::<i8>::MIN.saturating_mul(-1) == Bounded::<i8>::MAX);
-    assert!((-2_i16).saturating_mul(3) == -6);
-    assert!(Bounded::<i16>::MAX.saturating_mul(2) == Bounded::<i16>::MAX);
-    assert!(Bounded::<i16>::MIN.saturating_mul(2) == Bounded::<i16>::MIN);
-    assert!(Bounded::<i16>::MIN.saturating_mul(-1) == Bounded::<i16>::MAX);
-    assert!((-2_i32).saturating_mul(3) == -6);
-    assert!(Bounded::<i32>::MAX.saturating_mul(2) == Bounded::<i32>::MAX);
-    assert!(Bounded::<i32>::MIN.saturating_mul(2) == Bounded::<i32>::MIN);
-    assert!(Bounded::<i32>::MIN.saturating_mul(-1) == Bounded::<i32>::MAX);
-    assert!((-2_i64).saturating_mul(3) == -6);
-    assert!(Bounded::<i64>::MAX.saturating_mul(2) == Bounded::<i64>::MAX);
-    assert!(Bounded::<i64>::MIN.saturating_mul(2) == Bounded::<i64>::MIN);
-    assert!(Bounded::<i64>::MIN.saturating_mul(-1) == Bounded::<i64>::MAX);
-    assert!((-2_i128).saturating_mul(3) == -6);
-    assert!(Bounded::<i128>::MAX.saturating_mul(2) == Bounded::<i128>::MAX);
-    assert!(Bounded::<i128>::MIN.saturating_mul(2) == Bounded::<i128>::MIN);
-    assert!(Bounded::<i128>::MIN.saturating_mul(-1) == Bounded::<i128>::MAX);
+    assert_eq!((-2_i8).saturating_mul(3), -6);
+    assert_eq!((-0x40_i8).saturating_mul(2), Bounded::<i8>::MIN);
+    assert_eq!(Bounded::<i8>::MIN.saturating_mul(1), Bounded::<i8>::MIN);
+    assert_eq!(Bounded::<i8>::MAX.saturating_mul(2), Bounded::<i8>::MAX);
+    assert_eq!(Bounded::<i8>::MAX.saturating_mul(-3), Bounded::<i8>::MIN);
+    assert_eq!(Bounded::<i8>::MIN.saturating_mul(2), Bounded::<i8>::MIN);
+    assert_eq!(Bounded::<i8>::MIN.saturating_mul(-1), Bounded::<i8>::MAX);
+    assert_eq!((-2_i16).saturating_mul(3), -6);
+    assert_eq!((-0x4000_i16).saturating_mul(2), Bounded::<i16>::MIN);
+    assert_eq!(Bounded::<i16>::MIN.saturating_mul(1), Bounded::<i16>::MIN);
+    assert_eq!(Bounded::<i16>::MAX.saturating_mul(2), Bounded::<i16>::MAX);
+    assert_eq!(Bounded::<i16>::MAX.saturating_mul(-3), Bounded::<i16>::MIN);
+    assert_eq!(Bounded::<i16>::MIN.saturating_mul(2), Bounded::<i16>::MIN);
+    assert_eq!(Bounded::<i16>::MIN.saturating_mul(-1), Bounded::<i16>::MAX);
+    assert_eq!((-2_i32).saturating_mul(3), -6);
+    assert_eq!((-0x40000000_i32).saturating_mul(2), Bounded::<i32>::MIN);
+    assert_eq!(Bounded::<i32>::MIN.saturating_mul(1), Bounded::<i32>::MIN);
+    assert_eq!(Bounded::<i32>::MAX.saturating_mul(2), Bounded::<i32>::MAX);
+    assert_eq!(Bounded::<i32>::MAX.saturating_mul(-3), Bounded::<i32>::MIN);
+    assert_eq!(Bounded::<i32>::MIN.saturating_mul(2), Bounded::<i32>::MIN);
+    assert_eq!(Bounded::<i32>::MIN.saturating_mul(-1), Bounded::<i32>::MAX);
+    assert_eq!((-2_i64).saturating_mul(3), -6);
+    assert_eq!((-0x4000000000000000_i64).saturating_mul(2), Bounded::<i64>::MIN);
+    assert_eq!(Bounded::<i64>::MIN.saturating_mul(1), Bounded::<i64>::MIN);
+    assert_eq!(Bounded::<i64>::MAX.saturating_mul(2), Bounded::<i64>::MAX);
+    assert_eq!(Bounded::<i64>::MAX.saturating_mul(-3), Bounded::<i64>::MIN);
+    assert_eq!(Bounded::<i64>::MIN.saturating_mul(2), Bounded::<i64>::MIN);
+    assert_eq!(Bounded::<i64>::MIN.saturating_mul(-1), Bounded::<i64>::MAX);
+    assert_eq!((-2_i128).saturating_mul(3), -6);
+    assert_eq!((-0x40000000000000000000000000000000_i128).saturating_mul(2), Bounded::<i128>::MIN);
+    assert_eq!(Bounded::<i128>::MIN.saturating_mul(1), Bounded::<i128>::MIN);
+    assert_eq!(Bounded::<i128>::MAX.saturating_mul(2), Bounded::<i128>::MAX);
+    assert_eq!(Bounded::<i128>::MAX.saturating_mul(-3), Bounded::<i128>::MIN);
+    assert_eq!(Bounded::<i128>::MIN.saturating_mul(2), Bounded::<i128>::MIN);
+    assert_eq!(Bounded::<i128>::MIN.saturating_mul(-1), Bounded::<i128>::MAX);
 }
 
 #[test]
