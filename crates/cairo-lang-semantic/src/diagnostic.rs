@@ -4,9 +4,9 @@ use std::ops::{Deref, DerefMut};
 use cairo_lang_debug::DebugWithDb;
 use cairo_lang_defs::diagnostic_utils::StableLocation;
 use cairo_lang_defs::ids::{
-    EnumId, FunctionTitleId, GenericKind, ImplDefId, ImplFunctionId, ModuleId, ModuleItemId,
-    NamedLanguageElementId, StructId, TopLevelLanguageElementId, TraitFunctionId, TraitId,
-    TraitImplId, TraitItemId, UseId,
+    EnumId, FunctionTitleId, GenericKind, GenericTypeId, ImplDefId, ImplFunctionId, ModuleId,
+    ModuleItemId, NamedLanguageElementId, StructId, TopLevelLanguageElementId, TraitFunctionId,
+    TraitId, TraitImplId, TraitItemId, UseId,
 };
 use cairo_lang_defs::plugin::PluginDiagnostic;
 use cairo_lang_diagnostics::{
@@ -485,6 +485,13 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
                 format!(
                     r#"Recursive type "{}" has infinite size."#,
                     ty.contextualized_path(db, self.context_module)
+                )
+            }
+            SemanticDiagnosticKind::InfinitelyExpandingType(generic_type) => {
+                format!(
+                    "Recursive type \"{}\" contains ever-growing instantiations of itself, so it \
+                     can never be instantiated.",
+                    generic_type.contextualized_path(db, self.context_module)
                 )
             }
             SemanticDiagnosticKind::ArrayOfZeroSizedElements(ty) => {
@@ -1374,6 +1381,7 @@ impl<'db> DiagnosticEntry<'db> for SemanticDiagnostic<'db> {
             SemanticDiagnosticKind::StructMemberRedefinition { .. } => error_code!(E2050),
             SemanticDiagnosticKind::EnumVariantRedefinition { .. } => error_code!(E2051),
             SemanticDiagnosticKind::InfiniteSizeType(..) => error_code!(E2052),
+            SemanticDiagnosticKind::InfinitelyExpandingType(..) => error_code!(E2205),
             SemanticDiagnosticKind::ArrayOfZeroSizedElements(..) => error_code!(E2053),
             SemanticDiagnosticKind::CircuitInputIndicesNotContiguous { .. } => {
                 error_code!(E2204)
@@ -1704,6 +1712,7 @@ pub enum SemanticDiagnosticKind<'db> {
         variant_name: SmolStrId<'db>,
     },
     InfiniteSizeType(semantic::TypeId<'db>),
+    InfinitelyExpandingType(GenericTypeId<'db>),
     ArrayOfZeroSizedElements(semantic::TypeId<'db>),
     CircuitInputIndicesNotContiguous {
         expected: usize,

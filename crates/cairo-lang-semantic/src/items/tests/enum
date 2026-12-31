@@ -35,6 +35,32 @@ error[E2052]: Recursive type "A" has infinite size.
 
 //! > ==========================================================================
 
+//! > Test an enum containing ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_diagnostics(expect_diagnostics: true)
+
+//! > cairo_code
+enum Tree<T> {
+    Leaf: T,
+    Node: Array<Tree<Option<T>>>,
+}
+
+fn foo(tree: Tree<felt252>) -> felt252 {
+    match tree {
+        Tree::Leaf(value) => value,
+        Tree::Node(_) => 0,
+    }
+}
+
+//! > expected_diagnostics
+error[E2205]: Recursive type "Tree" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    Node: Array<Tree<Option<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > ==========================================================================
+
 //! > Test phantom recursive enum.
 
 //! > test_runner_name

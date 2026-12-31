@@ -129,7 +129,10 @@ pub fn create_node_for_patterns<'db>(
     // In such a case, the optimization below would have invoked the callback with an empty filter.
     if patterns.is_empty()
         && let TypeLongId::Concrete(ConcreteTypeId::Enum(concrete_enum_id)) = long_ty
-        && ctx.db.concrete_enum_variants(concrete_enum_id).unwrap().is_empty()
+        && ctx
+            .db
+            .concrete_enum_variants(concrete_enum_id)
+            .map_or(true, |variants| variants.is_empty())
     {
         return create_node_for_enum(params, input_var, concrete_enum_id, wrapping_info);
     }
@@ -193,7 +196,10 @@ fn create_node_for_enum<'db>(
     wrapping_info: PatternWrappingInfo,
 ) -> NodeId {
     let CreateNodeParams { ctx, graph, patterns, build_node_callback, location } = params;
-    let concrete_variants = ctx.db.concrete_enum_variants(concrete_enum_id).unwrap();
+    let concrete_variants = match ctx.db.concrete_enum_variants(concrete_enum_id) {
+        Ok(variants) => variants,
+        Err(diag_added) => return graph.add_node(FlowControlNode::Missing(diag_added)),
+    };
 
     // Maps variant index to the [VariantInfo].
     let mut variants = vec![VariantInfo::default(); concrete_variants.len()];

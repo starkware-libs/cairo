@@ -79,3 +79,128 @@ blk1:
 Statements:
 End:
   Return(v1)
+
+//! > ==========================================================================
+
+//! > Match on an enum with ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+enum Tree<T> {
+    Leaf: T,
+    Node: Array<Tree<Option<T>>>,
+}
+#[target_function]
+fn foo(tree: Tree<felt252>) -> felt252 {
+    match tree {
+        Tree::Leaf(value) => value,
+        Tree::Node(_) => 0,
+    }
+}
+
+//! > semantic_diagnostics
+error[E2205]: Recursive type "Tree" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    Node: Array<Tree<Option<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: test::Tree::<core::felt252>
+
+//! > ==========================================================================
+
+//! > If-let and while-let on an enum with ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+enum Tree<T> {
+    Leaf: T,
+    Node: Array<Tree<Option<T>>>,
+}
+#[target_function]
+fn foo(tree: Option<Tree<felt252>>, other: Tree<felt252>) -> felt252 {
+    while let Tree::Node(_) = other {
+        break;
+    }
+    if let Some(Tree::Leaf(value)) = tree {
+        value
+    } else {
+        0
+    }
+}
+
+//! > semantic_diagnostics
+error[E2205]: Recursive type "Tree" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    Node: Array<Tree<Option<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: core::option::Option::<test::Tree::<core::felt252>>, v1: test::Tree::<core::felt252>
+
+//! > ==========================================================================
+
+//! > Let-else on an enum with ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+enum Tree<T> {
+    Leaf: T,
+    Node: Array<Tree<Option<T>>>,
+}
+#[target_function]
+fn foo(tree: Tree<felt252>) -> felt252 {
+    let Tree::Leaf(value) = tree else {
+        return 0;
+    };
+    value
+}
+
+//! > semantic_diagnostics
+error[E2205]: Recursive type "Tree" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    Node: Array<Tree<Option<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: test::Tree::<core::felt252>
+
+//! > ==========================================================================
+
+//! > Match without arms on an enum with ever-growing instantiations of itself.
+
+//! > test_runner_name
+test_function_lowering(expect_diagnostics: true)
+
+//! > cairo_code
+enum Tree<T> {
+    Leaf: T,
+    Node: Array<Tree<Option<T>>>,
+}
+#[target_function]
+fn foo(tree: Tree<felt252>) -> felt252 {
+    match tree {}
+}
+
+//! > semantic_diagnostics
+error[E2205]: Recursive type "Tree" contains ever-growing instantiations of itself, so it can never be instantiated.
+ --> lib.cairo:3:5
+    Node: Array<Tree<Option<T>>>,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+//! > lowering_diagnostics
+
+//! > lowering_flat
+Parameters: v0: test::Tree::<core::felt252>
