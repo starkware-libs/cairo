@@ -37,6 +37,8 @@ pub impl BoolImpl<T, +Drop<T>> of BoolTrait<T> {
     /// # Examples
     ///
     /// ```
+    /// use core::boolean::BoolTrait;
+    ///
     /// assert!(false.then_some(0) == None);
     /// assert!(true.then_some(0) == Some(0));
     /// ```

@@ -23,6 +23,8 @@
 /// # Examples
 ///
 /// ```
+/// use starknet::ContractAddress;
+///
 /// #[derive(Drop, starknet::Event)]
 /// pub struct Transfer {
 ///     #[key]

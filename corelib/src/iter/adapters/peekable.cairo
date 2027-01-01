@@ -58,6 +58,8 @@ pub impl PeekableTraitImpl<
     /// Basic usage:
     ///
     /// ```
+    /// use core::iter::PeekableTrait;
+    ///
     /// let mut iter = (1..4_u8).into_iter().peekable();
     ///
     /// // peek() lets us see one step into the future

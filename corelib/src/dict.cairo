@@ -37,7 +37,7 @@
 //! as dictionary values.
 //!
 //! ```
-//! use core::dict::Felt252Dict;
+//! use core::dict::{Felt252Dict, Felt252DictEntryTrait};
 //!
 //! let mut dict: Felt252Dict<u8> = Default::default();
 //! dict.insert(0, 10);

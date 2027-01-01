@@ -112,6 +112,7 @@ impl DeprecatedIndexViewImpl<
 /// [`Felt252Dict`]: core::dict::Felt252Dict
 ///
 /// ```
+/// use core::dict::Felt252Dict;
 /// use core::ops::Index;
 ///
 /// #[derive(Destruct, Default)]

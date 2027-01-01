@@ -324,11 +324,13 @@ pub trait OptionTrait<T> {
     /// ```
     /// use core::num::traits::CheckedMul;
     ///
-    /// let option: Option<ByteArray> = checked_mul(2_u32, 2_u32)
+    /// let option: Option<ByteArray> = 2_u32
+    ///     .checked_mul(2_u32)
     ///     .and_then(|v| Some(format!("{}", v)));
     /// assert_eq!(option, Some("4"));
     ///
-    /// let option: Option<ByteArray> = checked_mul(65536_u32, 65536_u32)
+    /// let option: Option<ByteArray> = 65536_u32
+    ///     .checked_mul(65536_u32)
     ///     .and_then(|v| Some(format!("{}", v)));
     /// assert_eq!(option, None); // overflowed!
     ///

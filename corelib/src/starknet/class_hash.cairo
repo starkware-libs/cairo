@@ -8,7 +8,9 @@
 //! # Examples
 //!
 //! ```
-//! let hash = 0x123.try_into().unwrap();
+//! use starknet::ClassHash;
+//!
+//! let hash: ClassHash = 0x123.try_into().unwrap();
 //! ```
 
 use core::RangeCheck;
@@ -28,7 +30,9 @@ impl ClassHashDrop of Drop<ClassHash>;
 /// # Examples
 ///
 /// ```
-/// let class_hash = 0x123.try_into().unwrap();
+/// use starknet::ClassHash;
+///
+/// let class_hash: ClassHash = 0x123.try_into().unwrap();
 /// ```
 #[deprecated(
     feature: "deprecated-starknet-consts",

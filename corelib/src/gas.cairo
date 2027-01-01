@@ -26,6 +26,8 @@ pub extern type GasBuiltin;
 /// # Examples
 ///
 /// ```
+/// use core::gas::withdraw_gas;
+///
 /// // The success branch is the following lines, the failure branch is the `panic` caused by the
 /// // `unwrap` call.
 /// withdraw_gas().unwrap();

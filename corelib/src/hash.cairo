@@ -13,6 +13,7 @@
 //! Basic usage with Pedersen and Poseidon hash:
 //!
 //! ```
+//! use core::hash::{HashStateExTrait, HashStateTrait};
 //! use core::pedersen::PedersenTrait;
 //! use core::poseidon::PoseidonTrait;
 //!
@@ -138,7 +139,7 @@ pub trait HashStateExTrait<S, T> {
     ///
     /// ```
     /// use core::pedersen::PedersenTrait;
-    /// use core::hash::HashStateExTrait;
+    /// use core::hash::{HashStateExTrait, HashStateTrait};
     ///
     /// #[derive(Copy, Drop, Hash)]
     /// struct Point { x: u32, y: u32 }
