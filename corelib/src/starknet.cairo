@@ -125,6 +125,8 @@ pub trait SyscallResultTrait<T> {
     /// # Examples
     ///
     /// ```
+    /// use starknet::SyscallResultTrait;
+    ///
     /// let result = starknet::syscalls::get_execution_info_v3_syscall();
     /// let info = result.unwrap_syscall();
     /// ```
@@ -160,6 +162,8 @@ impl SyscallResultTraitImpl<T> of SyscallResultTrait<T> {
 ///
 /// #[starknet::contract]
 /// mod my_proxy {
+///     use starknet::storage::StoragePointerReadAccess;
+///
 ///     #[storage]
 ///     struct Storage {
 ///         implementation: starknet::ClassHash,

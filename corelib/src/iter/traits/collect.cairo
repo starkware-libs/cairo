@@ -228,6 +228,8 @@ impl SnapshotFixedSizeArrayIntoIterator<
 /// Basic usage:
 ///
 /// ```
+/// use core::iter::Extend;
+///
 /// let mut arr = array![1, 2];
 ///
 /// arr.extend(array![3, 4, 5]);

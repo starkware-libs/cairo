@@ -121,6 +121,8 @@ impl HashStateImpl of HashStateTrait<HashState> {
 /// # Examples
 ///
 /// ```
+/// use core::poseidon::poseidon_hash_span;
+///
 /// let span = [1, 2].span();
 /// let hash = poseidon_hash_span(span);
 ///

@@ -9,7 +9,7 @@
 //! - From a string literal:
 //!
 //! ```
-//! let s = "Hello";
+//! let s: ByteArray = "Hello";
 //! ```
 //!
 //! - Using the `format!` macro:
@@ -30,7 +30,7 @@
 //! `+`:
 //!
 //! ```
-//! let s = "Hello";
+//! let s: ByteArray = "Hello";
 //! let message = s + " world!";
 //! ```
 //!
@@ -756,6 +756,8 @@ pub impl ByteSpanImpl of ByteSpanTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::byte_array::{ByteSpanTrait, ToByteSpanTrait};
+    ///
     /// let ba: ByteArray = "byte array";
     /// let span = ba.span();
     /// let len = span.len();
@@ -771,6 +773,8 @@ pub impl ByteSpanImpl of ByteSpanTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::byte_array::{ByteSpanTrait, ToByteSpanTrait};
+    ///
     /// let ba: ByteArray = "";
     /// let span = ba.span();
     /// assert!(span.is_empty());

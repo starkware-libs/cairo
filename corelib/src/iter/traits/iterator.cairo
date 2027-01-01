@@ -234,7 +234,7 @@ pub trait Iterator<T> {
     /// let _ = (0..5_usize).into_iter().map(|x| println!("{x}"));
     ///
     /// // it won't even execute, as it is lazy. Cairo will warn you about this if not specifically
-    /// ignored, as is done here.
+    /// // ignored, as is done here.
     ///
     /// // Instead, use for:
     /// for x in 0..5_usize {
@@ -655,6 +655,8 @@ pub trait Iterator<T> {
     /// Basic usage:
     ///
     /// ```
+    /// use core::iter::PeekableTrait;
+    ///
     /// let mut iter = (1..4_u8).into_iter().peekable();
     ///
     /// // peek() lets us see one step into the future
@@ -788,7 +790,7 @@ pub trait Iterator<T> {
     /// let a: Array<u8> = array![7, 8, 9];
     /// let b: Range<u8> = 0..5;
     ///
-    /// let mut iter = a.into_iter().chain(b.into_iter());
+    /// let mut iter = a.into_iter().chain(b);
     ///
     /// assert_eq!(iter.next(), Option::Some(7));
     /// assert_eq!(iter.next(), Option::Some(8));

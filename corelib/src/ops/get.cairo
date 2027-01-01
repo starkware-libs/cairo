@@ -15,7 +15,7 @@
 /// when out of bounds.
 ///
 /// ```
-/// use core::byte_array::{ByteSpan, ByteSpanTrait};
+/// use core::byte_array::{ByteSpanTrait, ToByteSpanTrait};
 ///
 /// let ba: ByteArray = "hello";
 /// let span = ba.span();

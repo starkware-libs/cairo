@@ -136,6 +136,8 @@ pub(crate) impl ArrayGenericPrintImpl of PrintTrait<Array<felt252>> {
 /// # Examples
 ///
 /// ```
+/// use core::debug::print_byte_array_as_string;
+///
 /// let ba: ByteArray = "123";
 /// print_byte_array_as_string(@ba);
 /// ```

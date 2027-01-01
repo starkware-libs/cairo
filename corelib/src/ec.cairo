@@ -18,6 +18,8 @@
 //! Creating points and basic operations:
 //!
 //! ```
+//! use core::ec::EcPointTrait;
+//!
 //! // Create a point from coordinates
 //! let point = EcPointTrait::new(
 //!     x: 336742005567258698661916498343089167447076063081786685068305785816009957563,
@@ -37,6 +39,8 @@
 //! Using EC state for batch operations:
 //!
 //! ```
+//! use core::ec::{EcPointTrait, EcStateTrait};
+//!
 //! let p = EcPointTrait::new_from_x(1).unwrap();
 //! let p_nz = p.try_into().unwrap();
 //!
@@ -162,6 +166,8 @@ pub impl EcStateImpl of EcStateTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcStateTrait;
+    ///
     /// let mut state = EcStateTrait::init();
     /// ```
     #[must_use]
@@ -238,6 +244,8 @@ pub impl EcPointImpl of EcPointTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcPointTrait;
+    ///
     /// let point = EcPointTrait::new(
     ///     x: 336742005567258698661916498343089167447076063081786685068305785816009957563,
     ///     y: 1706004133033694959518200210163451614294041810778629639790706933324248611779,
@@ -267,6 +275,8 @@ pub impl EcPointImpl of EcPointTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcPointTrait;
+    ///
     /// let valid = EcPointTrait::new_from_x(1);
     /// assert!(valid.is_some());
     /// let invalid = EcPointTrait::new_from_x(0);
@@ -293,6 +303,8 @@ pub impl EcPointImpl of EcPointTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcPointTrait;
+    ///
     /// let point_nz = EcPointTrait::new_nz_from_x(1).unwrap();
     /// let (x, _y) = point_nz.coordinates();
     /// assert!(x == 1);
@@ -310,6 +322,8 @@ pub impl EcPointImpl of EcPointTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcPointTrait;
+    ///
     /// let point_nz = EcPointTrait::new_nz_from_x(1).unwrap();
     /// let x = point_nz.x();
     /// assert!(x == 1);
@@ -328,6 +342,8 @@ pub impl EcPointImpl of EcPointTrait {
     /// # Examples
     ///
     /// ```
+    /// use core::ec::EcPointTrait;
+    ///
     /// let gen_point =
     /// EcPointTrait::new_nz_from_x(0x1ef15c18599971b7beced415a40f0c7deacfd9b0d1819e03d723d8bc943cfca).unwrap();
     /// let y = gen_point.y();
