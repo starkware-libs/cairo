@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798850075793,
+  "lastUpdate": 1798850179850,
   "repoUrl": "https://github.com/starkware-libs/cairo",
   "entries": {
     "Cairo Compiler Benchmarks": [
@@ -61391,6 +61391,48 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/starkware-libs/cairo/commit/3e3e80fc09abf2a0bf6c4ac35f7071fa185232cd"
         },
         "date": 1798764308131,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "ls_reexec/structural edit (top)",
+            "value": 2716,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/structural edit (end)",
+            "value": 1913,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/contract trivia edit",
+            "value": 3237,
+            "unit": "queries"
+          },
+          {
+            "name": "ls_reexec/plain trivia edit",
+            "value": 3217,
+            "unit": "queries"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]",
+            "email": "49699333+dependabot[bot]@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "3e3e80fc09abf2a0bf6c4ac35f7071fa185232cd",
+          "message": "chore(deps): bump Swatinem/rust-cache from df37377b3192c40600c03a34012e0a8131f55926 to 40880b8e0c0c94957362ab1608d2c2b424e2f026 in the github-actions group (#10583)\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-31T06:01:20Z",
+          "url": "https://github.com/starkware-libs/cairo/commit/3e3e80fc09abf2a0bf6c4ac35f7071fa185232cd"
+        },
+        "date": 1798850179542,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
