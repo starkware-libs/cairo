@@ -4,7 +4,7 @@ use cairo_lang_diagnostics::DiagnosticNote;
 use cairo_lang_filesystem::flag::FlagsGroup;
 use cairo_lang_semantic::corelib::CorelibSemantic;
 use cairo_lang_semantic::expr::compute::unwrap_pattern_type;
-use cairo_lang_semantic::items::enm::SemanticEnumEx;
+use cairo_lang_semantic::items::enm::{EnumSemantic, SemanticEnumEx};
 use cairo_lang_semantic::items::structure::StructSemantic;
 use cairo_lang_semantic::types::wrap_in_snapshots;
 use cairo_lang_semantic::{
@@ -266,7 +266,7 @@ fn create_node_for_enum<'db>(
                         build_node_callback(
                             graph,
                             pattern_indices_inner.lift(&variant_info.filter),
-                            format!("{}({path})", concrete_variant.id.name(ctx.db).long(ctx.db)),
+                            format_variant_path(ctx.db, &concrete_variant, &path),
                         )
                     },
                     location,
@@ -369,7 +369,12 @@ fn create_node_for_struct<'db>(
             patterns,
             build_node_callback: &mut |graph, pattern_indices, path| {
                 let struct_name = concrete_struct_id.struct_id(ctx.db).name(ctx.db).long(ctx.db);
-                build_node_callback(graph, pattern_indices, format!("{struct_name}{{{path}}}"))
+                let path = if path.is_empty() {
+                    format!("{struct_name} {{}}")
+                } else {
+                    format!("{struct_name} {{ {path} }}")
+                };
+                build_node_callback(graph, pattern_indices, path)
             },
             location,
         },
@@ -730,6 +735,23 @@ fn create_node_for_tuple_inner<'db>(
         },
         inner_vars[item_idx],
     )
+}
+
+/// Returns the path string of an enum variant pattern, given the path string of its inner pattern.
+///
+/// Variants declared with the unit type are displayed without their inner pattern (for example,
+/// `None` rather than `None(_)`), as they are written in code. Variants whose declared type is
+/// generic (for example, `Ok` in `Result<(), E>`) keep it, since omitting it is warned about.
+fn format_variant_path<'db>(
+    db: &'db dyn Database,
+    concrete_variant: &semantic::ConcreteVariant<'db>,
+    inner_path: &str,
+) -> String {
+    let name = concrete_variant.id.name(db).long(db);
+    let is_unit_variant = db
+        .variant_semantic(concrete_variant.concrete_enum_id.enum_id(db), concrete_variant.id)
+        .is_ok_and(|variant| variant.ty.is_unit(db));
+    if is_unit_variant { name.to_string() } else { format!("{name}({inner_path})") }
 }
 
 /// Concatenates the given `item` to the given `path_tail`.

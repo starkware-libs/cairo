@@ -812,7 +812,7 @@ fn foo(a: Option<Option<felt252>>) -> felt252 {
 //! > semantic_diagnostics
 
 //! > lowering_diagnostics
-error[E3004]: Match is non-exhaustive: `Some(None(_))` not covered.
+error[E3004]: Match is non-exhaustive: `Some(None)` not covered.
  --> lib.cairo:3:5-6:5
       match a {
  _____^
@@ -848,7 +848,7 @@ fn foo(a: A) -> felt252 {
 //! > semantic_diagnostics
 
 //! > lowering_diagnostics
-error[E3004]: Match is non-exhaustive: `Three(_)` not covered.
+error[E3004]: Match is non-exhaustive: `Three` not covered.
  --> lib.cairo:9:5-12:5
       match a {
  _____^
@@ -2340,7 +2340,7 @@ fn foo(a: Option<Option<A>>) -> felt252 {
 //! > semantic_diagnostics
 
 //! > lowering_diagnostics
-error[E3004]: Match is non-exhaustive: `Some(None(_))` not covered.
+error[E3004]: Match is non-exhaustive: `Some(None)` not covered.
  --> lib.cairo:8:5-13:5
       match a {
  _____^
